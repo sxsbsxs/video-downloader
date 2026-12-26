@@ -184,7 +184,8 @@ fun DownloadsScreen(
                                 "管理任务、队列与本地文件",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )                        }
+                            )
+                        }
                         if (selectionMode) {
                             TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全选") }
                             TextButton(onClick = { exitSelection() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("取消") }
