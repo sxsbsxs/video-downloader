@@ -70,6 +70,19 @@ private val SCHEDULE_OPTIONS = listOf(
  * header (title/subtitle left, schedule icon + filled download button right),
  * Audio / Video / Command tabs, format cards with colored tag chips, bottom URL bar.
  */
+private val SCHEDULE_OPTIONS = listOf(
+    "15 分钟后" to 15 * 60_000L,
+    "30 分钟后" to 30 * 60_000L,
+    "1 小时后" to 60 * 60_000L,
+    "3 小时后" to 3 * 60 * 60_000L
+)
+
+/**
+ * Mirrors YTDLnis download_bottom_sheet.xml:
+ * header (title/subtitle left, schedule icon + filled download button right),
+ * Audio / Video / Command tabs, format cards with colored tag chips, bottom URL bar.
+ */
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadQuickSheet(
@@ -585,139 +598,3 @@ fun DownloadQuickSheet(
     }
 }
 
-@Composable
-private fun SheetSegmentedTab(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val container by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-        label = "sheet-tab-container"
-    )
-    val content by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "sheet-tab-content"
-    )
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(46.dp),
-        shape = RoundedCornerShape(999.dp),
-        color = container,
-        shadowElevation = 0.dp
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content)
-        }
-    }
-}
-
-@Composable
-private fun FormatOptionCard(item: SheetFormatItem, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            Box(
-                Modifier.size(56.dp, 44.dp).clip(RoundedCornerShape(14.dp)).background(
-                    if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceContainerHigh
-                ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    item.badge,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    maxLines = 1
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        item.note,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "id " + item.formatId,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    ColorTag(item.audioTag)
-                    ColorTag(item.codecTag)
-                    ColorTag(item.sizeText)
-                    item.bitrateText?.let { ColorTag(it) }
-                }
-            }
-            Surface(
-                modifier = Modifier.size(26.dp),
-                shape = CircleShape,
-                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                border = if (selected) null else BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                if (selected) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.Check,
-                            contentDescription = "已选择",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColorTag(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-        shape = MaterialTheme.shapes.small
-    ) {
-        Text(
-            text,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-    }
-}
-
-private fun humanSize(bytes: Long): String = when {
-    bytes >= 1024L * 1024 * 1024 -> "%.2f GB".format(bytes / (1024.0 * 1024 * 1024))
-    bytes >= 1024L * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024))
-    bytes >= 1024L -> "%.0f KB".format(bytes / 1024.0)
-    else -> "$bytes B"
-}
-
-private fun durationText(seconds: Long): String {
-    val m = seconds / 60
-    val s = seconds % 60
-    return if (m >= 60) "%d:%02d:%02d".format(m / 60, m % 60, s) else "%02d:%02d".format(m, s)
-}
-
-private fun FilePathLabel(path: String): String = path
