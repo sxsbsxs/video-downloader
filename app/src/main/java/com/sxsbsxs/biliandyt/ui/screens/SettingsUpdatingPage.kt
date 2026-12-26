@@ -81,119 +81,119 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-        SettingsGroup("应用更新") {
-            InfoRow("当前版本", com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)
-            Text("检查只查询版本和发行说明，不会在后台下载或安装。",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(enabled = !state.checkingAppUpdate, onClick = {
-                scope.launch {
-                    state.checkingAppUpdate = true
-                    state.appUpdateMessage = "正在检查 GitHub Releases…"
-                    runCatching { withContext(Dispatchers.IO) { fetchLatestGitHubRelease("sxsbsxs", "video-downloader") } }
-                        .onSuccess { release ->
-                            state.latestAppRelease = release
-                            state.appUpdateMessage = if (isVersionNewer(release.tag, com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)) "发现新版本：" + release.tag else "当前已是最新版本"
-                        }.onFailure { state.appUpdateMessage = "检查失败：" + (it.message ?: "网络请求失败") }
-                    state.checkingAppUpdate = false
-                }
-            }, modifier = Modifier.fillMaxWidth()) {
-                if (state.checkingAppUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("检查应用更新")
+    SettingsGroup("应用更新") {
+        InfoRow("当前版本", com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)
+        Text("检查只查询版本和发行说明，不会在后台下载或安装。",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(enabled = !state.checkingAppUpdate, onClick = {
+            scope.launch {
+                state.checkingAppUpdate = true
+                state.appUpdateMessage = "正在检查 GitHub Releases…"
+                runCatching { withContext(Dispatchers.IO) { fetchLatestGitHubRelease("sxsbsxs", "video-downloader") } }
+                    .onSuccess { release ->
+                        state.latestAppRelease = release
+                        state.appUpdateMessage = if (isVersionNewer(release.tag, com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)) "发现新版本：" + release.tag else "当前已是最新版本"
+                    }.onFailure { state.appUpdateMessage = "检查失败：" + (it.message ?: "网络请求失败") }
+                state.checkingAppUpdate = false
             }
-            Text(state.appUpdateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            state.latestAppRelease?.let { release ->
-                if (isVersionNewer(release.tag, com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)) {
-                    InfoRow("最新版本", release.tag)
-                    if (release.notes.isNotBlank()) Text(release.notes.take(900), style = MaterialTheme.typography.bodySmall)
-                    if (release.apkAsset != null) {
-                        OutlinedButton(
-                            enabled = !state.installingAppUpdate,
-                            onClick = {
-                                scope.launch {
-                                    state.installingAppUpdate = true
-                                    state.appUpdateMessage = "正在下载并校验 APK…"
-                                    runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            AppUpdateInstaller.downloadVerified(context, release.apkAsset)
+        }, modifier = Modifier.fillMaxWidth()) {
+            if (state.checkingAppUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("检查应用更新")
+        }
+        Text(state.appUpdateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        state.latestAppRelease?.let { release ->
+            if (isVersionNewer(release.tag, com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)) {
+                InfoRow("最新版本", release.tag)
+                if (release.notes.isNotBlank()) Text(release.notes.take(900), style = MaterialTheme.typography.bodySmall)
+                if (release.apkAsset != null) {
+                    OutlinedButton(
+                        enabled = !state.installingAppUpdate,
+                        onClick = {
+                            scope.launch {
+                                state.installingAppUpdate = true
+                                state.appUpdateMessage = "正在下载并校验 APK…"
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        AppUpdateInstaller.downloadVerified(context, release.apkAsset)
+                                    }
+                                }.onSuccess { apk ->
+                                    runCatching { AppUpdateInstaller.launchInstaller(context, apk) }
+                                        .onSuccess { launched ->
+                                            state.appUpdateMessage = if (launched) "APK 校验通过，已打开 Android 系统安装程序。"
+                                                else "请先允许此应用安装未知应用，然后返回并重新点击安装。"
                                         }
-                                    }.onSuccess { apk ->
-                                        runCatching { AppUpdateInstaller.launchInstaller(context, apk) }
-                                            .onSuccess { launched ->
-                                                state.appUpdateMessage = if (launched) "APK 校验通过，已打开 Android 系统安装程序。"
-                                                    else "请先允许此应用安装未知应用，然后返回并重新点击安装。"
-                                            }
-                                            .onFailure { state.appUpdateMessage = "无法启动系统安装程序：" + (it.message ?: "未知错误") }
-                                    }.onFailure { state.appUpdateMessage = "更新失败：" + (it.message ?: "下载或校验失败") }
-                                    state.installingAppUpdate = false
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (state.installingAppUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            else Text("下载并安装新版本")
-                        }
-                    } else {
-                        Text("此 Release 未提供带 SHA-256 校验值的 APK，已禁用自动安装。", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                TextButton(onClick = { uriHandler.openUri(release.url) }, modifier = Modifier.fillMaxWidth()) { Text("查看发行说明") }
-            }
-        }
-        SettingsGroup("yt-dlp 组件") {
-            InfoRow("已安装 yt-dlp 版本", YtDlpRuntimeUpdater.currentVersion(context))
-            InfoRow("更新方式", "从官方 PyPI 获取更新并校验 SHA-256，重启后生效。")
-            OutlinedButton(enabled = !state.checkingYtDlpUpdate, onClick = {
-                scope.launch {
-                    state.checkingYtDlpUpdate = true
-                    state.ytDlpUpdateMessage = "正在检查 yt-dlp 官方版本…"
-                    runCatching { withContext(Dispatchers.IO) { fetchLatestGitHubRelease("yt-dlp", "yt-dlp") } }
-                        .onSuccess { release ->
-                            state.latestYtDlpRelease = release
-                            state.ytDlpUpdateMessage = if (isVersionNewer(release.tag, YtDlpRuntimeUpdater.currentVersion(context))) "发现新版本：" + release.tag + "。可使用下方按钮安全更新组件。" else "已安装组件已是最新或上游尚无更新。"
-                        }.onFailure { state.ytDlpUpdateMessage = "检查失败：" + (it.message ?: "网络请求失败") }
-                    state.checkingYtDlpUpdate = false
-                }
-            }, modifier = Modifier.fillMaxWidth()) {
-                if (state.checkingYtDlpUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("检查 yt-dlp 更新")
-            }
-            OutlinedButton(
-                enabled = !state.installingYtDlpUpdate,
-                onClick = {
-                    scope.launch {
-                        state.installingYtDlpUpdate = true
-                        state.ytDlpUpdateMessage = "正在下载并校验 yt-dlp 与 EJS 运行时…"
-                        runCatching {
-                            withContext(Dispatchers.IO) { YtDlpRuntimeUpdater.update(context) }
-                        }.onSuccess { result ->
-                            state.ytDlpUpdateMessage = if (result.changed) {
-                                "已安装 yt-dlp ${result.ytDlpVersion} 与 EJS ${result.ejsVersion}。完全关闭并重新打开应用后生效。"
-                            } else {
-                                "运行时已是最新：yt-dlp ${result.ytDlpVersion} · EJS ${result.ejsVersion}。"
+                                        .onFailure { state.appUpdateMessage = "无法启动系统安装程序：" + (it.message ?: "未知错误") }
+                                }.onFailure { state.appUpdateMessage = "更新失败：" + (it.message ?: "下载或校验失败") }
+                                state.installingAppUpdate = false
                             }
-                        }.onFailure {
-                            state.ytDlpUpdateMessage = "组件更新失败：" + (it.message ?: "未知错误")
-                        }
-                        state.installingYtDlpUpdate = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.installingAppUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else Text("下载并安装新版本")
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state.installingYtDlpUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                else Text("下载并安装 yt-dlp 更新")
+                } else {
+                    Text("此 Release 未提供带 SHA-256 校验值的 APK，已禁用自动安装。", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Text(state.ytDlpUpdateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            state.latestYtDlpRelease?.let { release -> TextButton(onClick = { uriHandler.openUri(release.url) }, modifier = Modifier.fillMaxWidth()) { Text("查看 yt-dlp 发布记录") } }
-            TextButton(onClick = { uriHandler.openUri("https://mirrors.tuna.tsinghua.edu.cn/help/pypi/") }, modifier = Modifier.fillMaxWidth()) {
-                Text("查看 PyPI 镜像说明")
-            }
+            TextButton(onClick = { uriHandler.openUri(release.url) }, modifier = Modifier.fillMaxWidth()) { Text("查看发行说明") }
         }
-        SettingsGroup("组件详情") {
-            TextButton(onClick = { state.showComponentDetails = !state.showComponentDetails }, modifier = Modifier.fillMaxWidth()) { Text(if (state.showComponentDetails) "收起组件详情" else "展开组件详情") }
-            if (state.showComponentDetails) {
-                InfoRow("JavaScript 运行时", "QuickJS-NG 0.15.1")
-                InfoRow("yt-dlp EJS", "yt-dlp-ejs 0.9.0")
-                InfoRow("PO Token", "由独立的 Android WebView BotGuard Provider 按需生成。")
-                InfoRow("更新安全", "PyPI SHA-256 校验、私有目录暂存、路径穿越防护、原子切换与失败回滚。")
+    }
+    SettingsGroup("yt-dlp 组件") {
+        InfoRow("已安装 yt-dlp 版本", YtDlpRuntimeUpdater.currentVersion(context))
+        InfoRow("更新方式", "从官方 PyPI 获取更新并校验 SHA-256，重启后生效。")
+        OutlinedButton(enabled = !state.checkingYtDlpUpdate, onClick = {
+            scope.launch {
+                state.checkingYtDlpUpdate = true
+                state.ytDlpUpdateMessage = "正在检查 yt-dlp 官方版本…"
+                runCatching { withContext(Dispatchers.IO) { fetchLatestGitHubRelease("yt-dlp", "yt-dlp") } }
+                    .onSuccess { release ->
+                        state.latestYtDlpRelease = release
+                        state.ytDlpUpdateMessage = if (isVersionNewer(release.tag, YtDlpRuntimeUpdater.currentVersion(context))) "发现新版本：" + release.tag + "。可使用下方按钮安全更新组件。" else "已安装组件已是最新或上游尚无更新。"
+                    }.onFailure { state.ytDlpUpdateMessage = "检查失败：" + (it.message ?: "网络请求失败") }
+                state.checkingYtDlpUpdate = false
             }
+        }, modifier = Modifier.fillMaxWidth()) {
+            if (state.checkingYtDlpUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("检查 yt-dlp 更新")
         }
+        OutlinedButton(
+            enabled = !state.installingYtDlpUpdate,
+            onClick = {
+                scope.launch {
+                    state.installingYtDlpUpdate = true
+                    state.ytDlpUpdateMessage = "正在下载并校验 yt-dlp 与 EJS 运行时…"
+                    runCatching {
+                        withContext(Dispatchers.IO) { YtDlpRuntimeUpdater.update(context) }
+                    }.onSuccess { result ->
+                        state.ytDlpUpdateMessage = if (result.changed) {
+                            "已安装 yt-dlp ${result.ytDlpVersion} 与 EJS ${result.ejsVersion}。完全关闭并重新打开应用后生效。"
+                        } else {
+                            "运行时已是最新：yt-dlp ${result.ytDlpVersion} · EJS ${result.ejsVersion}。"
+                        }
+                    }.onFailure {
+                        state.ytDlpUpdateMessage = "组件更新失败：" + (it.message ?: "未知错误")
+                    }
+                    state.installingYtDlpUpdate = false
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (state.installingYtDlpUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            else Text("下载并安装 yt-dlp 更新")
+        }
+        Text(state.ytDlpUpdateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        state.latestYtDlpRelease?.let { release -> TextButton(onClick = { uriHandler.openUri(release.url) }, modifier = Modifier.fillMaxWidth()) { Text("查看 yt-dlp 发布记录") } }
+        TextButton(onClick = { uriHandler.openUri("https://mirrors.tuna.tsinghua.edu.cn/help/pypi/") }, modifier = Modifier.fillMaxWidth()) {
+            Text("查看 PyPI 镜像说明")
+        }
+    }
+    SettingsGroup("组件详情") {
+        TextButton(onClick = { state.showComponentDetails = !state.showComponentDetails }, modifier = Modifier.fillMaxWidth()) { Text(if (state.showComponentDetails) "收起组件详情" else "展开组件详情") }
+        if (state.showComponentDetails) {
+            InfoRow("JavaScript 运行时", "QuickJS-NG 0.15.1")
+            InfoRow("yt-dlp EJS", "yt-dlp-ejs 0.9.0")
+            InfoRow("PO Token", "由独立的 Android WebView BotGuard Provider 按需生成。")
+            InfoRow("更新安全", "PyPI SHA-256 校验、私有目录暂存、路径穿越防护、原子切换与失败回滚。")
+        }
+    }
 }
