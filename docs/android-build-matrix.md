@@ -1,15 +1,20 @@
 # Android release APK matrix
 
-The release build produces ABI-specific APKs plus one universal APK.
+The current release build produces two ABI-specific APKs plus one universal APK. This matrix follows the ABI list configured in `app/build.gradle.kts`.
 
 | Variant | Android CPU ABI | Intended devices |
 |---|---|---|
-| arm64-v8a | 64-bit ARM | Most modern Android phones and tablets |
-| armeabi-v7a | 32-bit ARM | Older 32-bit ARM devices |
+| arm64-v8a | 64-bit ARM | Most current Android phones and tablets |
 | x86_64 | 64-bit Intel/AMD | x86_64 Android emulators and devices |
-| x86 | 32-bit Intel | Legacy x86 Android devices |
-| universal | All packaged ABIs | Fallback when the device ABI is unknown |
+| universal | arm64-v8a + x86_64 | Fallback when the device ABI is uncertain |
 
-The app's minimum Android API is 24 (Android 7.0). That is a single OS compatibility floor, not a separate APK for every Android release. ABI splits are the meaningful installable variants; creating ten differently named copies of the same APK would not add compatibility.
+## Not currently supported by the packaged native runtime
 
-The universal APK is larger because it carries the native libraries for every ABI included in the build. Prefer the matching ABI APK when possible.
+- `armeabi-v7a` (32-bit ARM)
+- `x86` (32-bit Intel)
+
+These variants are intentionally not listed as build outputs. The embedded yt-dlp Android runtime currently provides the native binaries required by this project for `arm64-v8a` and `x86_64`; creating extra APK names without matching native libraries would not add device compatibility.
+
+The app's minimum Android API is 24 (Android 7.0). This is one OS compatibility floor, not a separate APK for every Android release.
+
+The universal APK is larger because it packages the native libraries for both included ABIs. Prefer the matching ABI-specific APK when possible.
