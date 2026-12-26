@@ -1,98 +1,122 @@
-# Bili & YT Download
+# Universal Video Downloader for Android
 
-An Android video downloader with two independent media backends and a shared persistent task system.
+A native Android downloader for collecting media links, inspecting available formats, managing persistent download jobs, and playing or sharing completed files locally.
 
-- **Bilibili native engine** — Kotlin/OkHttp API resolution, DURL/DASH transfer and FFmpegKit muxing.
-- **YouTube and other supported sites** — embedded Android yt-dlp runtime.
-- **Shared task layer** — Room persistence, WorkManager execution/recovery, Compose settings and media management.
+The app uses a shared download and file-management layer with two source-resolution paths: a native Kotlin implementation for Bilibili, and an embedded yt-dlp runtime for YouTube and other extractors supported by the bundled runtime. A link being accepted or queued does not guarantee that its source can be downloaded; availability still depends on the extractor, account permissions, platform responses, and device compatibility.
 
-This repository is an actively developed alpha. Site APIs, account permissions, codecs and device compatibility can change; the status below is deliberately explicit.
+> **Project status:** active alpha development. Current Android version is **0.2.0**. Features and site compatibility can change as upstream platforms and extractors change.
 
-## Implemented
+## What the app does
 
-| Area | Current implementation |
+| Area | Current behavior |
 |---|---|
-| Android project | Kotlin, Compose, Material 3, Gradle Version Catalog, minSdk 24 |
-| Persistence | Room task entity/DAO/database; task list exposed through Flow |
-| Task lifecycle | Validated state machine; persistent queue; WorkManager foreground execution |
-| Recovery | Queued work is rescheduled on app start; interrupted work is reclaimed by its persistent worker |
-| Security | Separate Android Keystore AES-GCM cookie slots for Bilibili and YouTube; backup disabled |
-| Logging | SafeLog redacts common Cookie, Authorization, token and password patterns |
-| Link intake | Mixed text, multiple adjacent/newline/Markdown links, raw BV/av identifiers and duplicate removal |
-| Bilibili URL routing | bilibili.com, b23.tv, bili2233.cn and bili2233.ch |
-| Bilibili login | QR generation, scan/confirm polling, expiry handling and local credential clearing; login success requires the expected session cookies |
-| Bilibili media | WBI-signed `/x/player/wbi/playurl`, unauthenticated qn=80 request with `fnval=4048` and `try_look=1`, one bounded qn=64 fallback, live quality list, P-page selection, DURL and DASH download |
-| Bilibili WBI | In-memory img/sub key cache, fixed-table mixin key, sorted and filtered URL-encoded parameters, MD5 `w_rid`, seconds-based `wts`; qn=80 prefers H.264/codecid=7 and highest-bandwidth audio |
-| Bilibili collections | Bounded expansion for uploader seasons/series and favorites, with selectable entries and P-page expansion |
-| Media muxing | FFmpegKit muxes downloaded DASH tracks into MP4; task state and progress report merge phase |
-| General sites | Embedded yt-dlp runtime with per-task format selector and output discovery |
-| YouTube source formats | Live single-video metadata and available format list; selected format IDs are revalidated before enqueue |
-| YouTube playlists | Playlist expansion, item selection and per-video queue tasks (up to 500 entries per batch) |
-| YouTube preferences | Persisted audio/video mode, container, audio codec/bitrate, manual subtitles, proxy, filename and concurrency settings |
-| YouTube scheduling | Configurable 1–8 active yt-dlp tasks and unmetered-network WorkManager constraint |
-| YouTube credentials | In-app WebView cookie capture, Netscape cookie serialization/import and encrypted local storage |
-| Progress | yt-dlp percentage/size/speed/ETA parsing; native Bilibili transfer byte counts, speed and merge phase |
-| Resume safety | Range/validator handling, task-scoped temporary files and SHA-256 URL fingerprints instead of persisting signed CDN URLs |
-| File management | Completed items can be opened in the in-app Media3 player, shared through Android Sharesheet, removed as task-only or deleted with the local file |
-| Thumbnails | Download cards display available source thumbnails |
-| UI | Home, queue, completed and settings tabs; batch-link preview; pause/resume/retry/cancel and completed-file actions |
+| Link intake | Accepts pasted URLs, Android share-sheet text, mixed text, multiple links, Markdown links, raw Bilibili BV/av identifiers, and removes duplicate links. |
+| Format inspection | Resolves source metadata and available formats before queueing; supports per-item format selection where the source exposes it. |
+| Batch downloads | Parses multiple links together; supports selectable YouTube playlist entries and bounded expansion of supported Bilibili pages, seasons, series, and favorites. |
+| Persistent tasks | Stores download tasks in Room and runs foreground work through WorkManager. Queue state is recovered after the app process restarts. |
+| Task controls | Supports pause, resume, retry, cancel, and task removal, with progress, transfer speed, and merge-phase reporting where available. |
+| Download library | The Downloads area separates active tasks from completed files and supports source filtering and search. |
+| Local files | Completed media can be opened in the in-app Media3 player, shared with the Android Sharesheet, removed from the task list without deleting the file, or deleted together with its record. |
+| Media processing | Bilibili DASH audio/video tracks are muxed through FFmpegKit. yt-dlp output options include video/audio mode, containers, metadata, thumbnails, subtitles, chapters, and other supported post-processing choices. |
+| Account sessions | Bilibili QR login and in-app YouTube WebView login are supported. YouTube Netscape-format `cookies.txt` files can also be imported. |
+| Network and queue preferences | Includes Wi-Fi/network constraints, task concurrency, proxy, retry/timeout, rate and buffer settings, and other validated download preferences. |
+| Appearance | Supports system, light, dark, and OLED themes, plus configurable accent and dynamic-color preferences. |
 
-## Known limitations
+## Source engines
 
-- Bilibili QR login and collection endpoints are implemented but still require real-device/account verification against current platform responses.
-- Bilibili collection expansion supports the currently mapped season, series and favorite endpoints, with a bounded maximum of 500 expanded tasks per batch; it is not a complete parser for every Bilibili list/share-link type.
-- The selected Bilibili quality is limited to formats returned by the account's current playurl response. An unauthenticated qn=80 attempt includes `try_look=1`; the single fallback removes it and requests qn=64 so the flow stays within two playurl requests. It does not bypass login, membership, paid-content or regional permissions.
-- YouTube playlist entries use a per-video quality ceiling; they are not all individually probed for exact format IDs before enqueue.
-- Automatic subtitles, per-language subtitle selection, subtitle burn-in and arbitrary FFmpeg arguments are not wired.
-- The bundled yt-dlp Android wrapper does not currently expose every upstream option, including configurable rate limiting, all retry controls and fragment concurrency. Unsupported switches are not shown as working settings.
-- SAF output-directory selection, MediaStore integration and speed limiting are not yet implemented.
-- In-app playback supports formats/codecs provided by the installed Media3 decoder stack; an unsupported codec can still fail to play on a particular device.
-- Full instrumentation/Compose UI test coverage is not yet complete.
+| Engine | Implementation |
+|---|---|
+| Native Bilibili | Kotlin/OkHttp URL and metadata resolution, WBI-signed playurl requests, DURL/DASH track handling, P-page selection, collection expansion, QR authentication, and DASH muxing. |
+| yt-dlp runtime | Embedded Android yt-dlp runtime for YouTube and other extractors included in the upstream yt-dlp ecosystem. Includes metadata/format probing, playlist expansion, progress parsing, cookie integration, and validated argument handling. |
+| Optional aria2c | An ABI-specific aria2c runtime can be exposed to yt-dlp for supported download paths when enabled in settings. |
 
-A queued task is not proof that a site is supported or that its media is downloadable. Availability depends on the source response, the account's legitimate access rights, device ABI, available codecs and network conditions.
+No fixed site-count guarantee is made. Extractor availability is determined by the version and configuration bundled with the app, and individual sites may require authentication or additional anti-bot verification.
+
+## App navigation
+
+The current main navigation has **Home** and **Downloads** as its two bottom-level destinations.
+
+- **Home** accepts one or more links and starts the format-inspection flow.
+- **Downloads** contains the active and completed sections, source filters, task search, task controls, and completed-file actions.
+- **Settings** opens from the top app bar rather than occupying a separate bottom-navigation destination.
+- Format selection, account login, and local playback are opened as focused sub-pages.
+
+The app can also receive shared text through Android's standard text-share intent.
+
+## Security and privacy
+
+- Bilibili and YouTube sessions use separate AES-GCM keys held by Android Keystore.
+- Cookie values are encrypted before local persistence. YouTube cookies can be imported from Netscape-format text files.
+- The application disables Android backup and cleartext network traffic.
+- SafeLog redacts common Cookie, Authorization, token, and password patterns. Raw cookies, credentials, response bodies, and sensitive headers must not be logged.
+- Signed media CDN URLs are not stored as resumable task metadata; task recovery uses URL fingerprints and HTTP validators instead.
+- Never commit real account credentials, exported cookie files, keystores, signing passwords, or other secrets.
 
 ## Architecture
 
-- `data/model`: Room task entity and source/engine/status enums.
-- `data/db`: Room database, DAO and enum converters.
-- `domain`: repository and download state machine.
-- `engine`: shared engine contract, multi-link parser, download manager and registry.
-- `engine/bilibili`: Bilibili URL parsing, metadata/collection probes, pure Kotlin WBI signing, DASH track selection and native DURL/DASH engine.
-- `engine/ytdlp`: embedded yt-dlp runtime adapter and format/progress parsers.
-- `security`: per-platform encrypted cookie vault, QR authorization and redacted logging.
-- `worker`: WorkManager foreground worker.
-- `ui`: Compose screens, in-app Media3 player, queue and file actions.
+The Android application is implemented in Kotlin with Jetpack Compose and Material 3.
 
-## Security
+| Package | Responsibility |
+|---|---|
+| `data/model`, `data/db` | Download task model, Room database, DAO, and type converters. |
+| `data/settings` | DataStore-backed application and download preferences with input normalization. |
+| `domain` | Download repository, state machine, media format models, and queue policies. |
+| `engine` | Shared engine contract, source routing, multi-link parsing, download manager, and resumable transfer support. |
+| `engine/bilibili` | Bilibili URL parsing, metadata and collection probes, WBI signing, DASH selection, and native download engine. |
+| `engine/ytdlp` | Embedded yt-dlp integration, metadata and playlist probes, format/progress parsing, runtime patching, PO Token helpers, and aria2c integration. |
+| `security` | Android Keystore cookie vault, Netscape cookie codec, Bilibili QR login, YouTube WebView cookie capture, and redacted logging. |
+| `worker` | WorkManager foreground download worker and process-restart recovery. |
+| `storage`, `postprocess` | Output-path and filename policies, size estimation, and media-sidecar helpers. |
+| `ui` | Compose navigation, home and downloads screens, settings, format selection, account flows, and Media3 playback. |
 
-- Cookie values are encrypted with per-platform AES-GCM keys held by Android Keystore.
-- Bilibili and YouTube use separate key aliases and preference entries.
-- App backup is disabled and cleartext traffic is disabled.
-- Never log raw request/response headers, cookies, passwords, tokens or response bodies.
-- YouTube authentication uses an in-app WebView cookie flow; Bilibili login uses the platform QR flow.
-- Signed media CDN URLs are not persisted in resume metadata; only a SHA-256 URL fingerprint and HTTP validators are stored.
-- Do not commit real credentials, exported cookie files or signing material.
+### Main dependencies
+
+- Kotlin, Jetpack Compose, Material 3, Gradle Version Catalog, Java 17
+- Room, DataStore, WorkManager, Hilt, Kotlin Coroutines
+- Retrofit and OkHttp
+- Embedded yt-dlp Android runtime and optional aria2c integration
+- FFmpegKit for media muxing and Media3 for local playback
+- ZXing for Bilibili QR-code rendering
 
 ## Android compatibility and APK variants
 
-- **Minimum OS:** Android 7.0 (API 24) and newer. This is the app's minimum API level; it does not mean a separate APK is built for every Android release.
-- **CPU ABI variants:** `arm64-v8a` (64-bit ARM), `armeabi-v7a` (32-bit ARM), `x86_64` (64-bit Intel/AMD), and `x86` (32-bit Intel).
-- **Universal APK:** an additional APK containing the native libraries for all ABIs packaged by the build. It is larger than an ABI-specific APK.
-- **Device selection:** install the ABI-specific APK matching the device when available; use the universal APK as the fallback.
-- **Compatibility caveat:** an ABI split is useful only when every bundled native dependency provides that ABI. The CI/release build must validate the actual native-library contents before declaring an ABI supported.
+- **Minimum Android version:** Android 7.0 (API 24).
+- **Compile SDK / target SDK:** 36.
+- **Current native ABI splits:** `arm64-v8a` and `x86_64`.
+- **Universal APK:** includes both ABIs packaged by the current build.
+- **Not currently built:** `armeabi-v7a` and `x86`. The bundled yt-dlp Android native runtime does not currently provide the required binaries for these targets.
 
-The current release workflow is tag-driven (`v*`) and runs only after lint, unit tests and the debug build pass. Signed release APKs use the four repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. A successful release should contain the ABI APKs and universal APK; no release is considered available until the workflow and uploaded files are verified.
+Install the ABI-specific APK that matches the device when available. Use the universal APK when the device ABI is uncertain. The minimum Android API level is an OS compatibility floor; it is not a promise that a separate APK is built for every Android release.
+
+The authoritative ABI list is the `splits.abi` configuration in `app/build.gradle.kts`. See [the Android build matrix](docs/android-build-matrix.md).
 
 ## Build and verification
 
-Requires JDK 17 and Android SDK 36.
+The project uses JDK 17, Gradle 8.13 in CI, and Android SDK 36.
 
-```bash
-gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
-```
+Run the same verification tasks used by CI:
 
-GitHub Actions runs lint, unit tests and a debug APK build. The release workflow additionally runs release lint and creates signed ABI-specific and universal APKs when a `v*` tag is pushed. A downloadable APK should be treated as valid only after its workflow completes successfully.
+`gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
+
+The GitHub Actions workflow runs on pushes and pull requests targeting `main`, on `v*` tags, and through manual dispatch.
+
+- The verification job runs debug lint, unit tests, and the debug APK build. Successful debug APKs and test reports are uploaded as workflow artifacts.
+- The signed release job runs after verification. It requires the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
+- Signed release APKs are uploaded as workflow artifacts. A GitHub Release is published when a `v*` tag is pushed.
+
+An APK is not considered a verified release merely because a build was started or an artifact exists. Check that the corresponding workflow completed successfully and that the expected APK files were uploaded.
+
+## Known limitations
+
+- This is an alpha project, not a guarantee of universal site compatibility. Login requirements, regional availability, anti-bot challenges, extractor regressions, and upstream API changes can prevent individual downloads.
+- Bilibili authentication, playurl, and collection endpoints require ongoing verification against current platform responses and legitimate account access.
+- Bilibili quality options are limited to those returned by the current playurl response. The bounded fallback behavior does not bypass membership, paid-content, regional, DRM, or other access restrictions.
+- YouTube playlist expansion applies a per-video quality ceiling; it does not individually probe every playlist item for an exact format ID before enqueueing.
+- The embedded yt-dlp wrapper does not expose every upstream option. Only settings and validated argument-template options wired into the app should be treated as supported.
+- Subtitle, thumbnail, metadata, and post-processing behavior varies by extractor and output format.
+- In-app playback depends on the installed Media3 decoder stack. A completed file can still be unplayable on a device if its codec or container is unsupported.
+- Full instrumentation and Compose UI test coverage is not yet complete.
 
 ## Compliance
 
-Only download content the user is authorized to access and preserve. DRM circumvention, paid-content bypass and platform security-control bypass are out of scope. Respect platform terms and applicable law. Third-party components retain their respective licenses; review yt-dlp and FFmpeg distribution obligations before redistributing release builds.
+Download only content that you are authorized to access and preserve. DRM circumvention, paid-content bypass, and bypassing platform security controls are out of scope. Respect each platform's terms and applicable law. Third-party components retain their respective licenses; review yt-dlp, FFmpegKit, and other dependency distribution obligations before redistributing builds.
