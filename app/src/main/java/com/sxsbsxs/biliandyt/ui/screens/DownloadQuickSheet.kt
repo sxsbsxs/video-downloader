@@ -52,24 +52,9 @@ private val SCHEDULE_OPTIONS = listOf(
 )
 
 /**
- * Mirrors YTDLnis download_bottom_sheet.xml:
- * header (title/subtitle left, schedule icon + filled download button right),
- * Audio / Video / Command tabs, format cards with colored tag chips, bottom URL bar.
+ * Mirrors the YTDLnis download sheet structure: metadata, media format tabs,
+ * schedule action, and a focused download confirmation area.
  */
-private val SCHEDULE_OPTIONS = listOf(
-    "15 分钟后" to 15 * 60_000L,
-    "30 分钟后" to 30 * 60_000L,
-    "1 小时后" to 60 * 60_000L,
-    "3 小时后" to 3 * 60 * 60_000L
-)
-
-/**
- * Mirrors YTDLnis download_bottom_sheet.xml:
- * header (title/subtitle left, schedule icon + filled download button right),
- * Audio / Video / Command tabs, format cards with colored tag chips, bottom URL bar.
- */
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadQuickSheet(
