@@ -44,20 +44,6 @@ import com.sxsbsxs.biliandyt.engine.bilibili.BiliMediaInfo
 import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpFormatChoices
 import com.sxsbsxs.biliandyt.ui.components.PrimaryButton
 
-private class SheetFormatItem(
-    val key: String,
-    val badge: String,
-    val note: String,
-    val formatId: String,
-    val audioTag: String,
-    val codecTag: String,
-    val sizeText: String,
-    val bitrateText: String?,
-    val quality: String?,
-    val selector: String?,
-    val containerTag: String
-)
-
 private val SCHEDULE_OPTIONS = listOf(
     "15 分钟后" to 15 * 60_000L,
     "30 分钟后" to 30 * 60_000L,
@@ -82,6 +68,7 @@ private val SCHEDULE_OPTIONS = listOf(
  * header (title/subtitle left, schedule icon + filled download button right),
  * Audio / Video / Command tabs, format cards with colored tag chips, bottom URL bar.
  */
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -597,4 +584,3 @@ fun DownloadQuickSheet(
         }
     }
 }
-

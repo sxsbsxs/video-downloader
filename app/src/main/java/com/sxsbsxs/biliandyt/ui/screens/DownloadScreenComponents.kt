@@ -47,10 +47,6 @@ import com.sxsbsxs.biliandyt.data.model.DownloadStatus
 import com.sxsbsxs.biliandyt.data.model.DownloadTask
 import com.sxsbsxs.biliandyt.ui.components.*
 
-private enum class DownloadSection(val label: String) {
-    ACTIVE("进行中"), QUEUED("队列"), COMPLETED("已完成"), FAILED("失败"), CANCELLED("已取消")
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 
 @Composable
