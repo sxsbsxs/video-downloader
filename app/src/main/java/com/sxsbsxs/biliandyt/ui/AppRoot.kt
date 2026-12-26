@@ -335,7 +335,7 @@ fun AppRoot(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StudioBottomDock(
+internal fun StudioBottomDock(
     selectedTab: MainTab,
     pending: Int,
     bottomInset: Dp,

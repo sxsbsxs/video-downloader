@@ -66,6 +66,9 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
 internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit) {
+    var advancedFormatOptions by remember { mutableStateOf(false) }
+    var advancedSubtitleOptions by remember { mutableStateOf(false) }
+    var moreMediaOptions by remember { mutableStateOf(false) }
                                 SettingsGroup("媒体附加文件") {
             Text("以下选项保存为新的默认值。",
                 style = MaterialTheme.typography.bodySmall,
