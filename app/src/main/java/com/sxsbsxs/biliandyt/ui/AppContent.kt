@@ -762,11 +762,14 @@ internal fun AppContent(
                             url = ""
                             quickShareInitialTab = 0
                             quickShareUrl = link
-                        }
+                        },
+                        onOpenSettings = { subPage = SubPage.SETTINGS },
+                        onOpenMore = { selectedTab = MainTab.MORE }
                     )
 
-                    MainTab.DOWNLOADS -> DownloadsScreen(
+                    MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(
                         tasks = tasks,
+                        initialSection = if (selectedTab == MainTab.QUEUE) "QUEUED" else "ACTIVE",
                         onPause = { id -> runAction { manager.pause(id) } },
                         onResume = { id -> runAction { manager.resume(id) } },
                         onRetry = { id -> runAction { manager.retry(id) } },
@@ -808,23 +811,6 @@ internal fun AppContent(
                         onOpenQueue = { selectedTab = MainTab.QUEUE }
                     )
 
-                    MainTab.QUEUE -> QueueScreen(
-                        tasks = tasks.filter { it.status != DownloadStatus.COMPLETED && it.status != DownloadStatus.CANCELLED },
-                        message = null,
-                        onPause = { id -> runAction { manager.pause(id) } },
-                        onResume = { id -> runAction { manager.resume(id) } },
-                        onRetry = { id -> runAction { manager.retry(id) } },
-                        onCancel = { id -> runAction { manager.cancel(id) } },
-                        onDelete = { id -> runAction { manager.delete(id, false) } },
-                        onPauseAll = {
-                            tasks.filter { it.status in setOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING) }
-                                .forEach { task -> runAction { manager.pause(task.id) } }
-                        },
-                        onResumeAll = {
-                            tasks.filter { it.status == DownloadStatus.PAUSED }
-                                .forEach { task -> runAction { manager.resume(task.id) } }
-                        }
-                    )
                     MainTab.MORE -> MoreScreen(
                         versionName = com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME,
                         activeCount = pending,

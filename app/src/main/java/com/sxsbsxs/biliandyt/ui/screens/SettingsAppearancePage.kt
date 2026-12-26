@@ -97,25 +97,24 @@ internal fun SettingsAppearancePage(context: android.content.Context, themeMode:
         SettingsGroup("强调色") {
             Text(
                 if (dynamicColor) "已跟随壁纸配色，关闭动态取色后可手动选择"
-                else "默认玫瑰粉",
+                else "默认科技蓝",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
             FlowRowCompat {
                 val options = listOf(
-                    Triple("玫瑰粉 · 默认", null, "默认"),
+                    Triple("科技蓝 · 默认", null, "蓝"),
                     Triple("樱花粉", com.sxsbsxs.biliandyt.ui.theme.AccentSakura, "樱"),
                     Triple("珊瑚红", com.sxsbsxs.biliandyt.ui.theme.AccentCoral, "珊"),
                     Triple("琥珀橙", com.sxsbsxs.biliandyt.ui.theme.AccentAmber, "橙"),
                     Triple("森林绿", com.sxsbsxs.biliandyt.ui.theme.AccentForest, "绿"),
                     Triple("青绿", com.sxsbsxs.biliandyt.ui.theme.AccentTeal, "青"),
-                    Triple("天空蓝", com.sxsbsxs.biliandyt.ui.theme.AccentSky, "蓝"),
                     Triple("靛蓝", AccentIndigo, "靛"),
                     Triple("紫罗兰", com.sxsbsxs.biliandyt.ui.theme.AccentViolet, "紫")
                 )
                 options.forEach { (label, color, _) ->
-                    val swatch = color ?: com.sxsbsxs.biliandyt.ui.theme.AccentRose
+                    val swatch = color ?: com.sxsbsxs.biliandyt.ui.theme.AccentSky
                     val isSelected = if (color == null) accent == null else accent == color
                     FilterChip(
                         selected = isSelected,

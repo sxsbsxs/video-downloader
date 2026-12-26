@@ -346,9 +346,9 @@ internal fun StudioBottomDock(
     val dockBottom = bottomInset + 12.dp
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 18.dp
+        shadowElevation = 6.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
@@ -357,9 +357,10 @@ internal fun StudioBottomDock(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf(MainTab.HOME, MainTab.DOWNLOADS, MainTab.MORE).forEach { tab ->
+            listOf(MainTab.HOME, MainTab.DOWNLOADS).forEach { tab ->
                 val selected = selectedTab == tab ||
-                    (tab == MainTab.DOWNLOADS && selectedTab == MainTab.QUEUE)
+                    (tab == MainTab.DOWNLOADS && selectedTab == MainTab.QUEUE) ||
+                    (tab == MainTab.HOME && selectedTab == MainTab.MORE)
                 val container by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                     label = "dock-tab-color"

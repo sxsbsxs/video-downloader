@@ -72,9 +72,12 @@ fun DownloadsScreen(
     onStartNow: (String) -> Unit = {},
     onOpenLog: (DownloadTask) -> Unit = {},
     onOpenExternal: (DownloadTask) -> Unit = {},
-    onOpenQueue: (() -> Unit)? = null
+    onOpenQueue: (() -> Unit)? = null,
+    initialSection: String = "ACTIVE"
 ) {
-    var section by remember { mutableStateOf(DownloadSection.ACTIVE) }
+    var section by remember(initialSection) {
+        mutableStateOf(runCatching { DownloadSection.valueOf(initialSection) }.getOrDefault(DownloadSection.ACTIVE))
+    }
     var query by remember { mutableStateOf("") }
     var typeFilter by remember { mutableStateOf("all") }
     var sortBy by remember { mutableStateOf("time") }
@@ -178,11 +181,10 @@ fun DownloadsScreen(
                                 style = MaterialTheme.typography.headlineLarge
                             )
                             Text(
-                                "${active.size + queued.size} 个进行中 · ${completed.size} 个已完成",
-                                style = MaterialTheme.typography.labelMedium,
+                                "管理任务、队列与本地文件",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                            )                        }
                         if (selectionMode) {
                             TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全选") }
                             TextButton(onClick = { exitSelection() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("取消") }
