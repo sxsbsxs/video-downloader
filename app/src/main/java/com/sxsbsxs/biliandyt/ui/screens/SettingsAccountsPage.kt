@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun biliCookieSaved: Boolean, biliAccountName: String?, biliAccountFace: String?, onBiliLogin: () -> Unit, youtubeCookieSaved: Boolean, youtubeAccountName: String?, youtubeAccountHandle: String?, youtubeAccountAvatar: String?, onImportYoutubeBackup: () -> Unit, onYoutubeLogin: () -> Unit, onManageYoutubeCookies: () -> Unit, onClearAccount: (String) -> Unit {
+internal fun SettingsAccountsPage(biliCookieSaved: Boolean, biliAccountName: String?, biliAccountFace: String?, onBiliLogin: () -> Unit, youtubeCookieSaved: Boolean, youtubeAccountName: String?, youtubeAccountHandle: String?, youtubeAccountAvatar: String?, onImportYoutubeBackup: () -> Unit, onYoutubeLogin: () -> Unit, onManageYoutubeCookies: () -> Unit, onClearAccount: (String) -> Unit) {
         SettingsGroup("登录与授权") {
             Button(onClick = onBiliLogin, modifier = Modifier.fillMaxWidth()) {
                 Text("打开多平台扫码登录中心")

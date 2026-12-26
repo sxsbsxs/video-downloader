@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun onCopyBuildInfo: (String) -> Unit, onShowLicenses: () -> Unit {
+internal fun SettingsAboutPage(onCopyBuildInfo: (String) -> Unit, onShowLicenses: () -> Unit) {
         SettingsGroup("应用信息") {
             Text(
                 "媒体下载器 · " + com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME,

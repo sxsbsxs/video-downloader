@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun youtubeSettings: YoutubeDownloadSettings, defaultQuality: String, onDefaultQualityChange: (String) -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit {
+internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defaultQuality: String, onDefaultQualityChange: (String) -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit) {
         SettingsGroup("下载类型") {
             Text("下载类型", style = MaterialTheme.typography.titleSmall)
             FlowRowCompat {

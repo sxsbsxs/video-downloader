@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun context: android.content.Context, themeMode: AppThemeMode, onThemeChange: (AppThemeMode) -> Unit, dynamicColor: Boolean, onDynamicColorChange: (Boolean) -> Unit, accent: Color?, onAccentChange: (Color?) -> Unit {
+internal fun SettingsAppearancePage(context: android.content.Context, themeMode: AppThemeMode, onThemeChange: (AppThemeMode) -> Unit, dynamicColor: Boolean, onDynamicColorChange: (Boolean) -> Unit, accent: Color?, onAccentChange: (Color?) -> Unit) {
         SettingsGroup("主题模式") {
             FlowRowCompat {
                 listOf(

@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, onConfirmDisableCertificateCheck: () -> Unit {
+internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, onConfirmDisableCertificateCheck: () -> Unit) {
         SettingsGroup("网络类型") {
             SettingsSwitchRow("允许计费网络",
                 "关闭后只在非计费网络运行；“仅 Wi-Fi 下载”优先级更高。",

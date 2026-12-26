@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit {
+internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit) {
                                 SettingsGroup("媒体附加文件") {
             Text("以下选项保存为新的默认值。",
                 style = MaterialTheme.typography.bodySmall,

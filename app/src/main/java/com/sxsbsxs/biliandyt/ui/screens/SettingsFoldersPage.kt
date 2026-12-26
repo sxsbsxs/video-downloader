@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun downloadTreeUri: String?, legacyDownloadDirectory: String, youtubeSettings: YoutubeDownloadSettings, onChooseFolder: () -> Unit, onResetFolder: () -> Unit, onCleanupTemporaryFiles: () -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit {
+internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirectory: String, youtubeSettings: YoutubeDownloadSettings, onChooseFolder: () -> Unit, onResetFolder: () -> Unit, onCleanupTemporaryFiles: () -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit) {
         SettingsGroup("下载保存位置") {
             InfoRow(
                 "当前保存方式",
