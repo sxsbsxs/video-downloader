@@ -336,6 +336,9 @@ fun SettingsScreen(
                                                             focusTarget = SettingsSearchTarget(item.sectionId, item.title)
                                                             importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                                                         }
+                                                        item.sectionId == "network.cookie.profiles" -> {
+                                                            onManageYoutubeCookies()
+                                                        }
                                                         else -> {
                                                             focusTarget = SettingsSearchTarget(item.sectionId, item.title)
                                                         }
