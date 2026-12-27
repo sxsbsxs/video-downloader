@@ -69,11 +69,14 @@ internal val settingsSearchCatalog = listOf(
 
     // Runtime and advanced
     SettingsSearchItem("yt-dlp 自定义参数", "全局附加参数与受限参数模板", "运行时与高级", SettingsPage.ADVANCED, "advanced.args", "ytdlp command extra arguments"),
+    SettingsSearchItem("开发者命令模板", "保存、选择和管理受限 yt-dlp 参数模板", "运行时与高级", SettingsPage.ADVANCED, "advanced.templates", "command templates custom arguments"),
     SettingsSearchItem("设置备份与恢复", "导出或导入设置 JSON；不含 Cookie 和令牌", "运行时与高级", SettingsPage.ADVANCED, "advanced.backup", "backup restore export import json"),
     SettingsSearchItem("YouTube Player Client", "配置 YouTube 播放器客户端偏好", "运行时与高级", SettingsPage.ADVANCED, "advanced.player", "player client youtube extractor"),
     SettingsSearchItem("播放列表解析策略", "控制扁平播放列表与完整信息抓取", "运行时与高级", SettingsPage.ADVANCED, "advanced.player", "playlist flat playlist full metadata"),
     SettingsSearchItem("aria2c 与 Go 下载器", "两种直链下载器的互斥配置", "运行时与高级", SettingsPage.ADVANCED, "advanced.downloaders", "aria2 go downloader multi connection"),
-    SettingsSearchItem("PO Token 与网页验证", "自动获取策略和按网址匹配配置", "运行时与高级", SettingsPage.ADVANCED, "advanced.token", "po token botguard webview"),
+    SettingsSearchItem("PO Token 与网页验证", "自动获取策略和按网址匹配配置", "运行时与高级", SettingsPage.ADVANCED, "advanced.token.provider", "po token botguard webview"),
+    SettingsSearchItem("PO Token 网址匹配规则", "按视频网址匹配 Player Client 和 Token", "运行时与高级", SettingsPage.ADVANCED, "advanced.token.profiles", "po token url regex profiles"),
+    SettingsSearchItem("PO Token 获取策略", "自动、始终尝试或禁用网页验证", "运行时与高级", SettingsPage.ADVANCED, "advanced.token.policy", "fetch pot policy"),
     SettingsSearchItem("运行时与本机数据", "查看本机任务记录、凭证加密与日志说明", "运行时与高级", SettingsPage.ADVANCED, "advanced.data", "runtime diagnostics logs local storage"),
     SettingsSearchItem("导出诊断日志", "导出按任务保存的脱敏日志，最多 8 MB", "运行时与高级", SettingsPage.ADVANCED, "advanced.logs", "export logs diagnostics debug share"),
 
