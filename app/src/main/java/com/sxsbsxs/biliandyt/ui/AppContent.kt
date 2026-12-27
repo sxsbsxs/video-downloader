@@ -734,10 +734,6 @@ internal fun AppContent(
                 )
 
                 SubPage.YOUTUBE_COOKIES -> com.sxsbsxs.biliandyt.ui.screens.CookiesScreen(
-                    useCookies = youtubeSettings.useCookies,
-                    onUseCookiesChange = { enabled ->
-                        onYoutubeSettingsChange(youtubeSettings.copy(useCookies = enabled))
-                    },
                     profiles = youtubeCookieProfiles,
                     onBack = { subPage = authOrigin },
                     onToggle = { id, enabled ->
