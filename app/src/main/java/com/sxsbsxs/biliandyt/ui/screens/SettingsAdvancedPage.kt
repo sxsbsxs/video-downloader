@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onDefaultQualityChange: (String) -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit) {
+internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onDefaultQualityChange: (String) -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit, onExportLogs: () -> Unit) {
     var showResetConfirmation by remember { mutableStateOf(false) }
     var developerOptionsExpanded by remember { mutableStateOf(false) }
         SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
@@ -498,9 +498,23 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        SettingsGroup("日志与调试", sectionId = "advanced.logs") {
+            Text(
+                "下载日志按任务保存，导出前会再次脱敏；Cookie、授权头和带签名的网址不会作为明文导出。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            InfoRow("调试模式", "当前没有独立的全局 Debug 开关；任务诊断日志会按任务记录。")
+            OutlinedButton(
+                onClick = onExportLogs,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("导出诊断日志")
+            }
+        }
         SettingsGroup("本机数据", sectionId = "advanced.data") {
             InfoRow("下载记录", "${taskCount} 条")
             InfoRow("账号凭证", "使用 Android Keystore 加密")
-            InfoRow("日志", "不会主动记录 Cookie 或密码")
+            InfoRow("日志", "按任务保存，导出时再次脱敏；不会主动记录 Cookie 或密码")
         }
 }
