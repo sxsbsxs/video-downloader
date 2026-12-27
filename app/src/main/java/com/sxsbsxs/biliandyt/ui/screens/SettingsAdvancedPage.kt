@@ -67,7 +67,7 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 @Composable
 internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onDefaultQualityChange: (String) -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit, onExportLogs: () -> Unit) {
     var showResetConfirmation by remember { mutableStateOf(false) }
-    var developerOptionsExpanded by remember { mutableStateOf(false) }
+    var developerOptionsExpanded by remember { mutableStateOf(true) }
         SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
             var extraDraft by remember(youtubeSettings.extraDownloadArgs) { mutableStateOf(youtubeSettings.extraDownloadArgs) }
             OutlinedTextField(
@@ -494,7 +494,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                         label = { Text(label) })
                 }
             }
-            Text("使用内置网页验证按需生成 Token，需要 Android System WebView。。",
+            Text("使用内置网页验证按需生成 Token，需要 Android System WebView。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
