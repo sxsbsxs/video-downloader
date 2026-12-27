@@ -788,7 +788,6 @@ internal fun AppContent(
                     },
                     onWebLogin = { subPage = SubPage.YOUTUBE_LOGIN },
                     onQrLogin = { authOrigin = SubPage.YOUTUBE_COOKIES; subPage = SubPage.BILI_LOGIN },
-                    onOpenAccounts = { subPage = SubPage.SETTINGS_ACCOUNTS },
                     onSaveCustom = { name, sourceUrl, cookieText ->
                         val updated = withContext(Dispatchers.IO) {
                             youtubeCookieProfileStore.saveProfile(
