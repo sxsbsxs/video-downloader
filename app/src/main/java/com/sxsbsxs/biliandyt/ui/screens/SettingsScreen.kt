@@ -265,6 +265,17 @@ fun SettingsScreen(
                     Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
                 }
             },
+            actions = {
+                if (page != null) {
+                    IconButton(onClick = {
+                        page = null
+                        focusTarget = null
+                        searchQuery = ""
+                    }) {
+                        Icon(Icons.Outlined.Search, contentDescription = "搜索设置")
+                    }
+                }
+            },
             scrollBehavior = appBarScrollBehavior,
             colors = TopAppBarDefaults.largeTopAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface,

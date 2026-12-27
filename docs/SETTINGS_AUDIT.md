@@ -49,3 +49,28 @@ Reference architecture: YTDLnis settings registry with General, Downloading, Fol
 ## Baseline CI failures
 
 The most recent Actions run for baseline commit e526e0e failed during Kotlin compilation. Its log reported unresolved Check icons at four call sites, a wrong completion-notification callback argument, an unresolved normalized variable in User-Agent validation, a missing RectangleShape import, and malformed settings-category list syntax. Commit 2ed10aa addresses those compiler errors; the subsequent Actions run is the verification authority.
+
+
+## UI reference lock — YTDLnis v1.9.2
+
+Reference release: [YTDLnis v1.9.2](https://github.com/deniscerri/ytdlnis/releases/tag/v1.9.2), published 2026-12-25. The target source is the `v1.9.2` tag, not an older branch or a screenshot-only imitation.
+
+Reference source read for the settings information architecture and interaction:
+- `app/src/main/res/layout/activity_settings.xml`: large collapsing settings toolbar, search bar and full-screen search presentation.
+- `app/src/main/res/xml/root_preferences.xml`: compact root entries, separate Backup & Restore and About groups.
+- `app/src/main/res/navigation/settings_nav.xml`: independent destinations for general, folders, downloading, processing, updating, app/runtime updates and advanced settings.
+- `app/src/main/java/com/deniscerri/ytdl/ui/more/settings/SettingsRegistry.kt`: recursive preference indexing and search-to-module routing.
+- `app/src/main/java/com/deniscerri/ytdl/ui/more/settings/SettingsActivity.kt` and `search/SettingsSearchAdapter.kt`: grouped search results, live switch/seekbar values and preference deep links.
+- `app/src/main/java/com/deniscerri/ytdl/util/GroupedListUtil.kt` and `BaseSettingsFragment.kt`: segmented Material preference rows, compact row spacing, rounded group ends and system inset handling.
+- `app/src/main/res/xml/general_preferences.xml`, `folders_preference.xml`, `downloading_preferences.xml`, `processing_preferences.xml`, `advanced_preferences.xml`, `updating_preferences.xml`, and `temporary_files_preferences.xml`: actual preference categories and secondary destinations.
+
+Implementation mapping in this repository:
+- The seven user-requested top-level categories remain the root destinations; account authorization is a child page of Network & Proxy, and Cookie profiles open the dedicated Cookie manager.
+- The root uses a large collapsing Material 3 app bar, persistent global search entry, compact segmented preference entries, and distinct Backup & Restore and About groups.
+- Subpages share one segmented group style: restrained group labels, surface-container rows, 20dp outside corners, 4dp inside corners and 2dp row separation.
+- Search is grouped by setting category. A result opens its owning settings page and scrolls to the matching section/setting anchor; Cookie management results open the multi-profile Cookie manager directly.
+- Account authorization is a dedicated subpage. QR login, WebView login, migration import and Cookie management are visible actions, not hidden under an unreachable menu.
+- The YouTube isolated WebView login uses separate mobile/desktop controls, a dedicated refresh action, a bounded WebView surface and page-progress feedback.
+- Existing DataStore values, Room tasks, encrypted Cookie profiles, login services and download engine calls remain the data/behavior source. The redesign changes presentation and navigation, not the download backend.
+
+Visual limitations: repository source and the published release package metadata were inspected. The YTDLnis release APK itself was not installed into an emulator in this session, and this repository's Android CI does not provide rendered device screenshots. Therefore source-level structure is verified; pixel-level parity across light/dark/OLED themes and large-font device states still requires an emulator/device screenshot comparison.
