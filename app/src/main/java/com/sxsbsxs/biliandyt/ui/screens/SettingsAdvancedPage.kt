@@ -304,66 +304,72 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 )
             } else {
                 youtubeSettings.playerClientProfiles.forEach { profile ->
-                    Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Column(
-                            Modifier.fillMaxWidth().padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(profile.playerClient, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        if (profile.urlRegex.isEmpty()) "全部视频链接"
-                                        else profile.urlRegex.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Checkbox(
-                                    checked = profile.enabled,
-                                    onCheckedChange = { enabled ->
-                                        saveSettings(
-                                            youtubeSettings.copy(
-                                                playerClientProfiles = youtubeSettings.playerClientProfiles.map {
-                                                    if (it.id == profile.id) it.copy(enabled = enabled) else it
-                                                }
-                                            )
-                                        )
-                                    }
-                                )
-                                TextButton(onClick = {
-                                    profileClient = profile.playerClient
-                                    profileRegex = profile.urlRegex.joinToString("\n")
-                                    profileTokens = profile.poTokens.joinToString("\n") {
-                                        it.context + "|" + it.token
-                                    }
-                                    profileOnlyToken = profile.useOnlyPoToken
-                                    editingProfileId = profile.id
-                                    profileError = null
-                                }) { Text("编辑") }
-                                TextButton(onClick = {
-                                    saveSettings(
-                                        youtubeSettings.copy(
-                                            playerClientProfiles = youtubeSettings.playerClientProfiles.filterNot {
-                                                it.id == profile.id
-                                            }
-                                        )
-                                    )
-                                    if (editingProfileId == profile.id) {
-                                        editingProfileId = null
-                                        profileClient = "web"
-                                        profileRegex = ""
-                                        profileTokens = ""
-                                        profileOnlyToken = false
-                                    }
-                                }) { Text("删除") }
-                            }
+                            Text(profile.playerClient, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                if (profile.urlRegex.isEmpty()) "全部视频链接"
+                                else profile.urlRegex.joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2
+                            )
                             Text(
                                 "${profile.poTokens.size} 个 PO Token · " +
                                     if (profile.useOnlyPoToken) "仅 Token 模式" else "客户端 + Token",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        Switch(
+                            checked = profile.enabled,
+                            onCheckedChange = { enabled ->
+                                saveSettings(
+                                    youtubeSettings.copy(
+                                        playerClientProfiles = youtubeSettings.playerClientProfiles.map {
+                                            if (it.id == profile.id) it.copy(enabled = enabled) else it
+                                        }
+                                    )
+                                )
+                            }
+                        )
+                        TextButton(onClick = {
+                            profileClient = profile.playerClient
+                            profileRegex = profile.urlRegex.joinToString("\n")
+                            profileTokens = profile.poTokens.joinToString("\n") {
+                                it.context + "|" + it.token
+                            }
+                            profileOnlyToken = profile.useOnlyPoToken
+                            editingProfileId = profile.id
+                            profileError = null
+                        }) { Text("编辑") }
+                        TextButton(onClick = {
+                            saveSettings(
+                                youtubeSettings.copy(
+                                    playerClientProfiles = youtubeSettings.playerClientProfiles.filterNot {
+                                        it.id == profile.id
+                                    }
+                                )
+                            )
+                            if (editingProfileId == profile.id) {
+                                editingProfileId = null
+                                profileClient = "web"
+                                profileRegex = ""
+                                profileTokens = ""
+                                profileOnlyToken = false
+                            }
+                        }) {
+                            Text("删除", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
