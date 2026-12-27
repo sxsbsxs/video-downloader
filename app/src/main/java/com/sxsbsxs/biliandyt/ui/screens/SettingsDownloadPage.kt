@@ -69,7 +69,7 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
         var fragmentDraft by remember(youtubeSettings.maxConcurrentConnections) {
             mutableFloatStateOf(youtubeSettings.maxConcurrentConnections.toFloat())
         }
-        SettingsGroup("画质与分段", sectionId = "download.connections") {
+        SettingsGroup("分片并发", sectionId = "download.connections") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("并发分段数", style = MaterialTheme.typography.bodyMedium)
@@ -92,7 +92,7 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
                 steps = 0
             )
         }
-        SettingsGroup("通用下载行为", sectionId = "download.behavior") {
+        SettingsGroup("基础下载行为", sectionId = "download.behavior") {
             Text("B站原生下载重试次数", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0, 1, 3, 5).forEach { times ->
