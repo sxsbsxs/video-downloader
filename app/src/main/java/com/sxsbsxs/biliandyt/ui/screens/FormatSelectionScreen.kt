@@ -307,7 +307,7 @@ fun FormatSelectionScreen(
         topBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
@@ -329,8 +329,8 @@ fun FormatSelectionScreen(
         bottomBar = {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 14.dp,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                shadowElevation = 6.dp,
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             ) {
                 Column(
                     Modifier.fillMaxWidth()
@@ -414,16 +414,16 @@ fun FormatSelectionScreen(
     ) { contentPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(contentPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
         item {
             Surface(
                 Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (searchQuery != null) {
                         Text("媒体搜索", style = MaterialTheme.typography.titleMedium)
                         Text(searchQuery, style = MaterialTheme.typography.bodyLarge)
