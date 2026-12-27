@@ -1,6 +1,12 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,22 +31,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 internal enum class SettingsPage(val title: String, val subtitle: String, val icon: ImageVector) {
-    APPEARANCE("外观与常规", "主题、动态取色、强调色", Icons.Outlined.Palette),
-    FOLDERS("目录与命名", "保存位置、子目录、文件名模板", Icons.Outlined.Folder),
-    DOWNLOAD("下载行为", "画质、队列、并发与默认行为", Icons.Outlined.Download),
-    NETWORK("网络", "代理、请求头、超时与限速", Icons.Outlined.Wifi),
-    PROCESSING("媒体处理", "音频、字幕、封面与元数据", Icons.Outlined.VideoFile),
-    UPDATING("更新", "应用与 yt-dlp 运行时", Icons.Outlined.Update),
-    ADVANCED("高级", "解析参数、备份与开发者选项", Icons.Outlined.Tune),
+    APPEARANCE("通用与外观", "主题、启动、剪贴板、通知与界面行为", Icons.Outlined.Palette),
+    DOWNLOAD("下载与存储", "保存目录、命名、并发、限速与临时文件", Icons.Outlined.Download),
+    PROCESSING("默认格式与媒体处理", "画质、编码、字幕、封面与 FFmpeg", Icons.Outlined.VideoFile),
+    NETWORK("网络、代理与账号认证", "代理、请求头、扫码登录与 Cookie", Icons.Outlined.Wifi),
+    ADVANCED("运行时与高级", "yt-dlp、aria2c、PO Token、参数与备份", Icons.Outlined.Tune),
+    QUEUE("队列与历史", "任务并发、执行策略、历史保留与清理", Icons.Outlined.Folder),
+    UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update),
+    ACCOUNTS("账号与授权", "扫码登录、网页登录与 Cookie 管理", Icons.Outlined.AccountCircle),
     ABOUT("关于", "版本、许可与开源信息", Icons.Outlined.Info),
-    ACCOUNTS("登录与授权", "扫码登录与 Cookie 管理", Icons.Outlined.AccountCircle)
+    FOLDERS("目录与命名", "保存位置、子目录、文件名模板", Icons.Outlined.Folder)
 }
+
+internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { null }
 
 @Composable
 internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 58.dp)
+            .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -48,7 +57,7 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
-            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -56,7 +65,7 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
                 page.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -92,17 +101,12 @@ internal fun SettingsSectionTitle(title: String) {
 internal fun SettingsHeroCard(
     defaultQuality: String,
     themeLabel: String,
-    accountCount: Int
+    accountSummary: String
 ) {
     val qualityLabel = if (defaultQuality.equals("BEST", ignoreCase = true)) {
         "最佳画质"
     } else {
         defaultQuality
-    }
-    val accountLabel = when (accountCount.coerceIn(0, 2)) {
-        0 -> "未登录"
-        1 -> "1 个已登录"
-        else -> "2 个已登录"
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -117,7 +121,7 @@ internal fun SettingsHeroCard(
             StatDivider()
             ProfileStat("外观", themeLabel, Modifier.weight(1f))
             StatDivider()
-            ProfileStat("账号状态", accountLabel, Modifier.weight(1.15f))
+            ProfileStat("登录凭证", accountSummary, Modifier.weight(1.15f))
         }
     }
 }
@@ -154,8 +158,26 @@ private fun ProfileStat(label: String, value: String, modifier: Modifier = Modif
 }
 
 @Composable
-internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun SettingsGroup(
+    title: String,
+    sectionId: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val searchTarget = LocalSettingsSearchTarget.current
+    val focused = sectionId != null && searchTarget == sectionId
+    val requester = remember(sectionId) { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            kotlinx.coroutines.delay(90)
+            requester.bringIntoView()
+        }
+    }
+    Column(
+        modifier = Modifier.then(
+            if (sectionId != null) Modifier.bringIntoViewRequester(requester) else Modifier
+        ),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
         Text(
             title,
             style = MaterialTheme.typography.labelMedium,
@@ -165,10 +187,11 @@ internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() ->
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = if (focused) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 5.dp),
                 verticalArrangement = Arrangement.spacedBy(1.dp),
                 content = content
             )
@@ -181,12 +204,12 @@ internal fun SettingsSwitchRow(
     title: String,
     detail: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(horizontal = 8.dp, vertical = 8.dp),

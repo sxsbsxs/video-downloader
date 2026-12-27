@@ -43,7 +43,7 @@ internal fun SettingsAppearancePage(
         supportsDynamicColor &&
         themeMode != AppThemeMode.OLED
 
-    SettingsGroup("主题模式") {
+    SettingsGroup("主题模式", sectionId = "appearance.theme") {
         FlowRowCompat {
             listOf(
                 AppThemeMode.LIGHT to "浅色",
@@ -60,7 +60,7 @@ internal fun SettingsAppearancePage(
         }
     }
 
-    SettingsGroup("动态取色") {
+    SettingsGroup("动态取色", sectionId = "appearance.accent") {
         val detail = when {
             dynamicColorActive -> "已使用系统壁纸颜色；手动强调色暂时停用。"
             dynamicColor && themeMode == AppThemeMode.OLED ->
@@ -77,25 +77,7 @@ internal fun SettingsAppearancePage(
         )
     }
 
-    var checkClipboard by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(
-            context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-                .getBoolean("check_clipboard", true)
-        )
-    }
-    SettingsGroup("首页行为") {
-        SettingsSwitchRow(
-            "首页检测剪贴板链接",
-            "检测到剪贴板链接时提示填入。",
-            checkClipboard
-        ) { enabled ->
-            checkClipboard = enabled
-            context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-                .edit().putBoolean("check_clipboard", enabled).apply()
-        }
-    }
-
-    SettingsGroup("强调色") {
+    SettingsGroup("强调色", sectionId = "appearance.accent") {
         Text(
             if (dynamicColorActive) {
                 "系统壁纸配色已接管强调色；手动选择暂时停用。"

@@ -84,6 +84,65 @@ class AppSettingsStoreTest {
         assertFalse(reopened.wifiOnly.first())
     }
 
+
+    @Test
+    fun generalQueueAndRequestPreferencesPersistAcrossStoreInstances() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = AppSettingsStore(context)
+        store.setGeneralPreferences(
+            AppGeneralPreferences(
+                startupDestination = "DOWNLOADS",
+                clipboardLinkDetection = false,
+                receiveSharedLinks = false,
+                progressNotifications = false,
+                failureNotifications = true,
+                keepScreenOn = true
+            )
+        )
+        store.setQueuePreferences(
+            QueuePreferences(
+                executionMode = "SEQUENTIAL",
+                onlyCharging = true,
+                historyRetentionDays = 90,
+                historyMaxItems = 1200,
+                retainFailedTasks = false
+            )
+        )
+        val existingYoutube = store.youtubeSettings.first()
+        store.setYoutubeSettings(
+            existingYoutube.copy(
+                customReferer = "https://example.com/watch",
+                customRequestHeaders = "X-Client: downloader\nAuthorization: should-not-be-saved\nX-Language: zh-CN",
+                geoBypass = true,
+                maxFilenameLength = 224,
+                splitOutputByMediaType = true
+            )
+        )
+
+        val reopened = AppSettingsStore(context)
+        val general = reopened.generalPreferences.first()
+        assertEquals("DOWNLOADS", general.startupDestination)
+        assertFalse(general.clipboardLinkDetection)
+        assertFalse(general.receiveSharedLinks)
+        assertFalse(general.progressNotifications)
+        assertTrue(general.failureNotifications)
+        assertTrue(general.keepScreenOn)
+
+        val queue = reopened.queuePreferences.first()
+        assertEquals("SEQUENTIAL", queue.executionMode)
+        assertTrue(queue.onlyCharging)
+        assertEquals(90, queue.historyRetentionDays)
+        assertEquals(1200, queue.historyMaxItems)
+        assertFalse(queue.retainFailedTasks)
+
+        val youtube = reopened.youtubeSettings.first()
+        assertEquals("https://example.com/watch", youtube.customReferer)
+        assertEquals("X-Client: downloader\nX-Language: zh-CN", youtube.customRequestHeaders)
+        assertTrue(youtube.geoBypass)
+        assertEquals(224, youtube.maxFilenameLength)
+        assertTrue(youtube.splitOutputByMediaType)
+    }
+
     @Test
     fun videoClipRangeAcceptsSecondsAndClockFormatsAndRejectsInvalidOrder() {
         assertEquals("90.5" to "00:02:00", YoutubeSettingsValidation.normalizeClipRange("90.5", "00:02:00"))
@@ -135,7 +194,7 @@ class AppSettingsStoreTest {
         assertEquals(75, saved.socketTimeoutSeconds)
 
         val backup = store.exportSettingsJson()
-        assertTrue(backup.contains("\"schemaVersion\": 1"))
+        assertTrue(backup.contains("\"schemaVersion\": 2"))
         assertTrue(backup.contains("\"maxConcurrentConnections\": 192"))
         assertFalse(backup.contains("SAPISID"))
     }

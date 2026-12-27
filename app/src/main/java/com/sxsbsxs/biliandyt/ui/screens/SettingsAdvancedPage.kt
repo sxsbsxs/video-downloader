@@ -68,7 +68,7 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onExportSettings: () -> Unit, onImportSettings: () -> Unit) {
     var showResetConfirmation by remember { mutableStateOf(false) }
     var developerOptionsExpanded by remember { mutableStateOf(false) }
-        SettingsGroup("附加 yt-dlp 参数与重置") {
+        SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
             var extraDraft by remember(youtubeSettings.extraDownloadArgs) { mutableStateOf(youtubeSettings.extraDownloadArgs) }
             OutlinedTextField(
                 value = extraDraft,
@@ -99,7 +99,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 )
             }
         }
-        SettingsGroup("配置迁移与备份") {
+        SettingsGroup("配置迁移与备份", sectionId = "advanced.backup") {
             Text(
                 "仅迁移下载偏好，不包含 Cookie、令牌或代理密码。",
                 style = MaterialTheme.typography.bodySmall,
@@ -117,7 +117,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     
-                                SettingsGroup("高级解析") {
+                                SettingsGroup("高级解析", sectionId = "advanced.player") {
             Text("播放器客户端", style = MaterialTheme.typography.titleSmall)
             Text(
                 "自动模式会依次尝试可用客户端。",
@@ -140,67 +140,6 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                     )
                 }
             }
-            SettingsSwitchRow("SponsorBlock 章节处理", "标记社区识别的广告、自我推广和片头片尾片段。",
-                youtubeSettings.sponsorBlock) {
-                saveSettings(youtubeSettings.copy(sponsorBlock = it))
-            }
-            val sponsorCategories = listOf(
-                "sponsor" to "广告",
-                "selfpromo" to "自我推广",
-                "interaction" to "关注引导",
-                "intro" to "片头",
-                "outro" to "片尾",
-                "preview" to "预览",
-                "music_offtopic" to "非主题音乐",
-                "filler" to "填充内容",
-                "poi_highlight" to "重点片段"
-            )
-            val selectedSponsorCategories = remember(youtubeSettings.sponsorBlockCategories) {
-                youtubeSettings.sponsorBlockCategories.split(',').map(String::trim)
-                    .filter(String::isNotBlank).toSet()
-            }
-            Text("自动跳过类别", style = MaterialTheme.typography.labelLarge)
-            FlowRowCompat {
-                sponsorCategories.forEach { (category, label) ->
-                    FilterChip(
-                        selected = category in selectedSponsorCategories,
-                        onClick = {
-                            val updated = if (category in selectedSponsorCategories) {
-                                selectedSponsorCategories - category
-                            } else {
-                                selectedSponsorCategories + category
-                            }
-                            saveSettings(
-                                youtubeSettings.copy(
-                                    sponsorBlockCategories = sponsorCategories.map { it.first }
-                                        .filter { it in updated }.joinToString(",")
-                                )
-                            )
-                        },
-                        label = { Text(label) }
-                    )
-                }
-            }
-            Text(
-                "选择后立即保存。仅对视频已提交 SponsorBlock 标记的片段生效。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            var sponsorApiDraft by remember(youtubeSettings.sponsorBlockApiUrl) {
-                mutableStateOf(youtubeSettings.sponsorBlockApiUrl)
-            }
-            OutlinedTextField(
-                value = sponsorApiDraft,
-                onValueChange = { sponsorApiDraft = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("SponsorBlock API 地址（可选）") },
-                supportingText = { Text("留空使用官方 sponsor.ajay.app；仅支持 http/https 地址。") },
-                singleLine = true
-            )
-            Button(
-                onClick = { saveSettings(youtubeSettings.copy(sponsorBlockApiUrl = sponsorApiDraft.trim())) },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("保存 API 地址") }
             SettingsSwitchRow(
                 "禁用扁平播放列表解析",
                 "播放列表解析时逐个抓取完整视频信息；速度更慢但条目数据更完整。",
@@ -230,7 +169,38 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
             }
         }
     
-        SettingsGroup("自动 PO Token（BotGuard WebView）") {
+        SettingsGroup("下载器集成", sectionId = "advanced.downloaders") {
+            SettingsSwitchRow(
+                "aria2c 外部下载器",
+                "将可用直链交给随应用集成的 aria2c；与 Go 下载器互斥。",
+                youtubeSettings.useAria2c
+            ) {
+                saveSettings(
+                    youtubeSettings.copy(
+                        useAria2c = it,
+                        useGoDownloader = if (it) false else youtubeSettings.useGoDownloader
+                    )
+                )
+            }
+            SettingsSwitchRow(
+                "Go 多连接下载器",
+                "内置 Go 下载器用于支持的直链任务，支持多连接与断点续传。",
+                youtubeSettings.useGoDownloader
+            ) {
+                saveSettings(
+                    youtubeSettings.copy(
+                        useGoDownloader = it,
+                        useAria2c = if (it) false else youtubeSettings.useAria2c
+                    )
+                )
+            }
+            Text(
+                "aria2c / Go 仅用于可由外部下载器处理的直链；HLS / DASH 片段仍由 yt-dlp 原生流程处理。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        SettingsGroup("自动 PO Token（BotGuard WebView）", sectionId = "advanced.token") {
             SettingsSwitchRow(
                 "自动获取网页验证令牌",
                 "使用内置 WebView 完成网页验证，令牌仅用于当前任务。",
@@ -246,7 +216,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
         }
     
         if (developerOptionsExpanded) {
-        SettingsGroup("按网址匹配 Player Client / PO Token") {
+        SettingsGroup("按网址匹配 Player Client / PO Token", sectionId = "advanced.token") {
             Text(
                 "按网址正则匹配 Player Client 与 PO Token，每行一条。",
                 style = MaterialTheme.typography.bodySmall,
@@ -420,7 +390,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
     
         }
     
-        if (developerOptionsExpanded) SettingsGroup("开发者命令模板") {
+        if (developerOptionsExpanded) SettingsGroup("开发者命令模板", sectionId = "advanced.args") {
             var templateName by remember { mutableStateOf("") }
             var templateArguments by remember { mutableStateOf("") }
             var templateError by remember { mutableStateOf<String?>(null) }
@@ -514,7 +484,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
         }
     
     
-        SettingsGroup("PO Token 获取策略") {
+        SettingsGroup("PO Token 获取策略", sectionId = "advanced.token") {
             Text("策略", style = MaterialTheme.typography.titleSmall)
             FlowRowCompat {
                 listOf("auto" to "自动", "always" to "始终尝试", "never" to "禁用").forEach { (value, label) ->
@@ -527,7 +497,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SettingsGroup("本机数据") {
+        SettingsGroup("本机数据", sectionId = "advanced.data") {
             InfoRow("下载记录", "${taskCount} 条")
             InfoRow("账号凭证", "使用 Android Keystore 加密")
             InfoRow("日志", "不会主动记录 Cookie 或密码")

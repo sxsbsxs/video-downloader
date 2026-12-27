@@ -46,11 +46,8 @@ fun MoreScreen(
     completedCount: Int,
     logCount: Int,
     onOpenDownloads: () -> Unit,
-    onOpenQueue: () -> Unit = {},
     onOpenLogs: () -> Unit,
     onOpenAccounts: () -> Unit,
-    onOpenCookies: () -> Unit = onOpenAccounts,
-    onOpenQrLogin: () -> Unit = onOpenAccounts,
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     onCleanup: () -> Unit,
@@ -67,27 +64,18 @@ fun MoreScreen(
             .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        MoreHeaderCard(versionName, activeCount, completedCount, logCount, onOpenQueue, onOpenDownloads, onOpenLogs)
+        MoreHeaderCard(versionName, activeCount, completedCount, logCount, onOpenDownloads, onOpenLogs)
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EditorialSectionHeader(title = "快捷控制")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BentoActionTile(
-                    icon = Icons.Outlined.Downloading,
-                    title = "下载队列",
-                    meta = "等待、进行与暂停",
-                    onClick = onOpenQueue,
-                    modifier = Modifier.weight(1f),
-                    highlighted = activeCount > 0
-                )
-                BentoActionTile(
-                    icon = Icons.Outlined.Download,
-                    title = "下载记录",
-                    meta = "历史与任务详情",
-                    onClick = onOpenDownloads,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            BentoActionTile(
+                icon = Icons.Outlined.Download,
+                title = "下载与历史",
+                meta = "活动任务、队列与已完成记录",
+                onClick = onOpenDownloads,
+                modifier = Modifier.fillMaxWidth(),
+                highlighted = activeCount > 0
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BentoActionTile(
                     icon = Icons.Outlined.Notes,
@@ -112,12 +100,8 @@ fun MoreScreen(
                 onOpenObserveSources, showDivider = true
             )
             MoreActionRow(
-                Icons.Outlined.AccountCircle, "Cookie 管理", "加密保存登录凭证",
-                onOpenCookies, showDivider = true
-            )
-            MoreActionRow(
-                Icons.Outlined.Tune, "扫码登录", "哔哩哔哩等平台授权",
-                onOpenQrLogin
+                Icons.Outlined.AccountCircle, "账号与授权", "扫码登录、网页授权与 Cookie",
+                onOpenAccounts
             )
         }
 
@@ -215,7 +199,6 @@ private fun MoreHeaderCard(
     activeCount: Int,
     completedCount: Int,
     logCount: Int,
-    onOpenQueue: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenLogs: () -> Unit
 ) {
@@ -263,8 +246,8 @@ private fun MoreHeaderCard(
             ) {
                 HeaderMetric(
                     value = activeCount.toString(),
-                    label = "进行中",
-                    onClick = onOpenQueue,
+                    label = "活动任务",
+                    onClick = onOpenDownloads,
                     modifier = Modifier.weight(1f)
                 )
                 HeaderMetricDivider()

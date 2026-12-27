@@ -9,6 +9,33 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class YtDlpConcurrencyGateTest {
     @Test
+    fun supportsConfiguredTenConcurrentTasks() = runBlocking {
+        val active = AtomicInteger(0)
+        val peak = AtomicInteger(0)
+        val release = CompletableDeferred<Unit>()
+        val tenStarted = CompletableDeferred<Unit>()
+        val jobs = (1..12).map {
+            async {
+                YtDlpConcurrencyGate.withPermit(10) {
+                    val current = active.incrementAndGet()
+                    peak.updateAndGet { old -> maxOf(old, current) }
+                    if (current == 10) tenStarted.complete(Unit)
+                    try {
+                        release.await()
+                    } finally {
+                        active.decrementAndGet()
+                    }
+                }
+            }
+        }
+        tenStarted.await()
+        assertEquals(10, peak.get())
+        release.complete(Unit)
+        jobs.forEach { it.await() }
+        assertEquals(10, peak.get())
+    }
+
+    @Test
     fun neverExceedsConfiguredConcurrency() = runBlocking {
         val active = AtomicInteger(0)
         val peak = AtomicInteger(0)

@@ -52,6 +52,26 @@ interface DownloadTaskDao {
     suspend fun deleteById(id: String)
 
     @Query(
+        "DELETE FROM download_tasks WHERE " +
+            "(status IN ('COMPLETED', 'CANCELLED') OR (:includeFailed = 1 AND status = 'FAILED')) " +
+            "AND COALESCE(completedAt, updatedAt) < :cutoffMillis"
+    )
+    suspend fun deleteOldHistory(cutoffMillis: Long, includeFailed: Boolean): Int
+
+    @Query(
+        "DELETE FROM download_tasks WHERE " +
+            "(status IN ('COMPLETED', 'CANCELLED') OR (:includeFailed = 1 AND status = 'FAILED')) " +
+            "AND id NOT IN (" +
+            "SELECT id FROM download_tasks " +
+            "WHERE status IN ('COMPLETED', 'CANCELLED') OR (:includeFailed = 1 AND status = 'FAILED') " +
+            "ORDER BY COALESCE(completedAt, updatedAt) DESC LIMIT :maxItems)"
+    )
+    suspend fun trimHistory(maxItems: Int, includeFailed: Boolean): Int
+
+    @Query("DELETE FROM download_tasks WHERE status IN ('COMPLETED', 'FAILED', 'CANCELLED')")
+    suspend fun clearTerminalHistory(): Int
+
+    @Query(
         "SELECT * FROM download_tasks " +
             "WHERE status IN ('DOWNLOADING', 'MERGING', 'FETCHING_INFO')"
     )

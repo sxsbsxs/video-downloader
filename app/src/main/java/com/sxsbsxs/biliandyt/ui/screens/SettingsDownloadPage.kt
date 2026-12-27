@@ -66,36 +66,10 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
 internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defaultQuality: String, onDefaultQualityChange: (String) -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit) {
-        SettingsGroup("下载类型") {
-            Text("下载类型", style = MaterialTheme.typography.titleSmall)
-            FlowRowCompat {
-                FilterChip(
-                    selected = youtubeSettings.downloadMode == YoutubeDownloadSettings.VIDEO,
-                    onClick = { saveSettings(youtubeSettings.copy(downloadMode = YoutubeDownloadSettings.VIDEO)) },
-                    label = { Text("视频 + 音频") }
-                )
-                FilterChip(
-                    selected = youtubeSettings.downloadMode == YoutubeDownloadSettings.AUDIO_ONLY,
-                    onClick = { saveSettings(youtubeSettings.copy(downloadMode = YoutubeDownloadSettings.AUDIO_ONLY)) },
-                    label = { Text("仅音频") }
-                )
-            }
-        }
-        var concurrentDraft by remember(youtubeSettings.maxConcurrentDownloads) {
-            mutableFloatStateOf(youtubeSettings.maxConcurrentDownloads.toFloat())
-        }
         var fragmentDraft by remember(youtubeSettings.maxConcurrentConnections) {
             mutableFloatStateOf(youtubeSettings.maxConcurrentConnections.toFloat())
         }
-        SettingsGroup("画质与分段") {
-            SettingsSwitchRow(
-                "默认最高画质",
-                "自动选择最高可用画质。",
-                defaultQuality == "BEST"
-            ) {
-                onDefaultQualityChange(if (it) "BEST" else "1080P")
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SettingsGroup("画质与分段", sectionId = "download.connections") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("并发分段数", style = MaterialTheme.typography.bodyMedium)
@@ -118,7 +92,7 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
                 steps = 0
             )
         }
-        SettingsGroup("通用下载行为") {
+        SettingsGroup("通用下载行为", sectionId = "download.behavior") {
             Text("B站原生下载重试次数", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0, 1, 3, 5).forEach { times ->
@@ -128,12 +102,6 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
                 }
             }
     
-            SettingsSwitchRow("仅在 Wi-Fi 下载", "新任务默认仅在 Wi-Fi 下启动。", youtubeSettings.wifiOnly) {
-                saveSettings(youtubeSettings.copy(wifiOnly = it))
-            }
-            SettingsSwitchRow("下载完成通知", "任务成功完成后发送系统通知。", youtubeSettings.notifyOnCompletion) {
-                saveSettings(youtubeSettings.copy(notifyOnCompletion = it))
-            }
             SettingsSwitchRow("失败时清理临时文件", "失败时删除临时分片，暂停保留断点。", youtubeSettings.cleanupPartialFiles) {
                 saveSettings(youtubeSettings.copy(cleanupPartialFiles = it))
             }
@@ -144,7 +112,7 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
                 saveSettings(youtubeSettings.copy(dontFetchData = it))
             }
         }
-        SettingsGroup("下载归档与重复任务") {
+        SettingsGroup("下载归档与重复任务", sectionId = "download.archive") {
             SettingsSwitchRow("下载归档", "记录已下载媒体，用于跳过重复项目。", youtubeSettings.downloadArchive) {
                 saveSettings(youtubeSettings.copy(downloadArchive = it))
             }
@@ -180,29 +148,6 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
             }
         }
     
-        SettingsGroup("同时运行的下载任务") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("同时运行的任务", style = MaterialTheme.typography.bodyMedium)
-                    Text("控制同时运行的下载任务数量。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(concurrentDraft.toInt().toString(), style = MaterialTheme.typography.titleLarge)
-            }
-            Slider(
-                value = concurrentDraft,
-                onValueChange = { concurrentDraft = it },
-                onValueChangeFinished = {
-                    val value = concurrentDraft.toInt().coerceIn(1, 10)
-                    if (value != youtubeSettings.maxConcurrentDownloads) {
-                        saveSettings(youtubeSettings.copy(maxConcurrentDownloads = value))
-                    }
-                },
-                valueRange = 1f..10f,
-                steps = 0
-            )
-        }
     
     
     

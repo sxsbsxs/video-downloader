@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import com.sxsbsxs.biliandyt.data.model.DownloadStatus
 import com.sxsbsxs.biliandyt.data.model.DownloadTask
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
+import com.sxsbsxs.biliandyt.data.settings.AppGeneralPreferences
 import com.sxsbsxs.biliandyt.data.settings.ThemePreference
 import com.sxsbsxs.biliandyt.domain.DownloadRepository
 import com.sxsbsxs.biliandyt.engine.DownloadManager
@@ -73,6 +74,7 @@ import com.sxsbsxs.biliandyt.ui.theme.BiliAndYtTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 
 internal enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("首页", Icons.Outlined.Home),
@@ -125,6 +127,32 @@ internal fun AppContent(
     onYoutubeCookieProfilesChange: (List<com.sxsbsxs.biliandyt.security.YoutubeCookieProfileSummary>) -> Unit
 ) {
     val context = LocalContext.current
+    val appSettingsStore = remember(context) { AppSettingsStore(context) }
+    val generalPreferences by appSettingsStore.generalPreferences.collectAsState(
+        initial = AppGeneralPreferences(startupDestination = "")
+    )
+    var startupDestinationApplied by remember { mutableStateOf(false) }
+    LaunchedEffect(appSettingsStore) {
+        val prefs = context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("clipboard_detection_migrated", false)) {
+            val existing = appSettingsStore.generalPreferences.first()
+            appSettingsStore.setGeneralPreferences(
+                existing.copy(clipboardLinkDetection = prefs.getBoolean("check_clipboard", true))
+            )
+            prefs.edit().putBoolean("clipboard_detection_migrated", true).apply()
+        }
+    }
+    DisposableEffect(context, generalPreferences.keepScreenOn) {
+        val activity = context as? android.app.Activity
+        if (generalPreferences.keepScreenOn) {
+            activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
     var editingYoutubeCookieProfile by remember { mutableStateOf<com.sxsbsxs.biliandyt.security.YoutubeCookieProfileSummary?>(null) }
     var confirmDeleteAllYoutubeCookies by remember { mutableStateOf(false) }
     val youtubeAccountProfileService = remember { YoutubeAccountProfileService() }
@@ -154,6 +182,12 @@ internal fun AppContent(
     val biliCollectionProbe = remember(cookieVault) { BiliCollectionProbe(cookieVault) }
     val biliQrLoginService = remember { BiliQrLoginService() }
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
+    LaunchedEffect(generalPreferences.startupDestination) {
+        if (!startupDestinationApplied && generalPreferences.startupDestination.isNotBlank()) {
+            selectedTab = if (generalPreferences.startupDestination == "DOWNLOADS") MainTab.DOWNLOADS else MainTab.HOME
+            startupDestinationApplied = true
+        }
+    }
     var authOrigin by remember { mutableStateOf(SubPage.SETTINGS_ACCOUNTS) }
     var subPage by remember {
         mutableStateOf(
@@ -297,9 +331,13 @@ internal fun AppContent(
         }
     }
 
-    LaunchedEffect(sharedUrl) {
+    LaunchedEffect(sharedUrl, generalPreferences.receiveSharedLinks) {
         if (!sharedUrl.isNullOrBlank()) {
-            quickShareUrl = sharedUrl
+            if (generalPreferences.receiveSharedLinks) {
+                quickShareUrl = sharedUrl
+            } else {
+                message = "已按设置忽略来自其他应用的分享链接。"
+            }
             onSharedUrlConsumed()
         }
     }
@@ -566,6 +604,15 @@ internal fun AppContent(
                             }
                         },
                         onCleanupTemporaryFiles = { cleanupTemporaryFiles() },
+                        onClearHistory = {
+                            runAction {
+                                val removed = manager.clearHistory()
+                                message = "已清除 $removed 条终态任务记录；下载文件未删除。"
+                            }
+                        },
+                        onQueueConstraintsChanged = {
+                            runAction { manager.refreshQueuedNetworkConstraints() }
+                        },
                         openUpdateOnStart = subPage == SubPage.SETTINGS_UPDATE,
                         openAccountsOnStart = subPage == SubPage.SETTINGS_ACCOUNTS,
                         bottomSystemInset = rootNavInset
@@ -813,6 +860,7 @@ internal fun AppContent(
                         recentTasks = tasks,
                         onShowDownloads = { selectedTab = MainTab.DOWNLOADS },
                         recentQueries = recentQueries,
+                        clipboardDetectionEnabled = generalPreferences.clipboardLinkDetection,
                         onQuickVideo = { link ->
                             url = ""
                             quickShareInitialTab = 1
@@ -874,11 +922,8 @@ internal fun AppContent(
                         completedCount = tasks.count { it.status == DownloadStatus.COMPLETED },
                         logCount = logCount,
                         onOpenDownloads = { selectedTab = MainTab.DOWNLOADS },
-                        onOpenQueue = { selectedTab = MainTab.QUEUE },
                         onOpenLogs = { subPage = SubPage.LOGS },
                         onOpenAccounts = { subPage = SubPage.SETTINGS_ACCOUNTS },
-                        onOpenCookies = { authOrigin = SubPage.NONE; subPage = SubPage.YOUTUBE_COOKIES },
-                        onOpenQrLogin = { authOrigin = SubPage.NONE; subPage = SubPage.BILI_LOGIN },
                         onOpenSettings = { subPage = SubPage.SETTINGS },
                         onOpenUpdates = { subPage = SubPage.SETTINGS_UPDATE },
                         onCleanup = { cleanupTemporaryFiles() },

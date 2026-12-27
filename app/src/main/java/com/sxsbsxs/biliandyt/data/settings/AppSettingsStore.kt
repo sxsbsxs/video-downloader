@@ -18,6 +18,23 @@ private val ACCENT_KEYS = setOf("bilibili-pink", "bilibili-blue", "indigo", "vio
 
 enum class ThemePreference { SYSTEM, LIGHT, DARK, OLED }
 
+data class AppGeneralPreferences(
+    val startupDestination: String = "HOME",
+    val clipboardLinkDetection: Boolean = true,
+    val receiveSharedLinks: Boolean = true,
+    val progressNotifications: Boolean = true,
+    val failureNotifications: Boolean = true,
+    val keepScreenOn: Boolean = false
+)
+
+data class QueuePreferences(
+    val executionMode: String = "PARALLEL",
+    val onlyCharging: Boolean = false,
+    val historyRetentionDays: Int = 30,
+    val historyMaxItems: Int = 500,
+    val retainFailedTasks: Boolean = true
+)
+
 /**
  * Persisted download preferences shared by the settings UI and both engines.
  * Values are normalized at the storage boundary so malformed preferences cannot
@@ -73,8 +90,12 @@ data class YoutubeDownloadSettings(
     val proxy: String = "",
     val useCookies: Boolean = true,
     val customUserAgent: String = "",
+    val customReferer: String = "",
+    val customRequestHeaders: String = "",
+    val geoBypass: Boolean = false,
     val downloadDelaySeconds: Int = 0,
     val restrictFilenames: Boolean = false,
+    val maxFilenameLength: Int = 160,
     val retries: Int = 10,
     val fragmentRetries: Int = 10,
     val socketTimeoutSeconds: Int = 30,
@@ -106,6 +127,7 @@ data class YoutubeDownloadSettings(
     val youtubeAudioOutputTemplate: String = "{title}",
     val splitOutputByExtractor: Boolean = false,
     val splitOutputByPlaylist: Boolean = false,
+    val splitOutputByMediaType: Boolean = false,
     val downloadArchiveFileName: String = "yt-dlp-download-archive.txt",
     val duplicatePolicy: String = "overwrite",
     val useAria2c: Boolean = false,
@@ -437,6 +459,32 @@ object YoutubeSettingsValidation {
         return normalized
     }
 
+    fun normalizeReferer(value: String): String {
+        val normalized = value.trim().take(2048)
+        if (normalized.isBlank()) return ""
+        return runCatching {
+            val uri = URI(normalized)
+            require(uri.scheme.equals("https", true) || uri.scheme.equals("http", true))
+            require(!uri.host.isNullOrBlank() && uri.userInfo == null)
+            uri.toString()
+        }.getOrDefault("")
+    }
+
+    fun normalizeRequestHeaders(value: String): String {
+        val forbidden = setOf("cookie", "authorization", "proxy-authorization", "host", "content-length")
+        return value.lineSequence().take(20).mapNotNull { raw ->
+            val line = raw.trim().take(1024)
+            val separator = line.indexOf(':')
+            if (separator <= 0) return@mapNotNull null
+            val name = line.substring(0, separator).trim()
+            val headerValue = line.substring(separator + 1).trim()
+            val validName = name.all { it.isLetterOrDigit() || "!#$%&'*+-.^_|~".contains(it) }
+            if (!validName || name.lowercase() in forbidden ||
+                headerValue.any { it == '\r' || it == '\n' }
+            ) null else "$name: $headerValue"
+        }.joinToString("\n").take(8192)
+    }
+
     fun normalizeArchiveFileName(value: String): String {
         val normalized = value.trim().ifBlank { "yt-dlp-download-archive.txt" }
         require(normalized.length <= 100 && normalized.matches(Regex("[A-Za-z0-9._-]+")) &&
@@ -567,6 +615,25 @@ class AppSettingsStore(private val context: Context) {
     }
     val dynamicColor: Flow<Boolean> = context.appSettingsDataStore.data.map { it[Keys.DYNAMIC_COLOR] ?: false }
     val accent: Flow<String?> = context.appSettingsDataStore.data.map { it[Keys.ACCENT]?.takeIf { key -> key in ACCENT_KEYS } }
+    val generalPreferences: Flow<AppGeneralPreferences> = context.appSettingsDataStore.data.map { p ->
+        AppGeneralPreferences(
+            startupDestination = p[Keys.STARTUP_DESTINATION]?.takeIf { it in setOf("HOME", "DOWNLOADS") } ?: "HOME",
+            clipboardLinkDetection = p[Keys.CLIPBOARD_LINK_DETECTION] ?: false,
+            receiveSharedLinks = p[Keys.RECEIVE_SHARED_LINKS] ?: true,
+            progressNotifications = p[Keys.PROGRESS_NOTIFICATIONS] ?: true,
+            failureNotifications = p[Keys.FAILURE_NOTIFICATIONS] ?: true,
+            keepScreenOn = p[Keys.KEEP_SCREEN_ON] ?: false
+        )
+    }
+    val queuePreferences: Flow<QueuePreferences> = context.appSettingsDataStore.data.map { p ->
+        QueuePreferences(
+            executionMode = p[Keys.QUEUE_EXECUTION_MODE]?.takeIf { it in setOf("PARALLEL", "SEQUENTIAL") } ?: "PARALLEL",
+            onlyCharging = p[Keys.QUEUE_ONLY_CHARGING] ?: false,
+            historyRetentionDays = (p[Keys.HISTORY_RETENTION_DAYS] ?: 30).coerceIn(1, 3650),
+            historyMaxItems = (p[Keys.HISTORY_MAX_ITEMS] ?: 500).coerceIn(50, 10000),
+            retainFailedTasks = p[Keys.RETAIN_FAILED_TASKS] ?: true
+        )
+    }
     val downloadTreeUri: Flow<String?> = context.appSettingsDataStore.data.map { it[Keys.DOWNLOAD_TREE_URI]?.takeIf(String::isNotBlank) }
 
     suspend fun setDownloadTreeUri(value: String?) {
@@ -609,8 +676,12 @@ class AppSettingsStore(private val context: Context) {
             proxy = p[Keys.YT_PROXY] ?: "",
             useCookies = p[Keys.USE_COOKIES] ?: true,
             customUserAgent = runCatching { YoutubeSettingsValidation.normalizeUserAgent(p[Keys.CUSTOM_USER_AGENT] ?: "") }.getOrDefault(""),
+            customReferer = YoutubeSettingsValidation.normalizeReferer(p[Keys.CUSTOM_REFERER] ?: ""),
+            customRequestHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(p[Keys.CUSTOM_REQUEST_HEADERS] ?: ""),
+            geoBypass = p[Keys.GEO_BYPASS] ?: false,
             downloadDelaySeconds = (p[Keys.DOWNLOAD_DELAY_SECONDS] ?: 0).coerceIn(0, 300),
             restrictFilenames = p[Keys.YT_RESTRICT_FILENAMES] ?: false,
+            maxFilenameLength = (p[Keys.MAX_FILENAME_LENGTH] ?: 160).coerceIn(64, 240),
             retries = (p[Keys.RETRIES] ?: 10).coerceIn(0, 100),
             fragmentRetries = (p[Keys.FRAGMENT_RETRIES] ?: 10).coerceIn(0, 100),
             socketTimeoutSeconds = (p[Keys.SOCKET_TIMEOUT] ?: 30).coerceIn(5, 300),
@@ -641,6 +712,7 @@ class AppSettingsStore(private val context: Context) {
             youtubeAudioOutputTemplate = runCatching { YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(p[Keys.YOUTUBE_AUDIO_OUTPUT_TEMPLATE] ?: "{title}") }.getOrDefault("%(title).150B"),
             splitOutputByExtractor = p[Keys.SPLIT_OUTPUT_BY_EXTRACTOR] ?: false,
             splitOutputByPlaylist = p[Keys.SPLIT_OUTPUT_BY_PLAYLIST] ?: false,
+            splitOutputByMediaType = p[Keys.SPLIT_OUTPUT_BY_MEDIA_TYPE] ?: false,
             downloadArchiveFileName = runCatching { YoutubeSettingsValidation.normalizeArchiveFileName(p[Keys.DOWNLOAD_ARCHIVE_FILE_NAME] ?: "yt-dlp-download-archive.txt") }.getOrDefault("yt-dlp-download-archive.txt"),
             duplicatePolicy = p[Keys.DUPLICATE_POLICY]?.takeIf { it in YoutubeDownloadSettings.duplicatePolicies } ?: "overwrite",
             useAria2c = p[Keys.USE_ARIA2C] ?: false,
@@ -696,8 +768,27 @@ class AppSettingsStore(private val context: Context) {
             if (normalized == null) p.remove(Keys.ACCENT) else p[Keys.ACCENT] = normalized
         }
     }
+    suspend fun setGeneralPreferences(value: AppGeneralPreferences) {
+        context.appSettingsDataStore.edit { p ->
+            p[Keys.STARTUP_DESTINATION] = value.startupDestination.takeIf { it in setOf("HOME", "DOWNLOADS") } ?: "HOME"
+            p[Keys.CLIPBOARD_LINK_DETECTION] = value.clipboardLinkDetection
+            p[Keys.RECEIVE_SHARED_LINKS] = value.receiveSharedLinks
+            p[Keys.PROGRESS_NOTIFICATIONS] = value.progressNotifications
+            p[Keys.FAILURE_NOTIFICATIONS] = value.failureNotifications
+            p[Keys.KEEP_SCREEN_ON] = value.keepScreenOn
+        }
+    }
+    suspend fun setQueuePreferences(value: QueuePreferences) {
+        context.appSettingsDataStore.edit { p ->
+            p[Keys.QUEUE_EXECUTION_MODE] = value.executionMode.takeIf { it in setOf("PARALLEL", "SEQUENTIAL") } ?: "PARALLEL"
+            p[Keys.QUEUE_ONLY_CHARGING] = value.onlyCharging
+            p[Keys.HISTORY_RETENTION_DAYS] = value.historyRetentionDays.coerceIn(1, 3650)
+            p[Keys.HISTORY_MAX_ITEMS] = value.historyMaxItems.coerceIn(50, 10000)
+            p[Keys.RETAIN_FAILED_TASKS] = value.retainFailedTasks
+        }
+    }
     suspend fun setDefaultQuality(value: String) {
-        val allowed = setOf("BEST", "1080P")
+        val allowed = setOf("BEST", "2160P", "1440P", "1080P", "720P", "480P")
         context.appSettingsDataStore.edit { it[Keys.DEFAULT_QUALITY] = value.takeIf { q -> q in allowed } ?: "BEST" }
     }
     suspend fun setMaxConcurrentDownloads(value: Int) {
@@ -748,6 +839,9 @@ class AppSettingsStore(private val context: Context) {
             subtitleLanguages = YoutubeSettingsValidation.normalizeSubtitleLanguages(value.subtitleLanguages),
             subtitleFormat = value.subtitleFormat.takeIf { it in YoutubeDownloadSettings.subtitleFormats } ?: "",
             customUserAgent = YoutubeSettingsValidation.normalizeUserAgent(value.customUserAgent),
+            customReferer = YoutubeSettingsValidation.normalizeReferer(value.customReferer),
+            customRequestHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(value.customRequestHeaders),
+            maxFilenameLength = value.maxFilenameLength.coerceIn(64, 240),
             downloadDelaySeconds = value.downloadDelaySeconds.coerceIn(0, 300),
             youtubeAudioOutputTemplate = sharedYoutubeTemplate,
             downloadArchiveFileName = YoutubeSettingsValidation.normalizeArchiveFileName(value.downloadArchiveFileName),
@@ -817,8 +911,12 @@ class AppSettingsStore(private val context: Context) {
             p[Keys.YT_PROXY] = n.proxy
             p[Keys.USE_COOKIES] = n.useCookies
             p[Keys.CUSTOM_USER_AGENT] = n.customUserAgent
+            p[Keys.CUSTOM_REFERER] = n.customReferer
+            p[Keys.CUSTOM_REQUEST_HEADERS] = n.customRequestHeaders
+            p[Keys.GEO_BYPASS] = n.geoBypass
             p[Keys.DOWNLOAD_DELAY_SECONDS] = n.downloadDelaySeconds
             p[Keys.YT_RESTRICT_FILENAMES] = n.restrictFilenames
+            p[Keys.MAX_FILENAME_LENGTH] = n.maxFilenameLength
             p[Keys.RETRIES] = n.retries; p[Keys.FRAGMENT_RETRIES] = n.fragmentRetries
             p[Keys.SOCKET_TIMEOUT] = n.socketTimeoutSeconds; p[Keys.RATE_LIMIT] = n.rateLimit
             p[Keys.BUFFER_SIZE] = n.bufferSize; p[Keys.FORCE_IPV4] = n.forceIpv4
@@ -840,6 +938,7 @@ class AppSettingsStore(private val context: Context) {
             p[Keys.YOUTUBE_AUDIO_OUTPUT_TEMPLATE] = n.youtubeAudioOutputTemplate
             p[Keys.SPLIT_OUTPUT_BY_EXTRACTOR] = n.splitOutputByExtractor
             p[Keys.SPLIT_OUTPUT_BY_PLAYLIST] = n.splitOutputByPlaylist
+            p[Keys.SPLIT_OUTPUT_BY_MEDIA_TYPE] = n.splitOutputByMediaType
             p[Keys.DOWNLOAD_ARCHIVE_FILE_NAME] = n.downloadArchiveFileName
             p[Keys.DUPLICATE_POLICY] = n.duplicatePolicy
             p[Keys.USE_ARIA2C] = n.useAria2c
@@ -920,14 +1019,35 @@ class AppSettingsStore(private val context: Context) {
                     youtube.put(field.name, settingsValueToJson(field.get(settings)))
                 }
             }
+        val general = generalPreferences.first()
+        val queue = queuePreferences.first()
         val app = JSONObject()
             .put("theme", theme.first().name)
             .put("dynamicColor", dynamicColor.first())
             .put("accent", accent.first() ?: "")
             .put("defaultQuality", defaultQuality.first())
+            .put(
+                "general",
+                JSONObject()
+                    .put("startupDestination", general.startupDestination)
+                    .put("clipboardLinkDetection", general.clipboardLinkDetection)
+                    .put("receiveSharedLinks", general.receiveSharedLinks)
+                    .put("progressNotifications", general.progressNotifications)
+                    .put("failureNotifications", general.failureNotifications)
+                    .put("keepScreenOn", general.keepScreenOn)
+            )
+            .put(
+                "queue",
+                JSONObject()
+                    .put("executionMode", queue.executionMode)
+                    .put("onlyCharging", queue.onlyCharging)
+                    .put("historyRetentionDays", queue.historyRetentionDays)
+                    .put("historyMaxItems", queue.historyMaxItems)
+                    .put("retainFailedTasks", queue.retainFailedTasks)
+            )
         val root = JSONObject()
             .put("format", "bili-and-yt-settings")
-            .put("schemaVersion", 1)
+            .put("schemaVersion", 2)
             .put("appVersion", com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)
             .put("app", app)
             .put("youtube", youtube)
@@ -1009,6 +1129,33 @@ class AppSettingsStore(private val context: Context) {
             if (app.has("dynamicColor")) { setDynamicColor(app.optBoolean("dynamicColor", false)); recognizedKeys += "app.dynamicColor" }
             if (app.has("accent")) { setAccent(app.optString("accent").takeIf { it.isNotBlank() }); recognizedKeys += "app.accent" }
             if (app.has("defaultQuality")) { setDefaultQuality(app.optString("defaultQuality")); recognizedKeys += "app.defaultQuality" }
+            app.optJSONObject("general")?.let { item ->
+                val currentGeneral = generalPreferences.first()
+                setGeneralPreferences(
+                    currentGeneral.copy(
+                        startupDestination = item.optString("startupDestination", currentGeneral.startupDestination),
+                        clipboardLinkDetection = item.optBoolean("clipboardLinkDetection", currentGeneral.clipboardLinkDetection),
+                        receiveSharedLinks = item.optBoolean("receiveSharedLinks", currentGeneral.receiveSharedLinks),
+                        progressNotifications = item.optBoolean("progressNotifications", currentGeneral.progressNotifications),
+                        failureNotifications = item.optBoolean("failureNotifications", currentGeneral.failureNotifications),
+                        keepScreenOn = item.optBoolean("keepScreenOn", currentGeneral.keepScreenOn)
+                    )
+                )
+                recognizedKeys += "app.general"
+            }
+            app.optJSONObject("queue")?.let { item ->
+                val currentQueue = queuePreferences.first()
+                setQueuePreferences(
+                    currentQueue.copy(
+                        executionMode = item.optString("executionMode", currentQueue.executionMode),
+                        onlyCharging = item.optBoolean("onlyCharging", currentQueue.onlyCharging),
+                        historyRetentionDays = item.optInt("historyRetentionDays", currentQueue.historyRetentionDays),
+                        historyMaxItems = item.optInt("historyMaxItems", currentQueue.historyMaxItems),
+                        retainFailedTasks = item.optBoolean("retainFailedTasks", currentQueue.retainFailedTasks)
+                    )
+                )
+                recognizedKeys += "app.queue"
+            }
         }
         if (source.has("video_quality") || source.has("quality")) {
             val quality = string("best", "video_quality", "quality").lowercase()
@@ -1080,8 +1227,12 @@ class AppSettingsStore(private val context: Context) {
             },
             useCookies = bool(current.useCookies, "useCookies", "useCookie", "cookiesEnabled", "use_cookies", "cookies"),
             customUserAgent = string(current.customUserAgent, "customUserAgent", "userAgent", "user_agent_string"),
+            customReferer = string(current.customReferer, "customReferer", "referer", "http_referer"),
+            customRequestHeaders = string(current.customRequestHeaders, "customRequestHeaders", "headers", "http_headers"),
+            geoBypass = bool(current.geoBypass, "geoBypass", "geo_bypass"),
             downloadDelaySeconds = int(current.downloadDelaySeconds, "downloadDelaySeconds", "sleepInterval"),
             restrictFilenames = bool(current.restrictFilenames, "restrictFilenames", "restrict_filenames"),
+            maxFilenameLength = int(current.maxFilenameLength, "maxFilenameLength", "filenameLength", "filename_length").coerceIn(64, 240),
             retries = int(current.retries, "retries", "retryCount"),
             fragmentRetries = int(current.fragmentRetries, "fragmentRetries", "fragmentRetryCount", "fragment_retries"),
             socketTimeoutSeconds = int(current.socketTimeoutSeconds, "socketTimeoutSeconds", "socketTimeout", "socket_timeout"),
@@ -1122,6 +1273,7 @@ class AppSettingsStore(private val context: Context) {
             youtubeAudioOutputTemplate = string(current.youtubeAudioOutputTemplate, "youtubeAudioOutputTemplate", "audioOutputTemplate", "file_name_template_audio"),
             splitOutputByExtractor = bool(current.splitOutputByExtractor, "splitOutputByExtractor", "outputByExtractor"),
             splitOutputByPlaylist = bool(current.splitOutputByPlaylist, "splitOutputByPlaylist", "outputByPlaylist"),
+            splitOutputByMediaType = bool(current.splitOutputByMediaType, "splitOutputByMediaType", "outputByMediaType"),
             duplicatePolicy = string(current.duplicatePolicy, "duplicatePolicy", "fileExistsPolicy").lowercase(),
             useAria2c = bool(current.useAria2c, "useAria2c", "aria2cEnabled", "aria2c", "aria2"),
             useGoDownloader = bool(current.useGoDownloader, "useGoDownloader", "goDownloader", "gdlEnabled", "gdl"),
@@ -1176,6 +1328,17 @@ class AppSettingsStore(private val context: Context) {
 
     private object Keys {
         val THEME = stringPreferencesKey("theme"); val ACCENT = stringPreferencesKey("accent")
+        val STARTUP_DESTINATION = stringPreferencesKey("startup_destination")
+        val CLIPBOARD_LINK_DETECTION = booleanPreferencesKey("clipboard_link_detection")
+        val RECEIVE_SHARED_LINKS = booleanPreferencesKey("receive_shared_links")
+        val PROGRESS_NOTIFICATIONS = booleanPreferencesKey("progress_notifications")
+        val FAILURE_NOTIFICATIONS = booleanPreferencesKey("failure_notifications")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val QUEUE_EXECUTION_MODE = stringPreferencesKey("queue_execution_mode")
+        val QUEUE_ONLY_CHARGING = booleanPreferencesKey("queue_only_charging")
+        val HISTORY_RETENTION_DAYS = intPreferencesKey("history_retention_days")
+        val HISTORY_MAX_ITEMS = intPreferencesKey("history_max_items")
+        val RETAIN_FAILED_TASKS = booleanPreferencesKey("retain_failed_tasks")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color"); val DEFAULT_QUALITY = stringPreferencesKey("default_quality")
         val DOWNLOAD_TREE_URI = stringPreferencesKey("download_tree_uri")
         val YT_MAX_CONCURRENT = intPreferencesKey("youtube_max_concurrent"); val YT_MAX_CONNECTIONS = intPreferencesKey("youtube_max_connections")
@@ -1202,8 +1365,12 @@ class AppSettingsStore(private val context: Context) {
         val YT_PROXY = stringPreferencesKey("youtube_proxy")
         val USE_COOKIES = booleanPreferencesKey("youtube_use_cookies")
         val CUSTOM_USER_AGENT = stringPreferencesKey("youtube_custom_user_agent")
+        val CUSTOM_REFERER = stringPreferencesKey("youtube_custom_referer")
+        val CUSTOM_REQUEST_HEADERS = stringPreferencesKey("youtube_custom_request_headers")
+        val GEO_BYPASS = booleanPreferencesKey("youtube_geo_bypass")
         val DOWNLOAD_DELAY_SECONDS = intPreferencesKey("youtube_download_delay_seconds")
         val YT_RESTRICT_FILENAMES = booleanPreferencesKey("youtube_restrict_filenames")
+        val MAX_FILENAME_LENGTH = intPreferencesKey("youtube_max_filename_length")
         val RETRIES = intPreferencesKey("ytdlp_retries"); val FRAGMENT_RETRIES = intPreferencesKey("ytdlp_fragment_retries")
         val SOCKET_TIMEOUT = intPreferencesKey("ytdlp_socket_timeout"); val RATE_LIMIT = stringPreferencesKey("ytdlp_rate_limit")
         val BUFFER_SIZE = stringPreferencesKey("ytdlp_buffer_size"); val FORCE_IPV4 = booleanPreferencesKey("ytdlp_force_ipv4")
@@ -1224,6 +1391,7 @@ class AppSettingsStore(private val context: Context) {
         val YOUTUBE_AUDIO_OUTPUT_TEMPLATE = stringPreferencesKey("youtube_audio_output_template")
         val SPLIT_OUTPUT_BY_EXTRACTOR = booleanPreferencesKey("youtube_split_output_by_extractor")
         val SPLIT_OUTPUT_BY_PLAYLIST = booleanPreferencesKey("youtube_split_output_by_playlist")
+        val SPLIT_OUTPUT_BY_MEDIA_TYPE = booleanPreferencesKey("youtube_split_output_by_media_type")
         val DOWNLOAD_ARCHIVE_FILE_NAME = stringPreferencesKey("youtube_download_archive_file_name")
         val USE_ARIA2C = booleanPreferencesKey("youtube_use_aria2c")
         val USE_GO_DOWNLOADER = booleanPreferencesKey("youtube_use_go_downloader")

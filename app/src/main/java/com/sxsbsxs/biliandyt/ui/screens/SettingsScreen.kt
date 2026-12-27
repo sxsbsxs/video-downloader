@@ -11,6 +11,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
+import com.sxsbsxs.biliandyt.data.settings.AppGeneralPreferences
+import com.sxsbsxs.biliandyt.data.settings.QueuePreferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
@@ -40,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -92,6 +97,8 @@ fun SettingsScreen(
     onBiliLogin: () -> Unit,
     onClearBiliCookie: () -> Unit,
     onCleanupTemporaryFiles: () -> Unit,
+    onClearHistory: () -> Unit = {},
+    onQueueConstraintsChanged: () -> Unit = {},
     openUpdateOnStart: Boolean = false,
     openAccountsOnStart: Boolean = false,
     bottomSystemInset: androidx.compose.ui.unit.Dp = 0.dp
@@ -100,12 +107,22 @@ fun SettingsScreen(
         mutableStateOf<SettingsPage?>(
             when {
                 openUpdateOnStart -> SettingsPage.UPDATING
-                openAccountsOnStart -> SettingsPage.ACCOUNTS
+                openAccountsOnStart -> SettingsPage.NETWORK
                 else -> null
             }
         )
     }
     var confirmClearAccount by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    var focusTarget by remember(openUpdateOnStart, openAccountsOnStart) {
+        mutableStateOf(
+            when {
+                openUpdateOnStart -> "updates.app"
+                openAccountsOnStart -> "network.accounts"
+                else -> null
+            }
+        )
+    }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
@@ -131,8 +148,20 @@ fun SettingsScreen(
     val updateState = remember { SettingsUpdateState() }
     val settingsStore = remember(context) { AppSettingsStore(context) }
     val youtubeCookieProfileStore = remember(context) { YoutubeCookieProfileStore(context) }
+    val generalPreferences by settingsStore.generalPreferences.collectAsState(initial = AppGeneralPreferences())
+    val queuePreferences by settingsStore.queuePreferences.collectAsState(initial = QueuePreferences())
     val downloadTreeUri by settingsStore.downloadTreeUri.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
+    val saveGeneralPreferences: (AppGeneralPreferences) -> Unit = { value ->
+        scope.launch { settingsStore.setGeneralPreferences(value) }
+    }
+    val saveQueuePreferences: (QueuePreferences) -> Unit = { value ->
+        scope.launch {
+            val onlyChargingChanged = value.onlyCharging != queuePreferences.onlyCharging
+            settingsStore.setQueuePreferences(value)
+            if (onlyChargingChanged) onQueueConstraintsChanged()
+        }
+    }
     var saveFeedbackJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val saveSettings: (YoutubeDownloadSettings) -> Unit = { updated ->
         onYoutubeSettingsChange(updated)
@@ -204,8 +233,8 @@ fun SettingsScreen(
     fun leaveOrUp() {
         when {
             page == null -> onBack()
-            (openAccountsOnStart && page == SettingsPage.ACCOUNTS) || (openUpdateOnStart && page == SettingsPage.UPDATING) -> onBack()
-            else -> { page = null }
+            (openAccountsOnStart && page == SettingsPage.NETWORK) || (openUpdateOnStart && page == SettingsPage.UPDATING) -> onBack()
+            else -> { page = null; focusTarget = null }
         }
     }
     BackHandler { leaveOrUp() }
@@ -245,58 +274,268 @@ fun SettingsScreen(
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = bottomSystemInset + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (page == null) {
                 val themeLabel = when (themeMode) {
                     AppThemeMode.SYSTEM -> "跟随系统"
                     AppThemeMode.LIGHT -> "浅色"
                     AppThemeMode.DARK -> "深色"
-                    AppThemeMode.OLED -> "纯黑"
+                    AppThemeMode.OLED -> "纯黑 OLED"
                 }
                 SettingsHeroCard(
                     defaultQuality = defaultQuality,
                     themeLabel = themeLabel,
-                    accountCount = (if (biliCookieSaved) 1 else 0) + (if (youtubeCookieSaved) 1 else 0)
+                    accountSummary = if (biliCookieSaved || youtubeCookieSaved) "已配置" else "未配置"
                 )
-                val allPages = listOf(
-                    SettingsPage.APPEARANCE, SettingsPage.ACCOUNTS,
-                    SettingsPage.FOLDERS, SettingsPage.DOWNLOAD, SettingsPage.NETWORK,
-                    SettingsPage.PROCESSING, SettingsPage.UPDATING, SettingsPage.ADVANCED,
-                    SettingsPage.ABOUT
+                TextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("搜索设置项") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotBlank()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent
+                    )
                 )
-                val grouped = listOf(
-                    "通用" to listOf(SettingsPage.APPEARANCE, SettingsPage.ACCOUNTS),
-                    "下载与网络" to listOf(SettingsPage.FOLDERS, SettingsPage.DOWNLOAD, SettingsPage.NETWORK),
-                    "处理与维护" to listOf(SettingsPage.PROCESSING, SettingsPage.UPDATING, SettingsPage.ADVANCED),
-                    "其他" to listOf(SettingsPage.ABOUT)
-                )
-                grouped.forEach { (groupTitle, pages) ->
-                    val entries = pages.filter { it in allPages }
-                    if (entries.isNotEmpty()) {
-                        SettingsGroup(groupTitle) {
-                            entries.forEach { entry -> SettingsEntry(entry, entry.subtitle) { page = entry } }
+
+                val filteredSettings = remember(searchQuery) {
+                    val query = searchQuery.trim().lowercase()
+                    if (query.isBlank()) emptyList()
+                    else settingsSearchCatalog.filter { item ->
+                        listOf(item.title, item.description, item.group, item.keywords)
+                            .any { it.lowercase().contains(query) }
+                    }
+                }
+
+                if (searchQuery.isNotBlank()) {
+                    if (filteredSettings.isEmpty()) {
+                        Text(
+                            "没有找到匹配的设置项。",
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        SettingsGroup("搜索结果（" + filteredSettings.size + "）") {
+                            filteredSettings.forEach { item ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .clickable {
+                                            page = item.page
+                                            focusTarget = item.sectionId
+                                            searchQuery = ""
+                                        }
+                                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            item.description,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        item.group,
+                                        modifier = Modifier.widthIn(max = 104.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    listOf(
+                        SettingsPage.APPEARANCE,
+                        SettingsPage.DOWNLOAD,
+                        SettingsPage.PROCESSING,
+                        SettingsPage.NETWORK,
+                        SettingsPage.ADVANCED,
+                        SettingsPage.QUEUE,
+                        SettingsPage.UPDATING
+                    }
+                    SettingsGroup("设置分类") {
+                        listOf(
+                            SettingsPage.APPEARANCE,
+                            SettingsPage.DOWNLOAD,
+                            SettingsPage.PROCESSING,
+                            SettingsPage.NETWORK,
+                            SettingsPage.ADVANCED,
+                            SettingsPage.QUEUE,
+                            SettingsPage.UPDATING
+                        ).forEachIndexed { index, entry ->
+                            SettingsEntry(entry, entry.subtitle) {
+                                page = entry
+                                focusTarget = null
+                            }
+                            if (index < 6) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 48.dp, end = 8.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
             } else {
-                when (page) {
-                    SettingsPage.ACCOUNTS -> SettingsAccountsPage(biliCookieSaved = biliCookieSaved, biliAccountName = biliAccountName, biliAccountFace = biliAccountFace, onBiliLogin = onBiliLogin, youtubeCookieSaved = youtubeCookieSaved, youtubeAccountName = youtubeAccountName, youtubeAccountHandle = youtubeAccountHandle, youtubeAccountAvatar = youtubeAccountAvatar, onImportYoutubeBackup = { youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, onYoutubeLogin = onYoutubeLogin, onManageYoutubeCookies = onManageYoutubeCookies, onClearAccount = { confirmClearAccount = it })
-                    SettingsPage.DOWNLOAD -> SettingsDownloadPage(youtubeSettings = youtubeSettings, defaultQuality = defaultQuality, onDefaultQualityChange = onDefaultQualityChange, saveSettings = saveSettings)
-                    SettingsPage.FOLDERS -> SettingsFoldersPage(downloadTreeUri = downloadTreeUri, legacyDownloadDirectory = if (android.os.Build.VERSION.SDK_INT >= 29) "Download/BiliAndYtDownload" else (context.getExternalFilesDir("downloads")?.absolutePath ?: context.filesDir.absolutePath), youtubeSettings = youtubeSettings, onChooseFolder = { folderPicker.launch(downloadTreeUri?.let { Uri.parse(it) }) }, onResetFolder = { scope.launch { settingsStore.setDownloadTreeUri(null) } }, onCleanupTemporaryFiles = onCleanupTemporaryFiles, saveSettings = saveSettings)
-                    SettingsPage.NETWORK -> SettingsNetworkPage(youtubeSettings = youtubeSettings, saveSettings = saveSettings, onConfirmDisableCertificateCheck = { confirmDisableCertificateCheck = true })
-                    SettingsPage.PROCESSING -> SettingsProcessingPage(youtubeSettings = youtubeSettings, saveSettings = saveSettings)
-                    SettingsPage.APPEARANCE -> SettingsAppearancePage(context = context, themeMode = themeMode, onThemeChange = onThemeChange, dynamicColor = dynamicColor, onDynamicColorChange = onDynamicColorChange, accent = accent, onAccentChange = onAccentChange)
-                    SettingsPage.ADVANCED -> SettingsAdvancedPage(youtubeSettings = youtubeSettings, saveSettings = saveSettings, transferMessage = transferMessage, taskCount = taskCount, onExportSettings = { exportSettingsLauncher.launch("bili-and-yt-settings.json") }, onImportSettings = { importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*")) })
-                    SettingsPage.UPDATING -> SettingsUpdatingPage(state = updateState)
-                    SettingsPage.ABOUT -> SettingsAboutPage(onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) }, onShowLicenses = { selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"; showThirdPartyLicenses = true })
-                    null -> Unit
+                CompositionLocalProvider(LocalSettingsSearchTarget provides focusTarget) {
+                    when (page) {
+                        SettingsPage.APPEARANCE -> {
+                            SettingsAppearancePage(
+                                context = context,
+                                themeMode = themeMode,
+                                onThemeChange = onThemeChange,
+                                dynamicColor = dynamicColor,
+                                onDynamicColorChange = onDynamicColorChange,
+                                accent = accent,
+                                onAccentChange = onAccentChange
+                            )
+                            SettingsGeneralPage(
+                                preferences = generalPreferences,
+                                onPreferencesChange = saveGeneralPreferences,
+                                completionNotifications = youtubeSettings.notifyOnCompletion,
+                                onCompletionNotificationsChange = {
+                                    saveSettings(youtubeSettings.copy(notifyOnCompletion = it))
+                                }
+                            )
+                        }
+                        SettingsPage.DOWNLOAD -> {
+                            SettingsFoldersPage(
+                                downloadTreeUri = downloadTreeUri,
+                                legacyDownloadDirectory = if (android.os.Build.VERSION.SDK_INT >= 29)
+                                    "Download/BiliAndYtDownload"
+                                else (context.getExternalFilesDir("downloads")?.absolutePath ?: context.filesDir.absolutePath),
+                                youtubeSettings = youtubeSettings,
+                                onChooseFolder = { folderPicker.launch(downloadTreeUri?.let { Uri.parse(it) }) },
+                                onResetFolder = { scope.launch { settingsStore.setDownloadTreeUri(null) } },
+                                onCleanupTemporaryFiles = onCleanupTemporaryFiles,
+                                saveSettings = saveSettings
+                            )
+                            SettingsDownloadPage(
+                                youtubeSettings = youtubeSettings,
+                                defaultQuality = defaultQuality,
+                                onDefaultQualityChange = onDefaultQualityChange,
+                                saveSettings = saveSettings
+                            )
+                        }
+                        SettingsPage.PROCESSING -> SettingsProcessingPage(
+                            youtubeSettings = youtubeSettings,
+                            defaultQuality = defaultQuality,
+                            onDefaultQualityChange = onDefaultQualityChange,
+                            saveSettings = saveSettings
+                        )
+                        SettingsPage.NETWORK -> {
+                            SettingsNetworkPage(
+                                youtubeSettings = youtubeSettings,
+                                saveSettings = saveSettings,
+                                onConfirmDisableCertificateCheck = { confirmDisableCertificateCheck = true }
+                            )
+                            SettingsAccountsPage(
+                                biliCookieSaved = biliCookieSaved,
+                                biliAccountName = biliAccountName,
+                                biliAccountFace = biliAccountFace,
+                                onBiliLogin = onBiliLogin,
+                                youtubeCookieSaved = youtubeCookieSaved,
+                                youtubeAccountName = youtubeAccountName,
+                                youtubeAccountHandle = youtubeAccountHandle,
+                                youtubeAccountAvatar = youtubeAccountAvatar,
+                                onImportYoutubeBackup = {
+                                    youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                                },
+                                onYoutubeLogin = onYoutubeLogin,
+                                onManageYoutubeCookies = onManageYoutubeCookies,
+                                onClearAccount = { confirmClearAccount = it }
+                            )
+                        }
+                        SettingsPage.ADVANCED -> SettingsAdvancedPage(
+                            youtubeSettings = youtubeSettings,
+                            saveSettings = saveSettings,
+                            transferMessage = transferMessage,
+                            taskCount = taskCount,
+                            onExportSettings = { exportSettingsLauncher.launch("bili-and-yt-settings.json") },
+                            onImportSettings = { importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*")) }
+                        )
+                        SettingsPage.QUEUE -> SettingsQueuePage(
+                            queuePreferences = queuePreferences,
+                            onQueuePreferencesChange = saveQueuePreferences,
+                            youtubeSettings = youtubeSettings,
+                            onYoutubeSettingsChange = onYoutubeSettingsChange,
+                            taskCount = taskCount,
+                            onClearHistory = onClearHistory
+                        )
+                        SettingsPage.UPDATING -> {
+                            SettingsUpdatingPage(state = updateState)
+                            SettingsAboutPage(
+                                onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) },
+                                onShowLicenses = {
+                                    selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"
+                                    showThirdPartyLicenses = true
+                                }
+                            )
+                        }
+                        SettingsPage.FOLDERS -> SettingsFoldersPage(
+                            downloadTreeUri = downloadTreeUri,
+                            legacyDownloadDirectory = if (android.os.Build.VERSION.SDK_INT >= 29)
+                                "Download/BiliAndYtDownload"
+                            else (context.getExternalFilesDir("downloads")?.absolutePath ?: context.filesDir.absolutePath),
+                            youtubeSettings = youtubeSettings,
+                            onChooseFolder = { folderPicker.launch(downloadTreeUri?.let { Uri.parse(it) }) },
+                            onResetFolder = { scope.launch { settingsStore.setDownloadTreeUri(null) } },
+                            onCleanupTemporaryFiles = onCleanupTemporaryFiles,
+                            saveSettings = saveSettings
+                        )
+                        SettingsPage.ACCOUNTS -> SettingsAccountsPage(
+                            biliCookieSaved = biliCookieSaved,
+                            biliAccountName = biliAccountName,
+                            biliAccountFace = biliAccountFace,
+                            onBiliLogin = onBiliLogin,
+                            youtubeCookieSaved = youtubeCookieSaved,
+                            youtubeAccountName = youtubeAccountName,
+                            youtubeAccountHandle = youtubeAccountHandle,
+                            youtubeAccountAvatar = youtubeAccountAvatar,
+                            onImportYoutubeBackup = {
+                                youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                            },
+                            onYoutubeLogin = onYoutubeLogin,
+                            onManageYoutubeCookies = onManageYoutubeCookies,
+                            onClearAccount = { confirmClearAccount = it }
+                        )
+                        SettingsPage.ABOUT -> SettingsAboutPage(
+                            onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) },
+                            onShowLicenses = {
+                                selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"
+                                showThirdPartyLicenses = true
+                            }
+                        )
+                    }
                 }
-                Spacer(Modifier.height(20.dp))
             }
+            Spacer(Modifier.height(20.dp))
         }
         pendingCookieBackup?.let { backup ->
             AlertDialog(

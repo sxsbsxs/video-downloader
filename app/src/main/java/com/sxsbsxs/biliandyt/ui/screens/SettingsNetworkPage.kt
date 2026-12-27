@@ -66,16 +66,9 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
 internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, onConfirmDisableCertificateCheck: () -> Unit) {
-        SettingsGroup("网络类型") {
-            SettingsSwitchRow("允许计费网络",
-                "关闭后只在非计费网络运行；“仅 Wi-Fi 下载”优先级更高。",
-                youtubeSettings.meteredNetworks) {
-                saveSettings(youtubeSettings.copy(meteredNetworks = it))
-            }
-        }
         var proxyDraft by remember(youtubeSettings.proxy) { mutableStateOf(youtubeSettings.proxy) }
         var proxyError by remember { mutableStateOf<String?>(null) }
-        SettingsGroup("请求身份与请求头") {
+        SettingsGroup("请求身份与请求头", sectionId = "network.headers") {
             var customUserAgent by remember(youtubeSettings.customUserAgent) {
                 mutableStateOf(youtubeSettings.customUserAgent)
             }
@@ -84,17 +77,62 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                 onValueChange = {
                     customUserAgent = it
                     runCatching { YoutubeSettingsValidation.normalizeUserAgent(it) }
-                        .onSuccess { normalized ->
-                            saveSettings(youtubeSettings.copy(customUserAgent = normalized))
-                        }
+                        .onSuccess { saveSettings(youtubeSettings.copy(customUserAgent = normalized)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("自定义 User-Agent") },
                 placeholder = { Text("留空使用 yt-dlp 默认值") },
                 singleLine = true
             )
+            var refererDraft by remember(youtubeSettings.customReferer) {
+                mutableStateOf(youtubeSettings.customReferer)
+            }
+            OutlinedTextField(
+                value = refererDraft,
+                onValueChange = { refererDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Referer") },
+                placeholder = { Text("https://example.com/") },
+                supportingText = { Text("仅允许 HTTP(S) 地址；留空时不额外发送 Referer。") },
+                singleLine = true
+            )
+            var headersDraft by remember(youtubeSettings.customRequestHeaders) {
+                mutableStateOf(youtubeSettings.customRequestHeaders)
+            }
+            OutlinedTextField(
+                value = headersDraft,
+                onValueChange = { headersDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("附加请求头") },
+                placeholder = { Text("X-Requested-With: XMLHttpRequest\nAccept-Language: zh-CN") },
+                supportingText = {
+                    Text("每行一个 Header: Value。Cookie、Authorization 等凭证字段请使用 Cookie 管理。")
+                },
+                minLines = 2,
+                maxLines = 5
+            )
+            Button(
+                onClick = {
+                    val normalizedReferer = YoutubeSettingsValidation.normalizeReferer(refererDraft)
+                    val normalizedHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(headersDraft)
+                    saveSettings(
+                        youtubeSettings.copy(
+                            customReferer = normalizedReferer,
+                            customRequestHeaders = normalizedHeaders
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("保存请求头") }
+            SettingsSwitchRow(
+                "启用 Geo-bypass",
+                "向 yt-dlp 请求绕过网站基于 IP 的地区限制；不保证目标网站接受。",
+                youtubeSettings.geoBypass
+            ) {
+                saveSettings(youtubeSettings.copy(geoBypass = it))
+            }
         }
-                                SettingsGroup("网络连接") {
+                                SettingsGroup("网络连接", sectionId = "network.proxy") {
             OutlinedTextField(
                 value = proxyDraft,
                 onValueChange = {
@@ -118,7 +156,7 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-                                SettingsGroup("传输与重试") {
+                                SettingsGroup("传输与重试", sectionId = "network.retries") {
                                     Text(
                                         "控制网络解析与下载连接的重试行为。",
                                         style = MaterialTheme.typography.bodySmall,

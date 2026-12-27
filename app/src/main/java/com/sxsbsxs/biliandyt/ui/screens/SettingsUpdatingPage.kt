@@ -81,7 +81,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    SettingsGroup("应用更新") {
+    SettingsGroup("应用更新", sectionId = "updates.app") {
         InfoRow("当前版本", com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)
         Text("检查只查询版本和发行说明，不会在后台下载或安装。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -139,7 +139,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
             TextButton(onClick = { uriHandler.openUri(release.url) }, modifier = Modifier.fillMaxWidth()) { Text("查看发行说明") }
         }
     }
-    SettingsGroup("yt-dlp 组件") {
+    SettingsGroup("yt-dlp 组件", sectionId = "updates.ytdlp") {
         InfoRow("已安装 yt-dlp 版本", YtDlpRuntimeUpdater.currentVersion(context))
         InfoRow("更新方式", "从官方 PyPI 获取更新并校验 SHA-256，重启后生效。")
         OutlinedButton(enabled = !state.checkingYtDlpUpdate, onClick = {
@@ -187,7 +187,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
             Text("查看 PyPI 镜像说明")
         }
     }
-    SettingsGroup("组件详情") {
+    SettingsGroup("组件详情", sectionId = "updates.about") {
         TextButton(onClick = { state.showComponentDetails = !state.showComponentDetails }, modifier = Modifier.fillMaxWidth()) { Text(if (state.showComponentDetails) "收起组件详情" else "展开组件详情") }
         if (state.showComponentDetails) {
             InfoRow("JavaScript 运行时", "QuickJS-NG 0.15.1")

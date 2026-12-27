@@ -66,7 +66,7 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
 internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirectory: String, youtubeSettings: YoutubeDownloadSettings, onChooseFolder: () -> Unit, onResetFolder: () -> Unit, onCleanupTemporaryFiles: () -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit) {
-        SettingsGroup("下载保存位置") {
+        SettingsGroup("下载保存位置", sectionId = "download.path") {
             InfoRow(
                 "当前保存方式",
                 if (downloadTreeUri.isNullOrBlank()) {
@@ -96,13 +96,43 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-                                SettingsGroup("文件名") {
+                                SettingsGroup("文件名", sectionId = "download.filename") {
             SettingsSwitchRow("限制不兼容的文件名字符", "将不兼容字符替换为下划线。",
                 youtubeSettings.restrictFilenames) {
                 saveSettings(youtubeSettings.copy(restrictFilenames = it))
             }
+            var filenameLimitDraft by remember(youtubeSettings.maxFilenameLength) {
+                mutableFloatStateOf(youtubeSettings.maxFilenameLength.toFloat())
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "文件名最大长度",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    filenameLimitDraft.toInt().toString() + " 字符",
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
+            Slider(
+                value = filenameLimitDraft,
+                onValueChange = { filenameLimitDraft = it },
+                onValueChangeFinished = {
+                    saveSettings(
+                        youtubeSettings.copy(maxFilenameLength = filenameLimitDraft.toInt().coerceIn(64, 240))
+                    )
+                },
+                valueRange = 64f..240f,
+                steps = 21
+            )
+            Text(
+                "视频、音频和 B 站原生文件名均应用此长度上限；扩展名不计入上限。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        SettingsGroup("统一文件名模板") {
+        SettingsGroup("统一文件名模板", sectionId = "download.filename") {
         var sharedTemplate by remember(
             youtubeSettings.biliVideoNameTemplate,
             youtubeSettings.youtubeOutputTemplate
@@ -184,7 +214,12 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             id = "170001",
             index = "01"
         )
-        val previewName = FileNameTemplate.render(sharedTemplate, previewContext, "mp4")
+        val previewName = FileNameTemplate.render(
+            sharedTemplate,
+            previewContext,
+            "mp4",
+            maxLength = youtubeSettings.maxFilenameLength
+        )
         Text(
             "视频文件预览：$previewName",
             style = MaterialTheme.typography.bodySmall,
@@ -196,7 +231,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
                         }
-                        SettingsGroup("子目录") {
+                        SettingsGroup("子目录", sectionId = "download.subfolders") {
         SettingsSwitchRow(
             "按站点建立子目录",
             "将不同站点的下载分别归档。",
@@ -207,8 +242,13 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             "播放列表任务按列表名称归档。",
             youtubeSettings.splitOutputByPlaylist
         ) { saveSettings(youtubeSettings.copy(splitOutputByPlaylist = it)) }
+        SettingsSwitchRow(
+            "按媒体类型建立子目录",
+            "根据当前默认下载模式分到 Video 或 Audio 文件夹。",
+            youtubeSettings.splitOutputByMediaType
+        ) { saveSettings(youtubeSettings.copy(splitOutputByMediaType = it)) }
                         }
-        SettingsGroup("临时文件管理") {
+        SettingsGroup("临时文件管理", sectionId = "download.temporary") {
             Text(
                 "清理失败任务残留与 7 天以上的无主分片，不影响已完成文件。",
                 style = MaterialTheme.typography.bodySmall,

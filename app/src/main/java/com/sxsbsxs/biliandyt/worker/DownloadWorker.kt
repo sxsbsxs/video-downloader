@@ -48,7 +48,8 @@ class DownloadWorker(
         val taskId = inputData.getString(KEY_TASK_ID)
             ?: return Result.failure(workDataOf(KEY_ERROR_CODE to "MISSING_TASK_ID"))
 
-        setForeground(createForegroundInfo())
+        val appPreferences = AppSettingsStore(applicationContext).generalPreferences.first()
+        setForeground(createForegroundInfo(showProgress = appPreferences.progressNotifications))
         val repository = DownloadRepository(
             AppDatabase.getInstance(applicationContext).downloadTaskDao()
         )
@@ -74,6 +75,7 @@ class DownloadWorker(
         )
         return try {
             val downloadBlock: suspend () -> EngineResult = {
+                var lastNotifiedPercent = -5
                 engine.download(task) { progress ->
                     if (progress.phase == EnginePhase.MERGING) {
                         val current = repository.getTask(task.id)
@@ -95,11 +97,20 @@ class DownloadWorker(
                             KEY_TOTAL_BYTES to (progress.totalBytes ?: -1L)
                         )
                     )
+                    if (appPreferences.progressNotifications) {
+                        val percent = progress.progressPercent?.coerceIn(0f, 100f)?.toInt()
+                        if (percent != null && (percent - lastNotifiedPercent >= 5 || percent == 100)) {
+                            lastNotifiedPercent = percent
+                            setForeground(createForegroundInfo(showProgress = true, progressPercent = percent))
+                        }
+                    }
                 }
             }
 
-            val limit = AppSettingsStore(applicationContext)
-                .youtubeSettings.first().maxConcurrentDownloads
+            val settingsStore = AppSettingsStore(applicationContext)
+            val queuePreferences = settingsStore.queuePreferences.first()
+            val requestedLimit = settingsStore.youtubeSettings.first().maxConcurrentDownloads
+            val limit = if (queuePreferences.executionMode == "SEQUENTIAL") 1 else requestedLimit
             val result = YtDlpConcurrencyGate.withPermit(limit, downloadBlock)
 
             val current = repository.getTask(task.id)
@@ -226,6 +237,12 @@ class DownloadWorker(
                 if (failureSettings.incognito) {
                     repository.delete(task.id)
                     DownloadLogStore.clear(applicationContext, task.id)
+                } else if (appPreferences.failureNotifications) {
+                    notifyDownloadFailed(
+                        taskId = task.id,
+                        title = task.title ?: "媒体任务",
+                        reason = SafeLog.redact(mappedError.userMessage).take(180)
+                    )
                 }
             }
             Result.failure(
@@ -287,7 +304,40 @@ class DownloadWorker(
         runCatching { manager.notify(taskId.hashCode(), notification) }
     }
 
-    private fun createForegroundInfo(): ForegroundInfo {
+    private fun notifyDownloadFailed(taskId: String, title: String, reason: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "download_failed"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "下载失败", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "下载任务最终失败提醒"
+                    setShowBadge(false)
+                }
+            )
+        }
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(applicationContext, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(applicationContext)
+        }
+        val notification = builder
+            .setSmallIcon(android.R.drawable.stat_notify_error)
+            .setContentTitle("下载失败")
+            .setContentText(title.take(72) + " · " + reason.take(100))
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify(taskId.hashCode(), notification) }
+    }
+
+    private fun createForegroundInfo(showProgress: Boolean, progressPercent: Int? = null): ForegroundInfo {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
             as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -311,8 +361,19 @@ class DownloadWorker(
         }
         val notification = notificationBuilder
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("正在处理下载任务")
-            .setContentText("下载在后台运行")
+            .setContentTitle(if (showProgress) "正在处理下载任务" else "后台下载任务运行中")
+            .setContentText(
+                if (showProgress && progressPercent != null) "下载进度 " + progressPercent.coerceIn(0, 100) + "%"
+                else if (showProgress) "下载在后台运行"
+                else "前台服务通知保持启用，详细进度通知已关闭"
+            )
+            .apply {
+                if (showProgress && progressPercent != null) {
+                    setProgress(100, progressPercent.coerceIn(0, 100), false)
+                } else {
+                    setProgress(0, 0, false)
+                }
+            }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()

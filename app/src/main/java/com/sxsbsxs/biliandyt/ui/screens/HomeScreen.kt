@@ -44,6 +44,7 @@ fun HomeScreen(
     recentTasks: List<DownloadTask>,
     onShowDownloads: () -> Unit,
     recentQueries: List<String> = emptyList(),
+    clipboardDetectionEnabled: Boolean = true,
     onQuickVideo: (String) -> Unit = {},
     onQuickAudio: (String) -> Unit = {}
 ) {
@@ -59,13 +60,15 @@ fun HomeScreen(
             onUrlChange(latest)
         }
     }
-    val clipboardText = remember { runCatching { clipboard.getText()?.text }.getOrNull().orEmpty() }
-    val checkClipboardPref = remember {
-        context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-            .getBoolean("check_clipboard", true)
+    val clipboardText = remember(clipboardDetectionEnabled) {
+        if (clipboardDetectionEnabled) {
+            runCatching { clipboard.getText()?.text }.getOrNull().orEmpty()
+        } else {
+            ""
+        }
     }
-    val clipboardUrl = remember(clipboardText, url, checkClipboardPref) {
-        if (!checkClipboardPref) null else clipboardText
+    val clipboardUrl = remember(clipboardText, url, clipboardDetectionEnabled) {
+        if (!clipboardDetectionEnabled) null else clipboardText
             .takeIf { it.isNotBlank() && it.trim() != url.trim() }
             ?.let { text -> runCatching { LinkInputParser.extractUrls(text).firstOrNull() }.getOrNull() }
     }

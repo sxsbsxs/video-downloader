@@ -3,6 +3,8 @@ package com.sxsbsxs.biliandyt.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -13,6 +15,8 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,8 +40,16 @@ internal fun SettingsAccountsPage(
     onManageYoutubeCookies: () -> Unit,
     onClearAccount: (String) -> Unit
 ) {
+    val sectionRequester = remember { BringIntoViewRequester() }
+    val sectionTarget = LocalSettingsSearchTarget.current
+    LaunchedEffect(sectionTarget) {
+        if (sectionTarget == "network.accounts") {
+            kotlinx.coroutines.delay(90)
+            sectionRequester.bringIntoView()
+        }
+    }
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sectionRequester),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         AuthMethodCard(

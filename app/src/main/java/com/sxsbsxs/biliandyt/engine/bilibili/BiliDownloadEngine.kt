@@ -103,32 +103,37 @@ class BiliDownloadEngine(
             val original = File(backup.parentFile, backup.name.removeSuffix(".before-danmaku"))
             if (!original.exists()) backup.renameTo(original) else backup.delete()
         }
+        val outputDirectory = if (settings.splitOutputByMediaType) {
+            File(directory, if (audioOnly) "Audio" else "Video")
+        } else {
+            directory
+        }.apply { check(isDirectory || mkdirs()) { "无法创建媒体类型目录" } }
         if (audioOnly && playUrl.dashAudio != null) {
             val result = downloadDashAudioOnly(
-                task, video, playUrl, directory, maxConnections, settings.biliRetryCount, settings, onProgress
+                task, video, playUrl, outputDirectory, maxConnections, settings.biliRetryCount, settings, onProgress
             )
-            val finalPath = saveSidecars(video, result.outputPath, directory, settings, allowBurn = false)
+            val finalPath = saveSidecars(video, result.outputPath, outputDirectory, settings, allowBurn = false)
             DownloadLogStore.append(appContext, task.id, "B站仅音频任务完成：${File(finalPath).name}")
             return@withContext EngineResult(finalPath)
         }
         if (playUrl.dashVideo != null && playUrl.dashAudio != null) {
             val result = downloadDashAndMux(
-                task, video, playUrl, directory, maxConnections, settings.biliRetryCount, settings, onProgress
+                task, video, playUrl, outputDirectory, maxConnections, settings.biliRetryCount, settings, onProgress
             )
-            val finalPath = saveSidecars(video, result.outputPath, directory, settings)
+            val finalPath = saveSidecars(video, result.outputPath, outputDirectory, settings)
             DownloadLogStore.append(appContext, task.id, "B站 DASH 任务完成：${File(finalPath).name}")
             return@withContext EngineResult(finalPath)
         }
         val outputExtension = settings.biliOutputContainer
             .takeIf { it in YoutubeDownloadSettings.biliOutputContainers } ?: "mp4"
         val output = uniqueOutputFile(
-            directory,
+            outputDirectory,
             buildFileName(video.title, video.aid, outputExtension, settings, partTitle = video.partTitle, uploader = video.uploader, date = video.uploadDate, quality = task.quality.orEmpty()),
             task.id
         )
         val total = playUrl.segments.sumOf { it.size }.takeIf { it > 0L }
         val parts = playUrl.segments.mapIndexed { index, _ ->
-            File(directory, task.id + ".durl-" + index + ".part")
+            File(outputDirectory, task.id + ".durl-" + index + ".part")
         }
         playUrl.segments.forEachIndexed { index, segment ->
             resumableDownloader.download(
@@ -144,7 +149,7 @@ class BiliDownloadEngine(
                 maxBytesPerSecond = parseRateLimit(settings.rateLimit)
             )
         }
-        val assembled = File(directory, task.id + ".output.part")
+        val assembled = File(outputDirectory, task.id + ".output.part")
         if (assembled.exists()) assembled.delete()
         FileOutputStream(assembled, false).use { sink ->
             parts.forEach { part ->
@@ -179,7 +184,7 @@ class BiliDownloadEngine(
             check(output.isFile && output.length() > 0L) { "FFmpeg没有生成有效${outputExtension.uppercase()}文件" }
             assembled.delete()
         }
-        val finalPath = saveSidecars(video, output.absolutePath, directory, settings)
+        val finalPath = saveSidecars(video, output.absolutePath, outputDirectory, settings)
         DownloadLogStore.append(appContext, task.id, "B站 DURL 任务完成：${File(finalPath).name}")
         EngineResult(finalPath)
     }
@@ -757,10 +762,10 @@ class BiliDownloadEngine(
                 id = aid.toString(),
                 index = Regex("\\d+").find(partTitle)?.value
             ),
-            extension = safeExtension
+            extension = safeExtension,
+            maxLength = (settings.maxFilenameLength - ("AV" + aid + "-").length).coerceAtLeast(1)
         ).removeSuffix(".$safeExtension")
-        // Keep the Bilibili AV identifier prefix while using the shared token
-        // renderer, so older Chinese templates and new English tokens both work.
+        // Keep the Bilibili AV identifier prefix while respecting the shared filename length preference.
         return "AV${aid}-${rendered}.${safeExtension}"
     }
 

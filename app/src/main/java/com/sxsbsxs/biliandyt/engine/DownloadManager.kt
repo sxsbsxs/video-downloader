@@ -437,7 +437,18 @@ class DownloadManager(
      */
     suspend fun recoverAfterProcessStart() {
         for (task in repository.getQueuedTasks()) schedule(task.id)
+        val queuePreferences = settingsStore.queuePreferences.first()
+        val retentionCutoff = System.currentTimeMillis() -
+            queuePreferences.historyRetentionDays.toLong() * 24L * 60L * 60L * 1000L
+        repository.pruneHistory(
+            cutoffMillis = retentionCutoff,
+            maxItems = queuePreferences.historyMaxItems,
+            includeFailed = !queuePreferences.retainFailedTasks
+        )
     }
+
+    /** Deletes terminal task rows only; completed media files are intentionally untouched. */
+    suspend fun clearHistory(): Int = repository.clearTerminalHistory()
 
     suspend fun refreshQueuedNetworkConstraints() {
         for (task in repository.getQueuedTasks()) {
@@ -530,12 +541,21 @@ class DownloadManager(
         } else {
             NetworkType.CONNECTED
         }
+        val queuePreferences = settingsStore.queuePreferences.first()
+        val historyCutoff = System.currentTimeMillis() -
+            queuePreferences.historyRetentionDays.toLong() * 24L * 60L * 60L * 1000L
+        repository.pruneHistory(
+            cutoffMillis = historyCutoff,
+            maxItems = queuePreferences.historyMaxItems,
+            includeFailed = !queuePreferences.retainFailedTasks
+        )
 
         val requestBuilder = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setInputData(workDataOf(DownloadWorker.KEY_TASK_ID to taskId))
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(networkType)
+                    .setRequiresCharging(queuePreferences.onlyCharging)
                     .build()
             )
             .addTag(TAG_DOWNLOAD)

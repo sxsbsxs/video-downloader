@@ -103,6 +103,15 @@ class DownloadRepository(private val dao: DownloadTaskDao) {
 
     suspend fun delete(id: String) = mutex.withLock { dao.deleteById(id) }
 
+    suspend fun pruneHistory(cutoffMillis: Long, maxItems: Int, includeFailed: Boolean) = mutex.withLock {
+        dao.deleteOldHistory(cutoffMillis, includeFailed)
+        dao.trimHistory(maxItems.coerceIn(50, 10000), includeFailed)
+    }
+
+    suspend fun clearTerminalHistory(): Int = mutex.withLock {
+        dao.clearTerminalHistory()
+    }
+
     private companion object {
         val sharedMutex = Mutex()
     }

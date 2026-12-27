@@ -15,7 +15,7 @@ object YtDlpConcurrencyGate {
     private var activeTasks = 0
 
     suspend fun <T> withPermit(limit: Int, block: suspend () -> T): T {
-        val safeLimit = limit.coerceIn(1, 8)
+        val safeLimit = limit.coerceIn(1, 10)
         while (true) {
             val observedGeneration = changed.value
             val acquired = mutex.withLock {

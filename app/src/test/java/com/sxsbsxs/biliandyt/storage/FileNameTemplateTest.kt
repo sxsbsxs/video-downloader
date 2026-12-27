@@ -107,6 +107,18 @@ class FileNameTemplateTest {
     }
 
     @Test
+    fun appliesConfiguredFilenameLengthWithoutCountingExtension() {
+        val fileName = FileNameTemplate.render(
+            "{title}",
+            FileNameContext("x".repeat(300)),
+            "mp4",
+            maxLength = 64
+        )
+        assertEquals(64, fileName.removeSuffix(".mp4").length)
+        assertEquals("mp4", fileName.substringAfterLast('.'))
+    }
+
+    @Test
     fun sanitizesInvalidExtension() {
         assertEquals("title.mp4", FileNameTemplate.render("{title}", FileNameContext("title"), "../"))
     }

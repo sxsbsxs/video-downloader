@@ -102,10 +102,14 @@ class YtDlpDownloadEngine(
         val outputSegments = buildList {
             if (settings.splitOutputByExtractor) add("%(extractor_key)s")
             if (settings.splitOutputByPlaylist) add("%(playlist_title)s")
+            if (settings.splitOutputByMediaType) {
+                add(if (audioOnlyOutput) "Audio" else "Video")
+            }
             add("${task.id}-$mediaTemplate.%(ext)s")
         }
         val outputTemplate = File(directory, outputSegments.joinToString(File.separator)).absolutePath
         val request = YtDlpRequest(task.sourceUrl)
+            .addOption("--trim-filenames", settings.maxFilenameLength.toString())
             .addOption(if (Regex("[?&]list=").containsMatchIn(task.sourceUrl)) "--yes-playlist" else "--no-playlist")
             .addOption("--newline")
             // Applies to HLS/DASH fragment streams; plain HTTP files may not be splittable.
@@ -251,6 +255,13 @@ class YtDlpDownloadEngine(
         if (settings.customUserAgent.isNotBlank()) {
             request.addOption("--add-header", "User-Agent: ${settings.customUserAgent}")
         }
+        if (settings.customReferer.isNotBlank()) {
+            request.addOption("--referer", settings.customReferer)
+        }
+        settings.customRequestHeaders.lineSequence().filter(String::isNotBlank).forEach { header ->
+            request.addOption("--add-header", header)
+        }
+        if (settings.geoBypass) request.addOption("--geo-bypass")
 
         val poTokenLease = if (settings.autoPoTokenProvider && task.sourceType == SourceType.YOUTUBE) {
             YtdlpPoTokenServer.acquire(appContext, Python.getInstance())

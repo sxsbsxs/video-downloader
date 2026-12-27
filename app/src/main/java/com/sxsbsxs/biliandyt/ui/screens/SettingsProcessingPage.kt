@@ -65,11 +65,118 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit) {
+internal fun SettingsProcessingPage(
+    youtubeSettings: YoutubeDownloadSettings,
+    defaultQuality: String,
+    onDefaultQualityChange: (String) -> Unit,
+    saveSettings: (YoutubeDownloadSettings) -> Unit
+) {
     var advancedFormatOptions by remember { mutableStateOf(false) }
     var advancedSubtitleOptions by remember { mutableStateOf(false) }
     var moreMediaOptions by remember { mutableStateOf(false) }
-                                SettingsGroup("媒体附加文件") {
+    SettingsGroup("默认画质", sectionId = "processing.format") {
+        Text(
+            "新任务默认偏好；在任务格式选择器中仍可单独覆盖。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FlowRowCompat {
+            listOf(
+                "BEST" to "最佳",
+                "2160P" to "2160p",
+                "1440P" to "1440p",
+                "1080P" to "1080p",
+                "720P" to "720p",
+                "480P" to "480p"
+            ).forEach { (value, label) ->
+                FilterChip(
+                    selected = defaultQuality == value,
+                    onClick = { onDefaultQualityChange(value) },
+                    label = { Text(label) }
+                )
+            }
+        }
+    }
+
+    SettingsGroup("下载模式", sectionId = "processing.format") {
+        FlowRowCompat {
+            FilterChip(
+                selected = youtubeSettings.downloadMode == YoutubeDownloadSettings.VIDEO,
+                onClick = { saveSettings(youtubeSettings.copy(downloadMode = YoutubeDownloadSettings.VIDEO)) },
+                label = { Text("视频 + 音频") }
+            )
+            FilterChip(
+                selected = youtubeSettings.downloadMode == YoutubeDownloadSettings.AUDIO_ONLY,
+                onClick = { saveSettings(youtubeSettings.copy(downloadMode = YoutubeDownloadSettings.AUDIO_ONLY)) },
+                label = { Text("仅音频") }
+            )
+        }
+    }
+                                SettingsGroup("SponsorBlock 片段处理", sectionId = "processing.sponsor") {
+            SettingsSwitchRow("SponsorBlock 章节处理", "标记社区识别的广告、自我推广和片头片尾片段。",
+                youtubeSettings.sponsorBlock) {
+                saveSettings(youtubeSettings.copy(sponsorBlock = it))
+            }
+            val sponsorCategories = listOf(
+                "sponsor" to "广告",
+                "selfpromo" to "自我推广",
+                "interaction" to "关注引导",
+                "intro" to "片头",
+                "outro" to "片尾",
+                "preview" to "预览",
+                "music_offtopic" to "非主题音乐",
+                "filler" to "填充内容",
+                "poi_highlight" to "重点片段"
+            )
+            val selectedSponsorCategories = remember(youtubeSettings.sponsorBlockCategories) {
+                youtubeSettings.sponsorBlockCategories.split(',').map(String::trim)
+                    .filter(String::isNotBlank).toSet()
+            }
+            Text("自动跳过类别", style = MaterialTheme.typography.labelLarge)
+            FlowRowCompat {
+                sponsorCategories.forEach { (category, label) ->
+                    FilterChip(
+                        selected = category in selectedSponsorCategories,
+                        onClick = {
+                            val updated = if (category in selectedSponsorCategories) {
+                                selectedSponsorCategories - category
+                            } else {
+                                selectedSponsorCategories + category
+                            }
+                            saveSettings(
+                                youtubeSettings.copy(
+                                    sponsorBlockCategories = sponsorCategories.map { it.first }
+                                        .filter { it in updated }.joinToString(",")
+                                )
+                            )
+                        },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            Text(
+                "选择后立即保存。仅对视频已提交 SponsorBlock 标记的片段生效。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            var sponsorApiDraft by remember(youtubeSettings.sponsorBlockApiUrl) {
+                mutableStateOf(youtubeSettings.sponsorBlockApiUrl)
+            }
+            OutlinedTextField(
+                value = sponsorApiDraft,
+                onValueChange = { sponsorApiDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("SponsorBlock API 地址（可选）") },
+                supportingText = { Text("留空使用官方 sponsor.ajay.app；仅支持 http/https 地址。") },
+                singleLine = true
+            )
+            Button(
+                onClick = { saveSettings(youtubeSettings.copy(sponsorBlockApiUrl = sponsorApiDraft.trim())) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("保存 API 地址") }
+    }
+
+    SettingsGroup("媒体附加文件", sectionId = "processing.metadata") {
             Text("以下选项保存为新的默认值。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -130,7 +237,7 @@ internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, sa
                 }
             }
         }
-                                SettingsGroup("容器与重编码") {
+                                SettingsGroup("容器与重编码", sectionId = "processing.format") {
             Text("无损重封装容器（--remux-video，不转码）", style = MaterialTheme.typography.titleSmall)
             FlowRowCompat {
                 listOf("" to "默认", "mp4" to "MP4", "mkv" to "MKV", "mov" to "MOV").forEach { (v, label) ->
@@ -156,7 +263,7 @@ internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, sa
                 }
             }
         }
-        SettingsGroup("媒体格式") {
+        SettingsGroup("媒体格式", sectionId = "processing.format") {
             Text("YouTube / 通用合并容器", style = MaterialTheme.typography.titleSmall)
             Text("yt-dlp 下载与封装使用的容器；不确定时建议选择 MP4。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -204,7 +311,7 @@ internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, sa
                 }
             }
         }
-        SettingsGroup("格式偏好") {
+        SettingsGroup("格式偏好", sectionId = "processing.format") {
             Text("视频编码偏好在上方统一设置。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { advancedFormatOptions = !advancedFormatOptions },
@@ -301,7 +408,7 @@ internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, sa
             }
             }
         }
-        SettingsGroup("字幕") {
+        SettingsGroup("字幕", sectionId = "processing.subtitles") {
             SettingsSwitchRow(
                 "保存手动字幕",
                 "保存视频源站提供的字幕文件；有些视频没有字幕，或只提供特定语言。",
@@ -350,7 +457,7 @@ internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, sa
             }
             }
         }
-                                SettingsGroup("媒体处理") {
+                                SettingsGroup("媒体处理", sectionId = "processing.metadata") {
             SettingsSwitchRow("嵌入媒体元数据", "将标题、上传者等信息写入媒体文件。", youtubeSettings.embedMetadata) {
                 saveSettings(youtubeSettings.copy(embedMetadata = it))
             }
@@ -452,23 +559,7 @@ internal fun SettingsProcessingPage(youtubeSettings: YoutubeDownloadSettings, sa
             )
             }
         }
-        SettingsGroup("下载增强") {
-            SettingsSwitchRow("aria2c 外部下载器", "直链交给原生 aria2c 下载。", youtubeSettings.useAria2c) {
-                saveSettings(
-                    youtubeSettings.copy(
-                        useAria2c = it,
-                        useGoDownloader = if (it) false else youtubeSettings.useGoDownloader
-                    )
-                )
-            }
-            SettingsSwitchRow("Go 多连接下载器", "内置 Go 下载器，8～16 段并发、支持续传。", youtubeSettings.useGoDownloader) {
-                saveSettings(
-                    youtubeSettings.copy(
-                        useGoDownloader = it,
-                        useAria2c = if (it) false else youtubeSettings.useAria2c
-                    )
-                )
-            }
+        SettingsGroup("下载增强", sectionId = "processing.metadata") {
             SettingsSwitchRow("DeArrow 标题净化", "用社区提交的标题替换原标题。", youtubeSettings.deArrowEnabled) {
                 saveSettings(youtubeSettings.copy(deArrowEnabled = it))
             }

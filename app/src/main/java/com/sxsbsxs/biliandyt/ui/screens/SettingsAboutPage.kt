@@ -66,7 +66,7 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
 internal fun SettingsAboutPage(onCopyBuildInfo: (String) -> Unit, onShowLicenses: () -> Unit) {
-        SettingsGroup("应用信息") {
+        SettingsGroup("应用信息", sectionId = "updates.about") {
             Text(
                 "媒体下载器 · " + com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME,
                 modifier = Modifier.fillMaxWidth().combinedClickable(
@@ -83,7 +83,7 @@ internal fun SettingsAboutPage(onCopyBuildInfo: (String) -> Unit, onShowLicenses
             InfoRow("开源许可", "应用 GPL-3.0。")
             OutlinedButton(onClick = { onShowLicenses() }, modifier = Modifier.fillMaxWidth()) { Text("查看第三方组件许可文本") }
         }
-        SettingsGroup("使用说明") {
+        SettingsGroup("使用说明", sectionId = "updates.about") {
             Text("请仅下载你有权访问和保存的内容。账号登录不会提升平台授予的内容权限。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -19,7 +19,12 @@ object FileNameTemplate {
         """\{(title|uploader|part|quality|date|id|index|视频标题|分P标题|UP主|质量|日期|视频ID)\}"""
     )
 
-    fun render(template: String, context: FileNameContext, extension: String): String {
+    fun render(
+        template: String,
+        context: FileNameContext,
+        extension: String,
+        maxLength: Int = 160
+    ): String {
         val values = mapOf(
             "title" to context.title,
             "视频标题" to context.title,
@@ -39,7 +44,8 @@ object FileNameTemplate {
         val safe = sanitize(rendered).trim().trim('.', ' ')
         val ext = extension.trim().removePrefix(".")
             .filter(Char::isLetterOrDigit).take(8).ifBlank { "mp4" }
-        return (safe.ifBlank { "video" }.take(160) + "." + ext).take(180)
+        val maxStemLength = maxLength.coerceIn(1, 240)
+        return safe.ifBlank { "video" }.take(maxStemLength) + "." + ext
     }
 
     /** Converts common legacy yt-dlp fields back to the shared user-facing token vocabulary. */
