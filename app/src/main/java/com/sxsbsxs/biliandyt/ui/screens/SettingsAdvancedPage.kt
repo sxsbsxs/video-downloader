@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onExportSettings: () -> Unit, onImportSettings: () -> Unit) {
+internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, taskCount: Int) {
     var showResetConfirmation by remember { mutableStateOf(false) }
     var developerOptionsExpanded by remember { mutableStateOf(false) }
         SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
@@ -99,25 +99,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 )
             }
         }
-        SettingsGroup("配置迁移与备份", sectionId = "advanced.backup") {
-            Text(
-                "仅迁移下载偏好，不包含 Cookie、令牌或代理密码。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            OutlinedButton(
-                onClick = { onExportSettings() },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("导出全部设置为 JSON") }
-            Button(
-                onClick = { onImportSettings() },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("导入 Seal / YTDLnis / 本应用 JSON") }
-            Text(transferMessage, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    
-                                SettingsGroup("高级解析", sectionId = "advanced.player") {
+        SettingsGroup("高级解析", sectionId = "advanced.player") {
             Text("播放器客户端", style = MaterialTheme.typography.titleSmall)
             Text(
                 "自动模式会依次尝试可用客户端。",

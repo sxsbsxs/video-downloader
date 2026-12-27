@@ -132,7 +132,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        SettingsGroup("统一文件名模板", sectionId = "download.filename") {
+        SettingsGroup("统一文件名模板", sectionId = "download.filename.template") {
         var sharedTemplate by remember(
             youtubeSettings.biliVideoNameTemplate,
             youtubeSettings.youtubeOutputTemplate

@@ -74,7 +74,7 @@ internal fun SettingsProcessingPage(
     var advancedFormatOptions by remember { mutableStateOf(false) }
     var advancedSubtitleOptions by remember { mutableStateOf(false) }
     var moreMediaOptions by remember { mutableStateOf(false) }
-    SettingsGroup("默认画质", sectionId = "processing.format") {
+    SettingsGroup("默认画质", sectionId = "processing.quality") {
         Text(
             "新任务默认偏好；在任务格式选择器中仍可单独覆盖。",
             style = MaterialTheme.typography.bodySmall,
@@ -98,7 +98,7 @@ internal fun SettingsProcessingPage(
         }
     }
 
-    SettingsGroup("下载模式", sectionId = "processing.format") {
+    SettingsGroup("下载模式", sectionId = "processing.mode") {
         FlowRowCompat {
             FilterChip(
                 selected = youtubeSettings.downloadMode == YoutubeDownloadSettings.VIDEO,
@@ -176,7 +176,7 @@ internal fun SettingsProcessingPage(
             ) { Text("保存 API 地址") }
     }
 
-    SettingsGroup("媒体附加文件", sectionId = "processing.metadata") {
+    SettingsGroup("媒体附加文件", sectionId = "processing.metadata.attachments") {
             Text("以下选项保存为新的默认值。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,7 +237,7 @@ internal fun SettingsProcessingPage(
                 }
             }
         }
-                                SettingsGroup("容器与重编码", sectionId = "processing.format") {
+                                SettingsGroup("容器与重编码", sectionId = "processing.container") {
             Text("无损重封装容器（--remux-video，不转码）", style = MaterialTheme.typography.titleSmall)
             FlowRowCompat {
                 listOf("" to "默认", "mp4" to "MP4", "mkv" to "MKV", "mov" to "MOV").forEach { (v, label) ->
@@ -263,7 +263,7 @@ internal fun SettingsProcessingPage(
                 }
             }
         }
-        SettingsGroup("媒体格式", sectionId = "processing.format") {
+        SettingsGroup("媒体格式", sectionId = "processing.audio") {
             Text("YouTube / 通用合并容器", style = MaterialTheme.typography.titleSmall)
             Text("yt-dlp 下载与封装使用的容器；不确定时建议选择 MP4。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -311,7 +311,7 @@ internal fun SettingsProcessingPage(
                 }
             }
         }
-        SettingsGroup("格式偏好", sectionId = "processing.format") {
+        SettingsGroup("格式偏好", sectionId = "processing.format.preference") {
             Text("视频编码偏好在上方统一设置。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { advancedFormatOptions = !advancedFormatOptions },
@@ -559,7 +559,7 @@ internal fun SettingsProcessingPage(
             )
             }
         }
-        SettingsGroup("下载增强", sectionId = "processing.metadata") {
+        SettingsGroup("下载增强", sectionId = "processing.enhancements") {
             SettingsSwitchRow("DeArrow 标题净化", "用社区提交的标题替换原标题。", youtubeSettings.deArrowEnabled) {
                 saveSettings(youtubeSettings.copy(deArrowEnabled = it))
             }

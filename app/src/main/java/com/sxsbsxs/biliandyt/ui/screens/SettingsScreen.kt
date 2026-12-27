@@ -24,6 +24,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.nestedScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -70,6 +71,7 @@ import com.sxsbsxs.biliandyt.security.YoutubeCookieProfileStore
 import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -118,8 +120,8 @@ fun SettingsScreen(
     var focusTarget by remember(openUpdateOnStart, openAccountsOnStart) {
         mutableStateOf(
             when {
-                openUpdateOnStart -> "updates.app"
-                openAccountsOnStart -> "network.accounts"
+                openUpdateOnStart -> SettingsSearchTarget(sectionId = "updates.app")
+                openAccountsOnStart -> SettingsSearchTarget(sectionId = "network.accounts")
                 else -> null
             }
         )
@@ -240,38 +242,25 @@ fun SettingsScreen(
     }
     BackHandler { leaveOrUp() }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().zIndex(1f),
-            shape = RectangleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp,
-            shadowElevation = 2.dp
-        ) {
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 18.dp, top = 5.dp, bottom = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    IconButton(onClick = { leaveOrUp() }) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
-                    }
-                    Text(
-                        page?.title ?: "设置",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
+    val appBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(
+        Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .nestedScroll(appBarScrollBehavior.nestedScrollConnection)
+    ) {
+        LargeTopAppBar(
+            title = { Text(page?.title ?: "设置") },
+            navigationIcon = {
+                IconButton(onClick = { leaveOrUp() }) {
+                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
                 }
-                HorizontalDivider(
-                    thickness = 0.7.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
-                )
-            }
-        }
-
+            },
+            scrollBehavior = appBarScrollBehavior,
+            colors = TopAppBarDefaults.largeTopAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = MaterialTheme.colorScheme.surface
+            )
+        )
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
                 .verticalScroll(rememberScrollState())
@@ -280,68 +269,166 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (page == null) {
-                val themeLabel = when (themeMode) {
-                    AppThemeMode.SYSTEM -> "跟随系统"
-                    AppThemeMode.LIGHT -> "浅色"
-                    AppThemeMode.DARK -> "深色"
-                    AppThemeMode.OLED -> "纯黑 OLED"
-                }
-                SettingsHeroCard(
-                    defaultQuality = defaultQuality,
-                    themeLabel = themeLabel,
-                    accountSummary = if (biliCookieSaved || youtubeCookieSaved) "已配置" else "未配置"
-                )
-                TextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("搜索设置项") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                CompositionLocalProvider(LocalSettingsSearchTarget provides focusTarget) {
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        placeholder = { Text("搜索设置") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotBlank()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(28.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        )
+                    )
+
+                    val filteredSettings = remember(searchQuery) {
+                        val query = searchQuery.trim().lowercase()
+                        if (query.isBlank()) emptyList()
+                        else settingsSearchCatalog.filter { item ->
+                            listOf(item.title, item.description, item.group, item.keywords)
+                                .any { it.lowercase().contains(query) }
+                        }
+                    }
+
+                    if (searchQuery.isNotBlank()) {
+                        if (filteredSettings.isEmpty()) {
+                            Text(
+                                "没有找到匹配的设置项。",
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            filteredSettings.groupBy { it.group }.forEach { (group, items) ->
+                                SettingsGroup(group) {
+                                    items.forEach { item ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth()
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                .clickable {
+                                                    page = item.page
+                                                    focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                    searchQuery = ""
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                                                Text(
+                                                    item.description,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Icon(
+                                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                                contentDescription = "打开",
+                                                tint = MaterialTheme.colorScheme.outline,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent
-                    )
-                )
+                    } else {
+                        val rootPages = listOf(
+                            SettingsPage.APPEARANCE,
+                            SettingsPage.DOWNLOAD,
+                            SettingsPage.PROCESSING,
+                            SettingsPage.NETWORK,
+                            SettingsPage.ADVANCED,
+                            SettingsPage.QUEUE,
+                            SettingsPage.UPDATING
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            rootPages.forEachIndexed { index, entry ->
+                                SettingsEntry(
+                                    page = entry,
+                                    summary = when (entry) {
+                                        SettingsPage.APPEARANCE -> "主题、界面、剪贴板与通知"
+                                        SettingsPage.DOWNLOAD -> "保存目录、文件名、子目录与临时文件"
+                                        SettingsPage.PROCESSING -> "画质、格式、字幕与媒体处理"
+                                        SettingsPage.NETWORK -> "代理、请求头、登录与 Cookie"
+                                        SettingsPage.ADVANCED -> "yt-dlp、下载器、Player Client 与 PO Token"
+                                        SettingsPage.QUEUE -> "并发、网络约束、历史与清理"
+                                        SettingsPage.UPDATING -> "应用更新、yt-dlp 组件与版本信息"
+                                    },
+                                    first = index == 0,
+                                    last = index == rootPages.lastIndex
+                                ) {
+                                    page = entry
+                                    focusTarget = null
+                                }
+                            }
+                        }
 
-                val filteredSettings = remember(searchQuery) {
-                    val query = searchQuery.trim().lowercase()
-                    if (query.isBlank()) emptyList()
-                    else settingsSearchCatalog.filter { item ->
-                        listOf(item.title, item.description, item.group, item.keywords)
-                            .any { it.lowercase().contains(query) }
+                        SettingsGroup("备份与恢复", sectionId = "root.backup") {
+                            SettingsRootActionRow(
+                                title = "导出设置",
+                                summary = "保存下载偏好；不包含 Cookie、令牌或代理密码。",
+                                icon = Icons.Outlined.Folder,
+                                first = true,
+                                targetTitle = "导出设置"
+                            ) {
+                                exportSettingsLauncher.launch("media-downloader-settings.json")
+                            }
+                            SettingsRootActionRow(
+                                title = "导入设置",
+                                summary = "支持本应用及兼容的 YTDLnis 设置 JSON。",
+                                icon = Icons.Outlined.Folder,
+                                last = true,
+                                targetTitle = "导入设置"
+                            ) {
+                                importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                            }
+                            if (transferMessage != "尚未导入或导出") {
+                                Text(
+                                    transferMessage,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        SettingsAboutPage(
+                            onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) },
+                            onShowLicenses = {
+                                selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"
+                                showThirdPartyLicenses = true
+                            }
+                        )
                     }
                 }
-
-                if (searchQuery.isNotBlank()) {
-                    if (filteredSettings.isEmpty()) {
-                        Text(
-                            "没有找到匹配的设置项。",
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
+            } else {
                         SettingsGroup("搜索结果（" + filteredSettings.size + "）") {
                             filteredSettings.forEach { item ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth()
                                         .clickable {
                                             page = item.page
-                                            focusTarget = item.sectionId
+                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
                                             searchQuery = ""
                                         }
                                         .padding(horizontal = 9.dp, vertical = 8.dp),
@@ -467,10 +554,7 @@ fun SettingsScreen(
                         SettingsPage.ADVANCED -> SettingsAdvancedPage(
                             youtubeSettings = youtubeSettings,
                             saveSettings = saveSettings,
-                            transferMessage = transferMessage,
-                            taskCount = taskCount,
-                            onExportSettings = { exportSettingsLauncher.launch("bili-and-yt-settings.json") },
-                            onImportSettings = { importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*")) }
+                            taskCount = taskCount
                         )
                         SettingsPage.QUEUE -> SettingsQueuePage(
                             queuePreferences = queuePreferences,
@@ -480,16 +564,7 @@ fun SettingsScreen(
                             taskCount = taskCount,
                             onClearHistory = onClearHistory
                         )
-                        SettingsPage.UPDATING -> {
-                            SettingsUpdatingPage(state = updateState)
-                            SettingsAboutPage(
-                                onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) },
-                                onShowLicenses = {
-                                    selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"
-                                    showThirdPartyLicenses = true
-                                }
-                            )
-                        }
+                        SettingsPage.UPDATING -> SettingsUpdatingPage(state = updateState)
                         null -> Unit
 
                     }

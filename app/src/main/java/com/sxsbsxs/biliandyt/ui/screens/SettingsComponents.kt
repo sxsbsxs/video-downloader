@@ -39,36 +39,39 @@ internal enum class SettingsPage(val title: String, val subtitle: String, val ic
     QUEUE("队列与历史", "任务并发、执行策略、历史保留与清理", Icons.Outlined.Folder),
     UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update)
 }
-internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { null }
+internal data class SettingsSearchTarget(val sectionId: String? = null, val settingTitle: String? = null)
+internal val LocalSettingsSearchTarget = staticCompositionLocalOf<SettingsSearchTarget?> { null }
 
 @Composable
-internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
+internal fun SettingsEntry(
+    page: SettingsPage,
+    summary: String,
+    first: Boolean = false,
+    last: Boolean = false,
+    onClick: () -> Unit
+) {
+    val shape = settingsSegmentShape(first, last)
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 46.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 64.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                page.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(page.title, style = MaterialTheme.typography.bodyMedium)
+        Icon(
+            page.icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(page.title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 summary,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -83,6 +86,56 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
     }
 }
 
+@Composable
+internal fun SettingsRootActionRow(
+    title: String,
+    summary: String,
+    icon: ImageVector,
+    first: Boolean = false,
+    last: Boolean = false,
+    targetTitle: String? = null,
+    onClick: () -> Unit
+) {
+    val shape = settingsSegmentShape(first, last)
+    val focused = targetTitle != null && LocalSettingsSearchTarget.current?.settingTitle == targetTitle
+    val requester = remember(title) { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            kotlinx.coroutines.delay(90)
+            requester.bringIntoView()
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .heightIn(min = 64.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (focused) Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+    }
+}
+
+private fun settingsSegmentShape(first: Boolean, last: Boolean): RoundedCornerShape {
+    val outer = 20.dp
+    val inner = 4.dp
+    return RoundedCornerShape(
+        topStart = if (first) outer else inner,
+        topEnd = if (first) outer else inner,
+        bottomEnd = if (last) outer else inner,
+        bottomStart = if (last) outer else inner
+    )
+}
 @Composable
 internal fun SettingsSectionTitle(title: String) {
     Text(
@@ -160,7 +213,7 @@ internal fun SettingsGroup(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val searchTarget = LocalSettingsSearchTarget.current
-    val focused = sectionId != null && searchTarget == sectionId
+    val focused = sectionId != null && searchTarget?.sectionId == sectionId
     val requester = remember(sectionId) { BringIntoViewRequester() }
     LaunchedEffect(focused) {
         if (focused) {
@@ -172,29 +225,28 @@ internal fun SettingsGroup(
         modifier = Modifier.then(
             if (sectionId != null) Modifier.bringIntoViewRequester(requester) else Modifier
         ),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 16.dp, end = 6.dp)
+            modifier = Modifier.padding(start = 4.dp, end = 6.dp)
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = if (focused) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 5.dp),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+                modifier = Modifier.fillMaxWidth().padding(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 content = content
             )
         }
     }
 }
-
 @Composable
 internal fun SettingsSwitchRow(
     title: String,
@@ -203,12 +255,24 @@ internal fun SettingsSwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val focused = LocalSettingsSearchTarget.current?.settingTitle == title
+    val requester = remember(title) { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            kotlinx.coroutines.delay(90)
+            requester.bringIntoView()
+        }
+    }
+    val shape = RoundedCornerShape(4.dp)
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .bringIntoViewRequester(requester)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (focused) Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary), shape) else Modifier)
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -217,7 +281,7 @@ internal fun SettingsSwitchRow(
             if (detail.isNotBlank()) {
                 Text(
                     detail,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -242,7 +306,6 @@ internal fun SettingsSwitchRow(
         )
     }
 }
-
 @Composable
 internal fun AccountStatusRow(label: String, value: String, connected: Boolean) {
     Row(
@@ -277,15 +340,28 @@ internal fun AccountStatusRow(label: String, value: String, connected: Boolean) 
 
 @Composable
 internal fun InfoRow(title: String, value: String) {
+    val focused = LocalSettingsSearchTarget.current?.settingTitle == title
+    val requester = remember(title) { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            kotlinx.coroutines.delay(90)
+            requester.bringIntoView()
+        }
+    }
+    val shape = RoundedCornerShape(4.dp)
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (focused) Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(title, style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FlowRowCompat(content: @Composable FlowRowScope.() -> Unit) {
