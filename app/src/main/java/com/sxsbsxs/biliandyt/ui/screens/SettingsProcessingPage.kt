@@ -71,9 +71,17 @@ internal fun SettingsProcessingPage(
     onDefaultQualityChange: (String) -> Unit,
     saveSettings: (YoutubeDownloadSettings) -> Unit
 ) {
-    var advancedFormatOptions by remember { mutableStateOf(true) }
+    var advancedFormatOptions by remember { mutableStateOf(false) }
     var advancedSubtitleOptions by remember { mutableStateOf(true) }
     var moreMediaOptions by remember { mutableStateOf(true) }
+    val searchTarget = LocalSettingsSearchTarget.current
+    LaunchedEffect(searchTarget) {
+        when (searchTarget) {
+            "processing.preferences" -> advancedFormatOptions = true
+            "processing.subtitles" -> advancedSubtitleOptions = true
+            "processing.metadata" -> moreMediaOptions = true
+        }
+    }
     SettingsGroup("默认画质", sectionId = "processing.quality") {
         Text(
             "新任务默认偏好；在任务格式选择器中仍可单独覆盖。",
