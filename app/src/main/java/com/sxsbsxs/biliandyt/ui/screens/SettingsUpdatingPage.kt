@@ -58,6 +58,7 @@ import com.sxsbsxs.biliandyt.data.settings.YoutubeDownloadSettings
 import com.sxsbsxs.biliandyt.data.settings.YoutubeSettingsValidation
 import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpRunnerPatcher
 import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpRuntimeUpdater
+import java.io.File
 import com.sxsbsxs.biliandyt.ui.AppUpdateAsset
 import com.sxsbsxs.biliandyt.ui.AppUpdateInstaller
 import com.sxsbsxs.biliandyt.security.YoutubeCookieProfileStore
@@ -81,6 +82,17 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
+    val ffmpegRuntimeStatus = remember(context) {
+        val nativeDirectory = File(context.applicationInfo.nativeLibraryDir)
+        val ffmpeg = File(nativeDirectory, "libffmpeg.so")
+        val ffprobe = File(nativeDirectory, "libffprobe.so")
+        when {
+            ffmpeg.isFile && ffmpeg.canExecute() && ffprobe.isFile && ffprobe.canExecute() ->
+                "当前 ABI 已随 APK 内置，FFmpeg 与 ffprobe 文件均可执行。"
+            else ->
+                "未检测到完整可执行文件；媒体合并或转码可能失败，请安装对应 ABI 的完整 APK。"
+        }
+    }
     SettingsGroup("应用更新", sectionId = "updates.app") {
         InfoRow("当前版本", com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)
         Text("检查只查询版本和发行说明，不会在后台下载或安装。",
@@ -191,6 +203,8 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
         TextButton(onClick = { state.showComponentDetails = !state.showComponentDetails }, modifier = Modifier.fillMaxWidth()) { Text(if (state.showComponentDetails) "收起组件详情" else "展开组件详情") }
         if (state.showComponentDetails) {
             InfoRow("JavaScript 运行时", "QuickJS-NG 0.15.1")
+            InfoRow("FFmpeg / ffprobe", ffmpegRuntimeStatus)
+            InfoRow("合并并发", "目前没有独立的封装并发设置；任务数量受队列活动任务上限控制。")
             InfoRow("yt-dlp EJS", "yt-dlp-ejs 0.9.0")
             InfoRow("PO Token", "由独立的 Android WebView BotGuard Provider 按需生成。")
             InfoRow("更新安全", "PyPI SHA-256 校验、私有目录暂存、路径穿越防护、原子切换与失败回滚。")
