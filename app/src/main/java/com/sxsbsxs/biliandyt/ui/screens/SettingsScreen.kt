@@ -370,15 +370,6 @@ fun SettingsScreen(
                         }
                     }
                 } else {
-                    listOf(
-                        SettingsPage.APPEARANCE,
-                        SettingsPage.DOWNLOAD,
-                        SettingsPage.PROCESSING,
-                        SettingsPage.NETWORK,
-                        SettingsPage.ADVANCED,
-                        SettingsPage.QUEUE,
-                        SettingsPage.UPDATING
-                    }
                     SettingsGroup("设置分类") {
                         listOf(
                             SettingsPage.APPEARANCE,
@@ -477,6 +468,7 @@ fun SettingsScreen(
                             saveSettings = saveSettings,
                             transferMessage = transferMessage,
                             taskCount = taskCount,
+                            onDefaultQualityChange = onDefaultQualityChange,
                             onExportSettings = { exportSettingsLauncher.launch("bili-and-yt-settings.json") },
                             onImportSettings = { importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*")) }
                         )
@@ -498,40 +490,6 @@ fun SettingsScreen(
                                 }
                             )
                         }
-                        SettingsPage.FOLDERS -> SettingsFoldersPage(
-                            downloadTreeUri = downloadTreeUri,
-                            legacyDownloadDirectory = if (android.os.Build.VERSION.SDK_INT >= 29)
-                                "Download/BiliAndYtDownload"
-                            else (context.getExternalFilesDir("downloads")?.absolutePath ?: context.filesDir.absolutePath),
-                            youtubeSettings = youtubeSettings,
-                            onChooseFolder = { folderPicker.launch(downloadTreeUri?.let { Uri.parse(it) }) },
-                            onResetFolder = { scope.launch { settingsStore.setDownloadTreeUri(null) } },
-                            onCleanupTemporaryFiles = onCleanupTemporaryFiles,
-                            saveSettings = saveSettings
-                        )
-                        SettingsPage.ACCOUNTS -> SettingsAccountsPage(
-                            biliCookieSaved = biliCookieSaved,
-                            biliAccountName = biliAccountName,
-                            biliAccountFace = biliAccountFace,
-                            onBiliLogin = onBiliLogin,
-                            youtubeCookieSaved = youtubeCookieSaved,
-                            youtubeAccountName = youtubeAccountName,
-                            youtubeAccountHandle = youtubeAccountHandle,
-                            youtubeAccountAvatar = youtubeAccountAvatar,
-                            onImportYoutubeBackup = {
-                                youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                            },
-                            onYoutubeLogin = onYoutubeLogin,
-                            onManageYoutubeCookies = onManageYoutubeCookies,
-                            onClearAccount = { confirmClearAccount = it }
-                        )
-                        SettingsPage.ABOUT -> SettingsAboutPage(
-                            onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) },
-                            onShowLicenses = {
-                                selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"
-                                showThirdPartyLicenses = true
-                            }
-                        )
                     }
                 }
             }
