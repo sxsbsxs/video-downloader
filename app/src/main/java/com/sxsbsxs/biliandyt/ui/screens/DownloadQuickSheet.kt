@@ -349,33 +349,57 @@ fun DownloadQuickSheet(
                         Text("仅追加下载参数，不能覆盖输出路径。",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        OutlinedTextField(
+                        TextField(
                             value = titleInput,
                             onValueChange = { titleInput = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("标题") },
                             singleLine = true,
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+                            )
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(
+                            TextField(
                                 value = authorInput,
                                 onValueChange = { authorInput = it },
                                 modifier = Modifier.weight(0.55f),
                                 label = { Text("作者") },
                                 singleLine = true,
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(6.dp),
+                                colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+                            )
                             )
                             var containerMenu by remember { mutableStateOf(false) }
                             Box(Modifier.weight(0.45f)) {
-                                OutlinedTextField(
+                                TextField(
                                     value = if (isBili) "原生" else container,
                                     onValueChange = {},
                                     readOnly = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("容器") },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(6.dp),
+                                    colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+                            ),
                                     trailingIcon = if (isBili) null else {
                                         {
                                             TextButton(onClick = { containerMenu = true }, contentPadding = PaddingValues(0.dp)) { Text("▾") }
@@ -449,14 +473,22 @@ fun DownloadQuickSheet(
                             )
                         }
 
-                        OutlinedTextField(
+                        TextField(
                             value = saveDir,
                             onValueChange = {},
                             readOnly = true,
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("保存目录") },
                             singleLine = true,
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(6.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+                            )
                         )
                         freeSpace?.let {
                             Text("剩余可用空间：$it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
