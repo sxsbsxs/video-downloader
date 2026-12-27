@@ -1,6 +1,6 @@
 # Settings architecture audit and mapping
 
-Baseline branch: ui/universal-media-downloader-20261223. Initial audit commit: e526e0e. Implementation commits: 2ed10aa and this documentation commit.
+Baseline branch: ui/universal-media-downloader-20261223. Initial audit commit: e526e0e. Implementation baseline: 2ed10aa; ongoing UI and search implementation is recorded in the branch history.
 Reference architecture: YTDLnis settings registry with General, Downloading, Folder, Processing, Advanced, Updating and Temporary Files modules. This project retains its native Compose/Material 3 UI and Preferences DataStore schema.
 
 ## Existing persisted settings and new placement
@@ -68,9 +68,22 @@ Implementation mapping in this repository:
 - The seven user-requested top-level categories remain the root destinations; account authorization is a child page of Network & Proxy, and Cookie profiles open the dedicated Cookie manager.
 - The root uses a large collapsing Material 3 app bar, persistent global search entry, compact segmented preference entries, and distinct Backup & Restore and About groups.
 - Subpages share one segmented group style: restrained group labels, surface-container rows, 20dp outside corners, 4dp inside corners and 2dp row separation.
-- Search is grouped by setting category. A result opens its owning settings page and scrolls to the matching section/setting anchor; Cookie management results open the multi-profile Cookie manager directly.
+- Search indexes 92 setting entries grouped by category. Ordinary preferences open the owning subpage and scroll to a unique section anchor; Cookie-management results open the multi-profile Cookie manager directly. Thirty-three boolean preferences expose live switches in search, and three numeric preferences expose live sliders that persist on release.
 - Account authorization is a dedicated subpage. QR login, WebView login, migration import and Cookie management are visible actions, not hidden under an unreachable menu.
 - The YouTube isolated WebView login uses separate mobile/desktop controls, a dedicated refresh action, a bounded WebView surface and page-progress feedback.
 - Existing DataStore values, Room tasks, encrypted Cookie profiles, login services and download engine calls remain the data/behavior source. The redesign changes presentation and navigation, not the download backend.
+
+
+## Search interaction and navigation audit
+
+The settings catalog now includes 92 indexed entries. This is a curated index of the actual settings exposed by this application, rather than a synthetic list of every YTDLnis option. The current searchable controls include:
+
+- 33 live Boolean controls, mapped to the same callbacks used by the owning page. This includes dynamic color, clipboard/share handling, notifications, Wi-Fi and charging constraints, filename safety, Bilibili media attachments, subtitle/metadata behavior, network preferences, downloader backends, PO Token automation and download archive behavior.
+- Three persisted numeric controls: active concurrent tasks (1–10), HLS/DASH concurrent fragments (1–256), and maximum filename length (64–240). The value label updates while dragging; the value is committed when the gesture finishes.
+- Other preferences open their owning page, then request the matching group/row to be brought into view. Cookie-management results invoke the existing multi-profile manager directly.
+- Section anchors have been separated where several settings groups previously reused one ID, including dynamic color/accent, About/usage, component details, Player Client URL matching, PO Token policies and developer command templates.
+- Player Client URL profiles use compact segmented rows with inline enable switches instead of individual large cards.
+
+The search control bindings were source-audited against both getter and setter branches. Each catalog switch key currently has a corresponding read value and persistent update handler. This is a source-level consistency check, not a substitute for running the final Android build or device interaction tests.
 
 Visual limitations: repository source and the published release package metadata were inspected. The YTDLnis release APK itself was not installed into an emulator in this session, and this repository's Android CI does not provide rendered device screenshots. Therefore source-level structure is verified; pixel-level parity across light/dark/OLED themes and large-font device states still requires an emulator/device screenshot comparison.
