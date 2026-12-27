@@ -182,6 +182,7 @@ fun SettingsScreen(
         "keepScreenOn" -> generalPreferences.keepScreenOn
         "progressNotifications" -> generalPreferences.progressNotifications
         "notifyOnCompletion" -> youtubeSettings.notifyOnCompletion
+        "retainFailedTasks" -> queuePreferences.retainFailedTasks
         "failureNotifications" -> generalPreferences.failureNotifications
         "restrictFilenames" -> youtubeSettings.restrictFilenames
         "sponsorBlock" -> youtubeSettings.sponsorBlock
@@ -196,6 +197,19 @@ fun SettingsScreen(
         "biliDownloadCover" -> youtubeSettings.biliDownloadCover
         "biliDownloadDanmaku" -> youtubeSettings.biliDownloadDanmaku
         "biliDownloadSubtitles" -> youtubeSettings.biliDownloadSubtitles
+        "biliBurnDanmaku" -> youtubeSettings.biliBurnDanmaku
+        "writeDescription" -> youtubeSettings.writeDescription
+        "writeInfoJson" -> youtubeSettings.writeInfoJson
+        "splitByChapters" -> youtubeSettings.splitByChapters
+        "audioMultiStreams" -> youtubeSettings.audioMultiStreams
+        "forceKeyframesAtCuts" -> youtubeSettings.forceKeyframesAtCuts
+        "mtime" -> youtubeSettings.mtime
+        "writeAutoSubtitles" -> youtubeSettings.writeAutoSubtitles
+        "keepSubtitleFiles" -> youtubeSettings.keepSubtitleFiles
+        "lyricsEmbed" -> youtubeSettings.lyricsEmbed
+        "lyricsSaveLrc" -> youtubeSettings.lyricsSaveLrc
+        "convertAudioFormat" -> youtubeSettings.convertAudioFormat
+        "formatSortingEnabled" -> youtubeSettings.formatSortingEnabled
         "wifiOnly" -> youtubeSettings.wifiOnly
         "onlyCharging" -> queuePreferences.onlyCharging
         "cleanupPartialFiles" -> youtubeSettings.cleanupPartialFiles
@@ -220,6 +234,7 @@ fun SettingsScreen(
             "keepScreenOn" -> saveGeneralPreferences(generalPreferences.copy(keepScreenOn = enabled))
             "progressNotifications" -> saveGeneralPreferences(generalPreferences.copy(progressNotifications = enabled))
             "notifyOnCompletion" -> saveSettings(youtubeSettings.copy(notifyOnCompletion = enabled))
+            "retainFailedTasks" -> saveQueuePreferences(queuePreferences.copy(retainFailedTasks = enabled))
             "failureNotifications" -> saveGeneralPreferences(generalPreferences.copy(failureNotifications = enabled))
             "restrictFilenames" -> saveSettings(youtubeSettings.copy(restrictFilenames = enabled))
             "sponsorBlock" -> saveSettings(youtubeSettings.copy(sponsorBlock = enabled))
@@ -234,6 +249,19 @@ fun SettingsScreen(
             "biliDownloadCover" -> saveSettings(youtubeSettings.copy(biliDownloadCover = enabled))
             "biliDownloadDanmaku" -> saveSettings(youtubeSettings.copy(biliDownloadDanmaku = enabled))
             "biliDownloadSubtitles" -> saveSettings(youtubeSettings.copy(biliDownloadSubtitles = enabled))
+            "biliBurnDanmaku" -> saveSettings(youtubeSettings.copy(biliBurnDanmaku = enabled))
+            "writeDescription" -> saveSettings(youtubeSettings.copy(writeDescription = enabled))
+            "writeInfoJson" -> saveSettings(youtubeSettings.copy(writeInfoJson = enabled))
+            "splitByChapters" -> saveSettings(youtubeSettings.copy(splitByChapters = enabled))
+            "audioMultiStreams" -> saveSettings(youtubeSettings.copy(audioMultiStreams = enabled))
+            "forceKeyframesAtCuts" -> saveSettings(youtubeSettings.copy(forceKeyframesAtCuts = enabled))
+            "mtime" -> saveSettings(youtubeSettings.copy(mtime = enabled))
+            "writeAutoSubtitles" -> saveSettings(youtubeSettings.copy(writeAutoSubtitles = enabled))
+            "keepSubtitleFiles" -> saveSettings(youtubeSettings.copy(keepSubtitleFiles = enabled))
+            "lyricsEmbed" -> saveSettings(youtubeSettings.copy(lyricsEmbed = enabled))
+            "lyricsSaveLrc" -> saveSettings(youtubeSettings.copy(lyricsSaveLrc = enabled))
+            "convertAudioFormat" -> saveSettings(youtubeSettings.copy(convertAudioFormat = enabled))
+            "formatSortingEnabled" -> saveSettings(youtubeSettings.copy(formatSortingEnabled = enabled))
             "wifiOnly" -> saveSettings(youtubeSettings.copy(wifiOnly = enabled, meteredNetworks = true))
             "onlyCharging" -> saveQueuePreferences(queuePreferences.copy(onlyCharging = enabled))
             "cleanupPartialFiles" -> saveSettings(youtubeSettings.copy(cleanupPartialFiles = enabled))
@@ -264,6 +292,12 @@ fun SettingsScreen(
         "maxConcurrentDownloads" -> youtubeSettings.maxConcurrentDownloads
         "maxConcurrentConnections" -> youtubeSettings.maxConcurrentConnections
         "maxFilenameLength" -> youtubeSettings.maxFilenameLength
+        "historyRetentionDays" -> queuePreferences.historyRetentionDays
+        "historyMaxItems" -> queuePreferences.historyMaxItems
+        "downloadDelaySeconds" -> youtubeSettings.downloadDelaySeconds
+        "retries" -> youtubeSettings.retries
+        "fragmentRetries" -> youtubeSettings.fragmentRetries
+        "socketTimeoutSeconds" -> youtubeSettings.socketTimeoutSeconds
         else -> 0
     }
 
@@ -272,6 +306,12 @@ fun SettingsScreen(
             "maxConcurrentDownloads" -> saveSettings(youtubeSettings.copy(maxConcurrentDownloads = value.coerceIn(1, 10)))
             "maxConcurrentConnections" -> saveSettings(youtubeSettings.copy(maxConcurrentConnections = value.coerceIn(1, 256)))
             "maxFilenameLength" -> saveSettings(youtubeSettings.copy(maxFilenameLength = value.coerceIn(64, 240)))
+            "historyRetentionDays" -> saveQueuePreferences(queuePreferences.copy(historyRetentionDays = value.coerceIn(1, 3650)))
+            "historyMaxItems" -> saveQueuePreferences(queuePreferences.copy(historyMaxItems = (value / 50 * 50).coerceIn(50, 10000)))
+            "downloadDelaySeconds" -> saveSettings(youtubeSettings.copy(downloadDelaySeconds = value.coerceIn(0, 60)))
+            "retries" -> saveSettings(youtubeSettings.copy(retries = value.coerceIn(0, 100)))
+            "fragmentRetries" -> saveSettings(youtubeSettings.copy(fragmentRetries = value.coerceIn(0, 100)))
+            "socketTimeoutSeconds" -> saveSettings(youtubeSettings.copy(socketTimeoutSeconds = value.coerceIn(5, 300)))
         }
     }
 
