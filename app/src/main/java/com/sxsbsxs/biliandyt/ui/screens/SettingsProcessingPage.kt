@@ -71,9 +71,9 @@ internal fun SettingsProcessingPage(
     onDefaultQualityChange: (String) -> Unit,
     saveSettings: (YoutubeDownloadSettings) -> Unit
 ) {
-    var advancedFormatOptions by remember { mutableStateOf(false) }
-    var advancedSubtitleOptions by remember { mutableStateOf(false) }
-    var moreMediaOptions by remember { mutableStateOf(false) }
+    var advancedFormatOptions by remember { mutableStateOf(true) }
+    var advancedSubtitleOptions by remember { mutableStateOf(true) }
+    var moreMediaOptions by remember { mutableStateOf(true) }
     SettingsGroup("默认画质", sectionId = "processing.quality") {
         Text(
             "新任务默认偏好；在任务格式选择器中仍可单独覆盖。",
@@ -206,7 +206,7 @@ internal fun SettingsProcessingPage(
                     }
                 }
             }
-            SettingsSwitchRow("默认下载字幕", "下载 网站 提供的字幕，可保留 JSON 或转换为 SRT / ASS。", youtubeSettings.biliDownloadSubtitles) {
+            SettingsSwitchRow("默认下载字幕", "下载源站提供的字幕，可保留 JSON 或转换为 SRT / ASS。", youtubeSettings.biliDownloadSubtitles) {
                 saveSettings(youtubeSettings.copy(biliDownloadSubtitles = it))
             }
             if (youtubeSettings.biliDownloadSubtitles) {
@@ -221,21 +221,7 @@ internal fun SettingsProcessingPage(
                     }
                 }
             }
-            Text("视频编码偏好", style = MaterialTheme.typography.titleSmall)
-            Text("AVC 兼容性最好。", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRowCompat {
-                listOf("avc" to "AVC / H.264", "hevc" to "HEVC / H.265", "av1" to "AV1", "any" to "不限制").forEach { (key, label) ->
-                    FilterChip(selected = youtubeSettings.preferredVideoCodec == key,
-                        onClick = {
-                            saveSettings(youtubeSettings.copy(
-                                preferredVideoCodec = key,
-                                preferredYoutubeVideoCodec = key
-                            ))
-                        },
-                        label = { Text(label) })
-                }
-            }
+
         }
                                 SettingsGroup("容器与重编码", sectionId = "processing.recode") {
             Text("无损重封装容器（--remux-video，不转码）", style = MaterialTheme.typography.titleSmall)
@@ -312,8 +298,21 @@ internal fun SettingsProcessingPage(
             }
         }
         SettingsGroup("格式偏好", sectionId = "processing.preferences") {
-            Text("视频编码偏好在上方统一设置。", style = MaterialTheme.typography.bodySmall,
+            Text("视频编码偏好", style = MaterialTheme.typography.titleSmall)
+            Text("AVC 兼容性最好。", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRowCompat {
+                listOf("avc" to "AVC / H.264", "hevc" to "HEVC / H.265", "av1" to "AV1", "any" to "不限制").forEach { (key, label) ->
+                    FilterChip(selected = youtubeSettings.preferredVideoCodec == key,
+                        onClick = {
+                            saveSettings(youtubeSettings.copy(
+                                preferredVideoCodec = key,
+                                preferredYoutubeVideoCodec = key
+                            ))
+                        },
+                        label = { Text(label) })
+                }
+            }
             TextButton(onClick = { advancedFormatOptions = !advancedFormatOptions },
                 modifier = Modifier.fillMaxWidth()) {
                 Text(if (advancedFormatOptions) "收起高级格式选项" else "高级格式选项")
