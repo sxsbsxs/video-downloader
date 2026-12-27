@@ -187,7 +187,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
             Text("查看 PyPI 镜像说明")
         }
     }
-    SettingsGroup("组件详情", sectionId = "updates.about") {
+    SettingsGroup("组件详情", sectionId = "updates.components") {
         TextButton(onClick = { state.showComponentDetails = !state.showComponentDetails }, modifier = Modifier.fillMaxWidth()) { Text(if (state.showComponentDetails) "收起组件详情" else "展开组件详情") }
         if (state.showComponentDetails) {
             InfoRow("JavaScript 运行时", "QuickJS-NG 0.15.1")

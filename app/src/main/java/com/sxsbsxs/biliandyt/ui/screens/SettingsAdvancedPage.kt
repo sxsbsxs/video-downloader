@@ -68,7 +68,7 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, taskCount: Int) {
     var showResetConfirmation by remember { mutableStateOf(false) }
     var developerOptionsExpanded by remember { mutableStateOf(false) }
-        SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
+        SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args.global") {
             var extraDraft by remember(youtubeSettings.extraDownloadArgs) { mutableStateOf(youtubeSettings.extraDownloadArgs) }
             OutlinedTextField(
                 value = extraDraft,
@@ -182,7 +182,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        SettingsGroup("自动 PO Token（BotGuard WebView）", sectionId = "advanced.token") {
+        SettingsGroup("自动 PO Token（BotGuard WebView）", sectionId = "advanced.token.auto") {
             SettingsSwitchRow(
                 "自动获取网页验证令牌",
                 "使用内置 WebView 完成网页验证，令牌仅用于当前任务。",
@@ -198,7 +198,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
         }
     
         if (developerOptionsExpanded) {
-        SettingsGroup("按网址匹配 Player Client / PO Token", sectionId = "advanced.token") {
+        SettingsGroup("按网址匹配 Player Client / PO Token", sectionId = "advanced.token.match") {
             Text(
                 "按网址正则匹配 Player Client 与 PO Token，每行一条。",
                 style = MaterialTheme.typography.bodySmall,
@@ -378,7 +378,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
     
         }
     
-        if (developerOptionsExpanded) SettingsGroup("开发者命令模板", sectionId = "advanced.args") {
+        if (developerOptionsExpanded) SettingsGroup("开发者命令模板", sectionId = "advanced.args.templates") {
             var templateName by remember { mutableStateOf("") }
             var templateArguments by remember { mutableStateOf("") }
             var templateError by remember { mutableStateOf<String?>(null) }
@@ -472,7 +472,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
         }
     
     
-        SettingsGroup("PO Token 获取策略", sectionId = "advanced.token") {
+        SettingsGroup("PO Token 获取策略", sectionId = "advanced.token.policy") {
             Text("策略", style = MaterialTheme.typography.titleSmall)
             FlowRowCompat {
                 listOf("auto" to "自动", "always" to "始终尝试", "never" to "禁用").forEach { (value, label) ->
