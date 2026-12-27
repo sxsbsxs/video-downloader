@@ -46,7 +46,7 @@ internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { nul
 internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 46.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
