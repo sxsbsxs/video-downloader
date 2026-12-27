@@ -60,52 +60,33 @@ fun MoreScreen(
     val uriHandler = LocalUriHandler.current
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        modifier = Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        MoreHeaderCard(versionName, activeCount, completedCount, logCount, onOpenDownloads, onOpenLogs)
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EditorialSectionHeader(title = "快捷控制")
-            BentoActionTile(
-                icon = Icons.Outlined.Download,
-                title = "下载与历史",
-                meta = "活动任务、队列与已完成记录",
-                onClick = onOpenDownloads,
-                modifier = Modifier.fillMaxWidth(),
-                highlighted = activeCount > 0
+        MoreSection("下载管理") {
+            MoreActionRow(
+                Icons.Outlined.Download, "下载与队列",
+                "$activeCount 项进行中 · $completedCount 项已完成",
+                onOpenDownloads, showDivider = true
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BentoActionTile(
-                    icon = Icons.Outlined.Notes,
-                    title = "运行日志",
-                    meta = "解析与下载记录",
-                    onClick = onOpenLogs,
-                    modifier = Modifier.weight(1f)
-                )
-                BentoActionTile(
-                    icon = Icons.Outlined.Settings,
-                    title = "设置",
-                    meta = "外观、网络与引擎",
-                    onClick = onOpenSettings,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            MoreActionRow(
+                Icons.Outlined.Notes, "运行日志", "$logCount 条解析与下载记录",
+                onOpenLogs
+            )
         }
 
-        MoreSection("来源与自动化") {
+        MoreSection("账号与工具") {
+            MoreActionRow(
+                Icons.Outlined.AccountCircle, "账号与 Cookie",
+                "扫码登录、网页登录、Cookie 配置",
+                onOpenAccounts, showDivider = true
+            )
             MoreActionRow(
                 Icons.Outlined.RssFeed, "订阅源监控", "追踪频道与播放列表更新",
                 onOpenObserveSources, showDivider = true
             )
-            MoreActionRow(
-                Icons.Outlined.AccountCircle, "账号与授权", "扫码登录、网页授权与 Cookie",
-                onOpenAccounts
-            )
-        }
-
-        MoreSection("高级工具") {
             MoreActionRow(
                 Icons.Outlined.Code, "命令模板", "常用附加参数组合",
                 onOpenCommandTemplates, showDivider = true
@@ -116,7 +97,11 @@ fun MoreScreen(
             )
         }
 
-        MoreSection("应用与系统") {
+        MoreSection("应用") {
+            MoreActionRow(
+                Icons.Outlined.Settings, "设置", "外观、下载、格式、网络与高级选项",
+                onOpenSettings, showDivider = true
+            )
             MoreActionRow(
                 Icons.Outlined.Update, "更新与组件", "应用与 yt-dlp 运行时",
                 onOpenUpdates, showDivider = true
@@ -130,6 +115,14 @@ fun MoreScreen(
                 { showAbout = true }
             )
         }
+
+        Text(
+            "媒体下载器 · v$versionName",
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 12.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 
     if (showAbout) {
