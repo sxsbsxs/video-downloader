@@ -176,6 +176,7 @@ fun SettingsScreen(
         }
     }
     fun searchSwitchValue(key: String): Boolean = when (key) {
+        "dynamicColor" -> dynamicColor
         "clipboardLinkDetection" -> generalPreferences.clipboardLinkDetection
         "receiveSharedLinks" -> generalPreferences.receiveSharedLinks
         "keepScreenOn" -> generalPreferences.keepScreenOn
@@ -213,6 +214,7 @@ fun SettingsScreen(
 
     fun setSearchSwitch(key: String, enabled: Boolean) {
         when (key) {
+            "dynamicColor" -> onDynamicColorChange(enabled)
             "clipboardLinkDetection" -> saveGeneralPreferences(generalPreferences.copy(clipboardLinkDetection = enabled))
             "receiveSharedLinks" -> saveGeneralPreferences(generalPreferences.copy(receiveSharedLinks = enabled))
             "keepScreenOn" -> saveGeneralPreferences(generalPreferences.copy(keepScreenOn = enabled))

@@ -17,7 +17,8 @@ internal data class SettingsSearchItem(
 
 internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("主题模式", "浅色、深色、纯黑 OLED、跟随系统", "通用与外观", SettingsPage.APPEARANCE, "appearance.theme", "主题 深色 浅色 oled dynamic"),
-    SettingsSearchItem("动态取色与强调色", "系统壁纸颜色和手动强调色联动", "通用与外观", SettingsPage.APPEARANCE, "appearance.accent", "动态颜色 壁纸 蓝色"),
+    SettingsSearchItem("动态取色", "是否跟随系统壁纸颜色；纯黑 OLED 下不应用动态颜色", "通用与外观", SettingsPage.APPEARANCE, "appearance.dynamic", "dynamic color wallpaper", switchKey = "dynamicColor"),
+    SettingsSearchItem("强调色", "选择应用主色调和强调色", "通用与外观", SettingsPage.APPEARANCE, "appearance.accent", "accent color palette"),
     SettingsSearchItem("启动后显示", "首页或下载页", "通用与外观", SettingsPage.APPEARANCE, "general.startup", "启动 页面"),
     SettingsSearchItem("剪贴板链接检测", "前台启动时检测一次，不自动提交", "通用与外观", SettingsPage.APPEARANCE, "general.startup", "复制 粘贴 链接", switchKey = "clipboardLinkDetection"),
     SettingsSearchItem("系统分享接收", "从其他应用分享媒体网址到本应用", "通用与外观", SettingsPage.APPEARANCE, "general.startup", "分享 ACTION_SEND", switchKey = "receiveSharedLinks"),
