@@ -271,7 +271,12 @@ fun SettingsScreen(
             "forceIpv4" -> saveSettings(youtubeSettings.copy(forceIpv4 = enabled))
             "geoBypass" -> saveSettings(youtubeSettings.copy(geoBypass = enabled))
             "autoRefreshExpiredUrls" -> saveSettings(youtubeSettings.copy(autoRefreshExpiredUrls = enabled))
-            "burnSubtitles" -> saveSettings(youtubeSettings.copy(burnSubtitles = enabled))
+            "burnSubtitles" -> saveSettings(
+                youtubeSettings.copy(
+                    burnSubtitles = enabled,
+                    writeSubtitles = if (enabled) true else youtubeSettings.writeSubtitles
+                )
+            )
             "useAria2c" -> saveSettings(
                 youtubeSettings.copy(
                     useAria2c = enabled,
