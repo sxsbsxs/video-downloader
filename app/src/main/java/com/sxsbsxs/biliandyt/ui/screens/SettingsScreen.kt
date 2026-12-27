@@ -175,6 +175,77 @@ fun SettingsScreen(
             android.widget.Toast.makeText(context, "设置已保存", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
+    fun searchSwitchValue(key: String): Boolean = when (key) {
+        "clipboardLinkDetection" -> generalPreferences.clipboardLinkDetection
+        "receiveSharedLinks" -> generalPreferences.receiveSharedLinks
+        "keepScreenOn" -> generalPreferences.keepScreenOn
+        "progressNotifications" -> generalPreferences.progressNotifications
+        "failureNotifications" -> generalPreferences.failureNotifications
+        "wifiOnly" -> youtubeSettings.wifiOnly
+        "onlyCharging" -> queuePreferences.onlyCharging
+        "cleanupPartialFiles" -> youtubeSettings.cleanupPartialFiles
+        "incognito" -> youtubeSettings.incognito
+        "dontFetchData" -> youtubeSettings.dontFetchData
+        "downloadArchive" -> youtubeSettings.downloadArchive
+        "max" -> false
+        "forceIpv4" -> youtubeSettings.forceIpv4
+        "geoBypass" -> youtubeSettings.geoBypass
+        "autoRefreshExpiredUrls" -> youtubeSettings.autoRefreshExpiredUrls
+        "burnSubtitles" -> youtubeSettings.burnSubtitles
+        "useAria2c" -> youtubeSettings.useAria2c
+        "useGoDownloader" -> youtubeSettings.useGoDownloader
+        "autoPoTokenProvider" -> youtubeSettings.autoPoTokenProvider
+        else -> false
+    }
+
+    fun setSearchSwitch(key: String, enabled: Boolean) {
+        when (key) {
+            "clipboardLinkDetection" -> saveGeneralPreferences(generalPreferences.copy(clipboardLinkDetection = enabled))
+            "receiveSharedLinks" -> saveGeneralPreferences(generalPreferences.copy(receiveSharedLinks = enabled))
+            "keepScreenOn" -> saveGeneralPreferences(generalPreferences.copy(keepScreenOn = enabled))
+            "progressNotifications" -> saveGeneralPreferences(generalPreferences.copy(progressNotifications = enabled))
+            "failureNotifications" -> saveGeneralPreferences(generalPreferences.copy(failureNotifications = enabled))
+            "wifiOnly" -> saveSettings(youtubeSettings.copy(wifiOnly = enabled, meteredNetworks = true))
+            "onlyCharging" -> saveQueuePreferences(queuePreferences.copy(onlyCharging = enabled))
+            "cleanupPartialFiles" -> saveSettings(youtubeSettings.copy(cleanupPartialFiles = enabled))
+            "incognito" -> saveSettings(youtubeSettings.copy(incognito = enabled))
+            "dontFetchData" -> saveSettings(youtubeSettings.copy(dontFetchData = enabled))
+            "downloadArchive" -> saveSettings(youtubeSettings.copy(downloadArchive = enabled))
+            "forceIpv4" -> saveSettings(youtubeSettings.copy(forceIpv4 = enabled))
+            "geoBypass" -> saveSettings(youtubeSettings.copy(geoBypass = enabled))
+            "autoRefreshExpiredUrls" -> saveSettings(youtubeSettings.copy(autoRefreshExpiredUrls = enabled))
+            "burnSubtitles" -> saveSettings(youtubeSettings.copy(burnSubtitles = enabled))
+            "useAria2c" -> saveSettings(
+                youtubeSettings.copy(
+                    useAria2c = enabled,
+                    useGoDownloader = if (enabled) false else youtubeSettings.useGoDownloader
+                )
+            )
+            "useGoDownloader" -> saveSettings(
+                youtubeSettings.copy(
+                    useGoDownloader = enabled,
+                    useAria2c = if (enabled) false else youtubeSettings.useAria2c
+                )
+            )
+            "autoPoTokenProvider" -> saveSettings(youtubeSettings.copy(autoPoTokenProvider = enabled))
+        }
+    }
+
+    fun searchSliderValue(key: String): Int = when (key) {
+        "maxConcurrentDownloads" -> youtubeSettings.maxConcurrentDownloads
+        "maxConcurrentConnections" -> youtubeSettings.maxConcurrentConnections
+        "maxFilenameLength" -> youtubeSettings.maxFilenameLength
+        else -> 0
+    }
+
+    fun setSearchSliderValue(key: String, value: Int) {
+        when (key) {
+            "maxConcurrentDownloads" -> saveSettings(youtubeSettings.copy(maxConcurrentDownloads = value.coerceIn(1, 10)))
+            "maxConcurrentConnections" -> saveSettings(youtubeSettings.copy(maxConcurrentConnections = value.coerceIn(1, 256)))
+            "maxFilenameLength" -> saveSettings(youtubeSettings.copy(maxFilenameLength = value.coerceIn(64, 240)))
+        }
+    }
+
     var transferMessage by remember { mutableStateOf("尚未导入或导出") }
     var pendingCookieBackup by remember { mutableStateOf<String?>(null) }
     var importingBackupCookies by remember { mutableStateOf(false) }
@@ -338,53 +409,100 @@ fun SettingsScreen(
                             filteredSettings.groupBy { it.group }.forEach { (group, items) ->
                                 SettingsGroup(group) {
                                     items.forEach { item ->
+                                        val isDirectSwitch = item.switchKey != null
+                                        val isDirectSlider = item.sliderKey != null
+                                        val currentSliderValue = item.sliderKey?.let(::searchSliderValue) ?: 0
+                                        var sliderDraft by remember(item.sliderKey, currentSliderValue) {
+                                            mutableFloatStateOf(currentSliderValue.toFloat())
+                                        }
                                         Row(
                                             modifier = Modifier.fillMaxWidth()
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                                .clickable {
-                                                    when {
-                                                        item.page != null -> {
-                                                            page = item.page
-                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                .then(
+                                                    if (!isDirectSwitch && !isDirectSlider) {
+                                                        Modifier.clickable {
+                                                            when {
+                                                                item.page != null -> {
+                                                                    page = item.page
+                                                                    focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                                }
+                                                                item.sectionId == "root.backup" && item.title == "导出设置" -> {
+                                                                    focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                                    exportSettingsLauncher.launch("media-downloader-settings.json")
+                                                                }
+                                                                item.sectionId == "root.backup" && item.title == "导入设置" -> {
+                                                                    focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                                    importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                                                                }
+                                                                item.sectionId == "network.cookie.profiles" -> onManageYoutubeCookies()
+                                                                else -> focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                            }
+                                                            searchQuery = ""
                                                         }
-                                                        item.sectionId == "root.backup" && item.title == "导出设置" -> {
-                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
-                                                            exportSettingsLauncher.launch("media-downloader-settings.json")
-                                                        }
-                                                        item.sectionId == "root.backup" && item.title == "导入设置" -> {
-                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
-                                                            importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
-                                                        }
-                                                        item.sectionId == "network.cookie.profiles" -> {
-                                                            onManageYoutubeCookies()
-                                                        }
-                                                        else -> {
-                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
-                                                        }
-                                                    }
-                                                    searchQuery = ""
-                                                }
+                                                    } else Modifier
+                                                )
                                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(item.title, style = MaterialTheme.typography.bodyMedium)
-                                                Text(
-                                                    item.description,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
+                                            if (!isDirectSlider) {
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                                                    Text(
+                                                        item.description,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                            when {
+                                                item.switchKey != null -> Switch(
+                                                    checked = searchSwitchValue(item.switchKey),
+                                                    onCheckedChange = { setSearchSwitch(item.switchKey, it) }
+                                                )
+                                                item.sliderKey != null -> {
+                                                    Column(Modifier.fillMaxWidth()) {
+                                                        Row(
+                                                            Modifier.fillMaxWidth(),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Text(
+                                                                item.title,
+                                                                style = MaterialTheme.typography.bodyMedium,
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                            Text(
+                                                                searchSliderValue(item.sliderKey).toString() + item.sliderUnit,
+                                                                style = MaterialTheme.typography.labelLarge,
+                                                                color = MaterialTheme.colorScheme.primary
+                                                            )
+                                                        }
+                                                        Text(
+                                                            item.description,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                        Slider(
+                                                            value = sliderDraft.coerceIn(item.sliderMin.toFloat(), item.sliderMax.toFloat()),
+                                                            onValueChange = { sliderDraft = it },
+                                                            onValueChangeFinished = {
+                                                                setSearchSliderValue(item.sliderKey, sliderDraft.toInt())
+                                                            },
+                                                            valueRange = item.sliderMin.toFloat()..item.sliderMax.toFloat(),
+                                                            steps = item.sliderSteps
+                                                        )
+                                                    }
+                                                }
+                                                else -> Icon(
+                                                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                                    contentDescription = "打开",
+                                                    tint = MaterialTheme.colorScheme.outline,
+                                                    modifier = Modifier.size(20.dp)
                                                 )
                                             }
-                                            Icon(
-                                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                                contentDescription = "打开",
-                                                tint = MaterialTheme.colorScheme.outline,
-                                                modifier = Modifier.size(20.dp)
-                                            )
                                         }
                                     }
                                 }
