@@ -516,11 +516,50 @@ internal fun AppContent(
                     onSettingsChange = onYoutubeSettingsChange,
                     onBack = { subPage = SubPage.NONE }
                 )
-                SubPage.DOWNLOAD_QUEUE -> {
-                    downloadsInitialSection = "QUEUED"
-                    selectedTab = MainTab.DOWNLOADS
-                    subPage = SubPage.NONE
-                }
+                SubPage.DOWNLOAD_QUEUE -> DownloadsScreen(
+                    tasks = tasks,
+                    initialSection = "ACTIVE",
+                    queueOnly = true,
+                    onBack = { subPage = SubPage.NONE },
+                    onPause = { id -> runAction { manager.pause(id) } },
+                    onResume = { id -> runAction { manager.resume(id) } },
+                    onRetry = { id -> runAction { manager.retry(id) } },
+                    onCancel = { id -> runAction { manager.cancel(id) } },
+                    onDelete = { id -> runAction { manager.delete(id, false) } },
+                    onPauseAll = {
+                        tasks.filter { it.status in setOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING) }
+                            .forEach { task -> runAction { manager.pause(task.id) } }
+                    },
+                    onResumeAll = {
+                        tasks.filter { it.status == DownloadStatus.PAUSED }
+                            .forEach { task -> runAction { manager.resume(task.id) } }
+                    },
+                    onOpen = { task -> playbackTask = task; subPage = SubPage.PLAYER },
+                    onShare = { task -> runAction { shareDownloadedFile(context, task.outputPath) } },
+                    onDeleteFile = { id -> runAction { manager.delete(id, true) } },
+                    onRemoveRecord = { id -> runAction { manager.delete(id, false) } },
+                    onGoHome = { selectedTab = MainTab.HOME; subPage = SubPage.NONE },
+                    onOpenUpdateSettings = { subPage = SubPage.SETTINGS_UPDATE },
+                    onSchedule = { id, atMillis ->
+                        runAction {
+                            manager.scheduleAt(id, atMillis)
+                            message = "已设置为定时开始。"
+                        }
+                    },
+                    onStartNow = { id ->
+                        runAction {
+                            manager.startNow(id)
+                            message = "任务将立即开始。"
+                        }
+                    },
+                    onOpenLog = { task ->
+                        logTaskId = task.id
+                        subPage = SubPage.LOG_DETAIL
+                    },
+                    onOpenExternal = { task ->
+                        runAction { openDownloadedFile(context, task.outputPath) }
+                    }
+                )
 
                 SubPage.TERMINAL -> TerminalScreen(onBack = { subPage = SubPage.NONE })
                 SubPage.OBSERVE_SOURCES -> ObserveSourcesScreen(
@@ -892,47 +931,13 @@ internal fun AppContent(
                         },
                     )
 
-                    MainTab.DOWNLOADS -> DownloadsScreen(
-                        tasks = tasks,
-                        initialSection = downloadsInitialSection,
-                        onPause = { id -> runAction { manager.pause(id) } },
-                        onResume = { id -> runAction { manager.resume(id) } },
-                        onRetry = { id -> runAction { manager.retry(id) } },
-                        onCancel = { id -> runAction { manager.cancel(id) } },
-                        onDelete = { id -> runAction { manager.delete(id, false) } },
-                        onPauseAll = {
-                            tasks.filter { it.status in setOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING) }
-                                .forEach { task -> runAction { manager.pause(task.id) } }
-                        },
-                        onResumeAll = {
-                            tasks.filter { it.status == DownloadStatus.PAUSED }
-                                .forEach { task -> runAction { manager.resume(task.id) } }
-                        },
+                    MainTab.DOWNLOADS -> CompletedScreen(
+                        tasks = tasks.filter { it.status == DownloadStatus.COMPLETED },
                         onOpen = { task -> playbackTask = task; subPage = SubPage.PLAYER },
                         onShare = { task -> runAction { shareDownloadedFile(context, task.outputPath) } },
                         onDeleteFile = { id -> runAction { manager.delete(id, true) } },
                         onRemoveRecord = { id -> runAction { manager.delete(id, false) } },
-                        onGoHome = { selectedTab = MainTab.HOME },
-                        onOpenUpdateSettings = { subPage = SubPage.SETTINGS_UPDATE },
-                        onSchedule = { id, atMillis ->
-                            runAction {
-                                manager.scheduleAt(id, atMillis)
-                                message = "已设置为定时开始。"
-                            }
-                        },
-                        onStartNow = { id ->
-                            runAction {
-                                manager.startNow(id)
-                                message = "任务将立即开始。"
-                            }
-                        },
-                        onOpenLog = { task ->
-                            logTaskId = task.id
-                            subPage = SubPage.LOG_DETAIL
-                        },
-                        onOpenExternal = { task ->
-                            runAction { openDownloadedFile(context, task.outputPath) }
-                        }
+                        onGoHome = { selectedTab = MainTab.HOME }
                     )
 
                     MainTab.MORE -> MoreScreen(
@@ -940,10 +945,7 @@ internal fun AppContent(
                         onOpenTerminal = { subPage = SubPage.TERMINAL },
                         onOpenLogs = { subPage = SubPage.LOGS },
                         onOpenCommandTemplates = { subPage = SubPage.COMMAND_TEMPLATES },
-                        onOpenQueue = {
-                            downloadsInitialSection = "QUEUED"
-                            selectedTab = MainTab.DOWNLOADS
-                        },
+                        onOpenQueue = { subPage = SubPage.DOWNLOAD_QUEUE },
                         onOpenCookies = {
                             authOrigin = SubPage.NONE
                             subPage = SubPage.YOUTUBE_COOKIES

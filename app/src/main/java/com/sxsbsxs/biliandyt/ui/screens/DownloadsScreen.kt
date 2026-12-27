@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.MoreVert
@@ -48,7 +49,7 @@ import com.sxsbsxs.biliandyt.data.model.DownloadTask
 import com.sxsbsxs.biliandyt.ui.components.*
 
 private enum class DownloadSection(val label: String) {
-    ACTIVE("进行中"), QUEUED("队列"), COMPLETED("已完成"), FAILED("失败"), CANCELLED("已取消")
+    ACTIVE("运行中"), QUEUED("排队中"), COMPLETED("已完成"), FAILED("出错"), CANCELLED("已取消")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,7 +73,9 @@ fun DownloadsScreen(
     onStartNow: (String) -> Unit = {},
     onOpenLog: (DownloadTask) -> Unit = {},
     onOpenExternal: (DownloadTask) -> Unit = {},
-    initialSection: String = "ACTIVE"
+    initialSection: String = "ACTIVE",
+    queueOnly: Boolean = false,
+    onBack: () -> Unit = onGoHome
 ) {
     var section by remember(initialSection) {
         mutableStateOf(runCatching { DownloadSection.valueOf(initialSection) }.getOrDefault(DownloadSection.ACTIVE))
@@ -184,8 +187,13 @@ fun DownloadsScreen(
                         TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }) { Text("全选") }
                         TextButton(onClick = { exitSelection() }) { Text("取消") }
                     } else {
+                        if (queueOnly) {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
+                            }
+                        }
                         Text(
-                            "下载",
+                            if (queueOnly) "下载队列" else "下载",
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.headlineSmall
                         )
@@ -297,7 +305,7 @@ fun DownloadsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
+                    if (!queueOnly) listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
                         FilterChip(
                             selected = typeFilter == value,
                             onClick = { typeFilter = value },
@@ -320,7 +328,7 @@ fun DownloadsScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(end = 4.dp)
                 ) {
-                    items(DownloadSection.entries.toList()) { tab ->
+                    items(DownloadSection.entries.filter { !queueOnly || it != DownloadSection.COMPLETED }) { tab ->
                         val count = when (tab) {
                             DownloadSection.ACTIVE -> active.size
                             DownloadSection.QUEUED -> queued.size
@@ -342,7 +350,7 @@ fun DownloadsScreen(
                     Box(Modifier.fillParentMaxHeight(0.58f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when {
                             query.isNotBlank() -> EmptyState("没有匹配的任务", "换个关键词试试。")
-                            section == DownloadSection.ACTIVE -> EmptyState("暂无进行中的任务", null, "新建下载", onGoHome, primaryAction = true)
+                            section == DownloadSection.ACTIVE -> EmptyState("暂无运行中的任务", null, "新建下载", onGoHome, primaryAction = true)
                             section == DownloadSection.QUEUED -> EmptyState("队列为空", null, "新建下载", onGoHome, primaryAction = true)
                             section == DownloadSection.COMPLETED -> EmptyState("暂无已完成任务", null)
                             section == DownloadSection.FAILED -> EmptyState("没有失败任务", null)
