@@ -1,7 +1,7 @@
 # Settings system audit and migration map
 
 Baseline: `ui/universal-media-downloader-20261223` at `e526e0e4b4669b4d60f476e08a8e377b945dc990`.
-Reference: YTDLnis `main` settings modules (`root_preferences.xml`, `general_preferences.xml`, `downloading_preferences.xml`, `processing_preferences.xml`, `advanced_preferences.xml`, `folders_preference.xml`, `updating_preferences.xml`) and its modular settings/search implementation.
+Reference: YTDLnis v1.9.2 settings modules at source commit `3dad3704fbb88e16e03a8456423efefe80482e9c` (`root_preferences.xml`, `general_preferences.xml`, `downloading_preferences.xml`, `processing_preferences.xml`, `advanced_preferences.xml`, `folders_preference.xml`, `updating_preferences.xml`, `app_update_preferences.xml`, `temporary_files_preferences.xml`) and its modular settings/search implementation.
 Scope: audit of checked-in source; this is not a claim that every option has been exercised on-device.
 
 ## 1. Existing settings inventory
@@ -83,12 +83,15 @@ Run the repository workflow's actual commands: `gradle --no-daemon :app:lintDebu
 
 The source changes on `work/settings-ia-rebuild-20261227` supersede the initial audit observations where noted:
 
-- The settings home exposes the canonical seven destinations only. Folder configuration remains inside 下载与存储; account/Cookie management remains inside 网络、代理与账号认证; About/license content remains inside 更新与关于. Legacy dispatcher branches for separate FOLDERS / ACCOUNTS / ABOUT pages are removed.
-- The search catalogue now has 64 specific searchable entries and 44 unique destination anchors. Each catalogue target was checked against an actual settings group or the account page's `BringIntoViewRequester`; no unresolved target or duplicate section anchor remains.
-- QR login, WebView login, and the Cookie enable switch are centralized in the 账号与授权 page. The Cookie profile screen now manages saved profiles, enable/disable per profile, import, and manual creation; its overflow menu contains import actions only.
-- Settings rows now use a 48dp minimum touch height while retaining compact 26dp category icon containers and 16dp group surfaces.
+- The settings home exposes the canonical seven destinations only. Folder configuration remains inside 文件夹与下载; account/Cookie management remains inside 网络与账号; About/license content remains inside 更新与关于.
+- The search catalogue now has 162 unique searchable entries and 46 unique destination anchors. All 162 targets were checked against the current Compose page source; there are no missing targets, duplicate titles, or duplicate `sectionId` anchors.
+- Search entries now identify individual controls including notification types, filename and directory rules, codecs, format IDs, subtitle languages and conversion, Bilibili sidecar formats, retry/timeout values, PO Token controls, queue limits, retention, and update components.
+- Category entries use compact 40dp icon containers. Settings groups use labelled, rounded surface sections; switch rows no longer add a repeated leading icon and use 52dp/64dp minimum heights based on whether a supporting description is present.
+- Media preferences dependent on a parent feature remain visible but disabled while unavailable: Bilibili danmaku/subtitle formats, audio-only output choices, lyrics options, and subtitle-burn presets. This makes the dependency discoverable without silently enabling its parent.
+- Media subtitle and metadata options are visible by default. Lower-level format selectors remain tucked under Advanced format options, and developer command/PO Token profile panels remain collapsed until opened. Searching one of those sections expands it before the target section is brought into view.
+- The About page now has unique anchors for app information and usage instructions; the update page retains a separate anchor for runtime/component details. This prevents ambiguous search navigation.
 - Diagnostic log export is implemented through SAF as a text file. Existing task logs are re-sanitized at export, URL text is masked, and the combined export is size-bounded. There is no independent global Debug toggle; the UI states this rather than inventing one.
-- The Update/About page now reports whether the current ABI package contains executable FFmpeg/ffprobe binaries and provides a direct Android install-source permission entry.
-- Dynamic color and manual accent color, plus the individual PO Token panels and developer command templates, now have separate search anchors so search navigation cannot scroll several unrelated groups at once.
+- The Update/About page reports whether the current ABI package contains executable FFmpeg/ffprobe binaries and provides a direct Android install-source permission entry.
+- Source-level delimiter and search-navigation checks passed for the edited settings files. No emulator screenshots or post-edit Gradle/CI build were run in this pass; therefore these changes are not represented as visually or compile verified.
 
 The following remain deliberately unsupported and must not be represented as functional toggles until their engine or system integration exists: app locale override, user-defined scheduled start/end times, full Room database backup/restore, local-address proxy bypass/system-proxy selector, aria2 RPC server settings, a separately configurable FFmpeg mux concurrency limit, live/premiere/cancelled-content policy controls, and a global Debug logging switch.
