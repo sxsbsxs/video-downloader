@@ -27,7 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Downloading
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MoreVert
@@ -79,12 +79,11 @@ import kotlinx.coroutines.flow.first
 internal enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("首页", Icons.Outlined.Home),
     DOWNLOADS("下载", Icons.Outlined.Download),
-    QUEUE("队列", Icons.Outlined.Downloading),
     MORE("更多", Icons.Outlined.MoreHoriz),
 }
 
 private enum class SubPage {
-    NONE, SETTINGS, SETTINGS_UPDATE, SETTINGS_ACCOUNTS, FORMATS,
+    NONE, DOWNLOAD_QUEUE, SETTINGS, SETTINGS_UPDATE, SETTINGS_ACCOUNTS, FORMATS,
     BILI_LOGIN, YOUTUBE_LOGIN, YOUTUBE_COOKIES, PLAYER, LOGS, LOG_DETAIL,
     COMMAND_TEMPLATES, OBSERVE_SOURCES, ONBOARDING, TERMINAL
 }
@@ -312,6 +311,7 @@ internal fun AppContent(
             url = ""
             pendingInput = ""
             selectedTab = MainTab.DOWNLOADS
+            subPage = SubPage.DOWNLOAD_QUEUE
             message = if (formatSelector == null) {
                 "已将 ${added.size} 条任务加入下载队列。"
             } else {
@@ -398,6 +398,7 @@ internal fun AppContent(
 
     BackHandler(enabled = subPage != SubPage.NONE) {
         when (subPage) {
+            SubPage.DOWNLOAD_QUEUE -> subPage = SubPage.NONE
             SubPage.PLAYER -> {
                 playbackTask = null
                 subPage = SubPage.NONE
@@ -431,7 +432,7 @@ internal fun AppContent(
                         Text(
                             when (selectedTab) {
                                 MainTab.HOME -> "视频下载器"
-                                MainTab.DOWNLOADS, MainTab.QUEUE -> "下载"
+                                MainTab.DOWNLOADS -> "下载"
                                 MainTab.MORE -> "更多"
                             },
                             style = MaterialTheme.typography.titleLarge
@@ -509,6 +510,64 @@ internal fun AppContent(
                     onSettingsChange = onYoutubeSettingsChange,
                     onBack = { subPage = SubPage.NONE }
                 )
+                SubPage.DOWNLOAD_QUEUE -> Column(Modifier.fillMaxSize()) {
+                    TopAppBar(
+                        title = { Text("下载队列") },
+                        navigationIcon = {
+                            IconButton(onClick = { subPage = SubPage.NONE }) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background
+                        )
+                    )
+                    Box(Modifier.weight(1f)) {
+                        DownloadsScreen(
+                        tasks = tasks,
+                        initialSection = "ACTIVE",
+                        onPause = { id -> runAction { manager.pause(id) } },
+                        onResume = { id -> runAction { manager.resume(id) } },
+                        onRetry = { id -> runAction { manager.retry(id) } },
+                        onCancel = { id -> runAction { manager.cancel(id) } },
+                        onDelete = { id -> runAction { manager.delete(id, false) } },
+                        onPauseAll = {
+                            tasks.filter { it.status in setOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING) }
+                                .forEach { task -> runAction { manager.pause(task.id) } }
+                        },
+                        onResumeAll = {
+                            tasks.filter { it.status == DownloadStatus.PAUSED }
+                                .forEach { task -> runAction { manager.resume(task.id) } }
+                        },
+                        onOpen = { task -> playbackTask = task; subPage = SubPage.PLAYER },
+                        onShare = { task -> runAction { shareDownloadedFile(context, task.outputPath) } },
+                        onDeleteFile = { id -> runAction { manager.delete(id, true) } },
+                        onRemoveRecord = { id -> runAction { manager.delete(id, false) } },
+                        onGoHome = { selectedTab = MainTab.HOME },
+                        onOpenUpdateSettings = { subPage = SubPage.SETTINGS_UPDATE },
+                        onSchedule = { id, atMillis ->
+                            runAction {
+                                manager.scheduleAt(id, atMillis)
+                                message = "已设置为定时开始。"
+                            }
+                        },
+                        onStartNow = { id ->
+                            runAction {
+                                manager.startNow(id)
+                                message = "任务将立即开始。"
+                            }
+                        },
+                        onOpenLog = { task ->
+                            logTaskId = task.id
+                            subPage = SubPage.LOG_DETAIL
+                        },
+                        onOpenExternal = { task ->
+                            runAction { openDownloadedFile(context, task.outputPath) }
+                        },
+                    )
+                    }
+                }
+
                 SubPage.TERMINAL -> TerminalScreen(onBack = { subPage = SubPage.NONE })
                 SubPage.OBSERVE_SOURCES -> ObserveSourcesScreen(
                     onBack = { subPage = SubPage.NONE },
@@ -528,6 +587,8 @@ internal fun AppContent(
                                     ).size
                                 }
                             }
+                            selectedTab = MainTab.DOWNLOADS
+                            subPage = SubPage.DOWNLOAD_QUEUE
                             message = if (addedCount > 0) "已将 $addedCount 条新内容加入下载队列。"
                                 else "没有新内容成功加入队列（链接可能需要先解析）。"
                         }
@@ -634,8 +695,8 @@ internal fun AppContent(
                             val added = manager.enqueueParsedBatch(sources, parsedResults)
                             url = ""
                             pendingInput = ""
-                            subPage = SubPage.NONE
                             selectedTab = MainTab.DOWNLOADS
+                            subPage = SubPage.DOWNLOAD_QUEUE
                             message = "已将 ${added.size} 条逐项解析结果加入下载队列。"
                         }
                     },
@@ -644,8 +705,8 @@ internal fun AppContent(
                             val added = manager.enqueueYoutubePlaylist(entries, quality)
                             url = ""
                             pendingInput = ""
-                            subPage = SubPage.NONE
                             selectedTab = MainTab.DOWNLOADS
+                            subPage = SubPage.DOWNLOAD_QUEUE
                             message = "已将 ${added.size} 条解析结果加入下载队列。"
                         }
                     },
@@ -656,8 +717,8 @@ internal fun AppContent(
                             val added = manager.enqueueBilibiliPages(urls, quality, info)
                             url = ""
                             pendingInput = ""
-                            subPage = SubPage.NONE
                             selectedTab = MainTab.DOWNLOADS
+                            subPage = SubPage.DOWNLOAD_QUEUE
                             message = "已将 ${added.size} 个视频分段加入下载队列。"
                         }
                     },
@@ -666,8 +727,8 @@ internal fun AppContent(
                             val added = manager.enqueueBilibiliCollection(entries, quality, uploader)
                             url = ""
                             pendingInput = ""
-                            subPage = SubPage.NONE
                             selectedTab = MainTab.DOWNLOADS
+                            subPage = SubPage.DOWNLOAD_QUEUE
                             message = "已将 ${added.size} 条列表视频加入下载队列。"
                         }
                     },
@@ -676,8 +737,8 @@ internal fun AppContent(
                             val added = manager.enqueueAll(pendingInput, quality, formatSelector, mediaMetadata)
                             url = ""
                             pendingInput = ""
-                            subPage = SubPage.NONE
                             selectedTab = MainTab.DOWNLOADS
+                            subPage = SubPage.DOWNLOAD_QUEUE
                             message = if (!formatSelector.isNullOrBlank()) {
                                 "已将 ${added.size} 条任务按手动选择的格式加入队列。"
                             } else {
@@ -871,47 +932,13 @@ internal fun AppContent(
                         },
                     )
 
-                    MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(
-                        tasks = tasks,
-                        initialSection = if (selectedTab == MainTab.QUEUE) "QUEUED" else "ACTIVE",
-                        onPause = { id -> runAction { manager.pause(id) } },
-                        onResume = { id -> runAction { manager.resume(id) } },
-                        onRetry = { id -> runAction { manager.retry(id) } },
-                        onCancel = { id -> runAction { manager.cancel(id) } },
-                        onDelete = { id -> runAction { manager.delete(id, false) } },
-                        onPauseAll = {
-                            tasks.filter { it.status in setOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING) }
-                                .forEach { task -> runAction { manager.pause(task.id) } }
-                        },
-                        onResumeAll = {
-                            tasks.filter { it.status == DownloadStatus.PAUSED }
-                                .forEach { task -> runAction { manager.resume(task.id) } }
-                        },
+                    MainTab.DOWNLOADS -> CompletedScreen(
+                        tasks = tasks.filter { it.status == DownloadStatus.COMPLETED },
                         onOpen = { task -> playbackTask = task; subPage = SubPage.PLAYER },
                         onShare = { task -> runAction { shareDownloadedFile(context, task.outputPath) } },
                         onDeleteFile = { id -> runAction { manager.delete(id, true) } },
                         onRemoveRecord = { id -> runAction { manager.delete(id, false) } },
-                        onGoHome = { selectedTab = MainTab.HOME },
-                        onOpenUpdateSettings = { subPage = SubPage.SETTINGS_UPDATE },
-                        onSchedule = { id, atMillis ->
-                            runAction {
-                                manager.scheduleAt(id, atMillis)
-                                message = "已设置为定时开始。"
-                            }
-                        },
-                        onStartNow = { id ->
-                            runAction {
-                                manager.startNow(id)
-                                message = "任务将立即开始。"
-                            }
-                        },
-                        onOpenLog = { task ->
-                            logTaskId = task.id
-                            subPage = SubPage.LOG_DETAIL
-                        },
-                        onOpenExternal = { task ->
-                            runAction { openDownloadedFile(context, task.outputPath) }
-                        },
+                        onGoHome = { selectedTab = MainTab.HOME }
                     )
 
                     MainTab.MORE -> MoreScreen(
@@ -920,6 +947,7 @@ internal fun AppContent(
                         completedCount = tasks.count { it.status == DownloadStatus.COMPLETED },
                         logCount = logCount,
                         onOpenDownloads = { selectedTab = MainTab.DOWNLOADS },
+                        onOpenQueue = { subPage = SubPage.DOWNLOAD_QUEUE },
                         onOpenLogs = { subPage = SubPage.LOGS },
                         onOpenAccounts = { subPage = SubPage.SETTINGS_ACCOUNTS },
                         onOpenSettings = { subPage = SubPage.SETTINGS },
@@ -990,6 +1018,7 @@ internal fun AppContent(
                         url = ""
                         pendingInput = ""
                         selectedTab = MainTab.DOWNLOADS
+                        subPage = SubPage.DOWNLOAD_QUEUE
                         message = if (appliedSchedule > 0) {
                             "已加入 $appliedSchedule 条定时下载任务。"
                         } else {
@@ -1015,6 +1044,7 @@ internal fun AppContent(
                         url = ""
                         pendingInput = ""
                         selectedTab = MainTab.DOWNLOADS
+                        subPage = SubPage.DOWNLOAD_QUEUE
                         message = if (appliedSchedule > 0) "已设置 $appliedSchedule 个定时下载任务。" else "已将 ${added.size} 个视频任务加入下载队列。"
                     }
                 }
