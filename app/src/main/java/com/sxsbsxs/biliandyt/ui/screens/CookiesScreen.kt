@@ -1,9 +1,11 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -240,50 +242,50 @@ fun CookiesScreen(
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                items(profiles, key = { it.id }) { profile ->
-                    Card(
-                        onClick = { detailId = profile.id },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-                        )
+                itemsIndexed(profiles, key = { _, item -> item.id }) { index, profile ->
+                    val outer = 20.dp
+                    val inner = 4.dp
+                    val rowShape = RoundedCornerShape(
+                        topStart = if (index == 0) outer else inner,
+                        topEnd = if (index == 0) outer else inner,
+                        bottomEnd = if (index == profiles.lastIndex) outer else inner,
+                        bottomStart = if (index == profiles.lastIndex) outer else inner
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(rowShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable { detailId = profile.id }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Column(
-                                Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Text(profile.name, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    profile.sourceUrl.substringAfter("://").substringBefore("/") +
-                                        " · " + profile.cookieCount + " 条 Cookie",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    if (profile.enabled) "已启用" else "已停用",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (profile.enabled) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = profile.enabled,
-                                onCheckedChange = { onToggle(profile.id, it) }
+                            Text(profile.name, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                profile.sourceUrl.substringAfter("://").substringBefore("/") +
+                                    " · " + profile.cookieCount + " 条 Cookie",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                if (profile.enabled) "已启用" else "已停用",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (profile.enabled) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Switch(
+                            checked = profile.enabled,
+                            onCheckedChange = { onToggle(profile.id, it) }
+                        )
                     }
                 }
             }
