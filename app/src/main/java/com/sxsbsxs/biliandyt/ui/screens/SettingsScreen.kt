@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
+import com.sxsbsxs.biliandyt.diagnostics.DownloadLogStore
 import com.sxsbsxs.biliandyt.data.settings.AppGeneralPreferences
 import com.sxsbsxs.biliandyt.data.settings.QueuePreferences
 import androidx.compose.foundation.BorderStroke
@@ -202,6 +203,27 @@ fun SettingsScreen(
                 }
             }.onSuccess { transferMessage = "设置备份已导出。" }
              .onFailure { transferMessage = "导出失败：" + (it.message ?: "未知错误") }
+        }
+    }
+    val exportLogsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                val logs = withContext(Dispatchers.IO) {
+                    DownloadLogStore.exportAll(context)
+                }
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")
+                        ?.bufferedWriter(Charsets.UTF_8)
+                        ?.use { it.write(logs) }
+                        ?: error("无法创建日志文件")
+                }
+            }.onSuccess {
+                transferMessage = "诊断日志已导出，Cookie 与签名网址已脱敏。"
+            }.onFailure {
+                transferMessage = "日志导出失败：" + (it.message ?: "未知错误")
+            }
         }
     }
     val importSettingsLauncher = rememberLauncherForActivityResult(
@@ -470,7 +492,8 @@ fun SettingsScreen(
                             taskCount = taskCount,
                             onDefaultQualityChange = onDefaultQualityChange,
                             onExportSettings = { exportSettingsLauncher.launch("bili-and-yt-settings.json") },
-                            onImportSettings = { importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*")) }
+                            onImportSettings = { importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
+                            onExportLogs = { exportLogsLauncher.launch("video-downloader-logs.txt") }
                         )
                         SettingsPage.QUEUE -> SettingsQueuePage(
                             queuePreferences = queuePreferences,
