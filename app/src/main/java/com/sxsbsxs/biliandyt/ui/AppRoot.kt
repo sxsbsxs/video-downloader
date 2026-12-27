@@ -334,6 +334,7 @@ fun AppRoot(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StudioBottomDock(
     selectedTab: MainTab,
@@ -341,72 +342,70 @@ internal fun StudioBottomDock(
     bottomInset: Dp,
     onSelect: (MainTab) -> Unit
 ) {
-    // Lift the dock above the system navigation bar (gesture pill or three-button
-    // bar) and add an extra breathing gap so it is never covered.
-    val dockBottom = bottomInset + 12.dp
+    val destinations = listOf(MainTab.HOME, MainTab.DOWNLOADS, MainTab.MORE)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+        shape = androidx.compose.ui.graphics.RectangleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 6.dp
+        tonalElevation = 2.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp)
-                .padding(bottom = dockBottom),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = 8.dp, end = 8.dp, top = 7.dp)
+                .padding(bottom = bottomInset + 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf(MainTab.HOME, MainTab.DOWNLOADS).forEach { tab ->
+            destinations.forEach { tab ->
                 val selected = selectedTab == tab ||
-                    (tab == MainTab.DOWNLOADS && selectedTab == MainTab.QUEUE) ||
-                    (tab == MainTab.HOME && selectedTab == MainTab.MORE)
-                val container by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    label = "dock-tab-color"
-                )
-                val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                    (tab == MainTab.DOWNLOADS && selectedTab == MainTab.QUEUE)
+                val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant
                 Surface(
                     onClick = { onSelect(tab) },
-                    modifier = Modifier.weight(1f).height(56.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    color = container,
-                    contentColor = content
+                    modifier = Modifier.weight(1f).height(66.dp),
+                    color = Color.Transparent,
+                    contentColor = content,
+                    shape = RoundedCornerShape(14.dp)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        if (tab == MainTab.DOWNLOADS && pending > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge(containerColor = MaterialTheme.colorScheme.primary) {
+                        BadgedBox(
+                            badge = {
+                                if (tab == MainTab.DOWNLOADS && pending > 0) {
+                                    Badge(containerColor = MaterialTheme.colorScheme.error) {
                                         Text(pending.coerceAtMost(99).toString())
                                     }
                                 }
-                            ) {
-                                Icon(
-                                    tab.icon,
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(21.dp),
-                                    tint = content
-                                )
                             }
-                        } else {
-                            Icon(
-                                tab.icon,
-                                contentDescription = tab.label,
-                                modifier = Modifier.size(21.dp),
-                                tint = content
-                            )
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(width = 64.dp, height = 32.dp),
+                                shape = CircleShape,
+                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                else Color.Transparent
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        tab.icon,
+                                        contentDescription = tab.label,
+                                        modifier = Modifier.size(22.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             tab.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = content
+                            style = if (selected) MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            ) else MaterialTheme.typography.labelMedium,
+                            color = content,
+                            maxLines = 1
                         )
                     }
                 }
