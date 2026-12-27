@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sxsbsxs.biliandyt.ui.components.InkPanel
 
 internal enum class SettingsPage(val title: String, val subtitle: String, val icon: ImageVector) {
     APPEARANCE("外观与常规", "主题、动态取色、强调色", Icons.Outlined.Palette),
