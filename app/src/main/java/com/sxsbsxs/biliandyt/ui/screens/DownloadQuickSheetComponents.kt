@@ -2,7 +2,6 @@ package com.sxsbsxs.biliandyt.ui.screens
 
 import android.os.StatFs
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -13,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Link
@@ -32,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
@@ -110,75 +107,58 @@ internal fun FormatOptionCard(item: SheetFormatItem, selected: Boolean, onClick:
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f)
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+        shape = RoundedCornerShape(4.dp),
+        color = Color.Transparent
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                Modifier.size(64.dp, 48.dp).clip(RoundedCornerShape(6.dp)).background(
-                    if (selected) MaterialTheme.colorScheme.primary
+                Modifier.size(64.dp, 56.dp).clip(RoundedCornerShape(3.dp)).background(
+                    if (selected) MaterialTheme.colorScheme.primaryContainer
                     else MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     item.badge,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     maxLines = 1
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        item.note,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "id " + item.formatId,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    item.note,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    ColorTag(item.audioTag)
+                    if (item.audioTag != "含音轨") ColorTag(item.audioTag)
                     ColorTag(item.codecTag)
                     ColorTag(item.sizeText)
                     item.bitrateText?.let { ColorTag(it) }
                 }
             }
-            Surface(
-                modifier = Modifier.size(26.dp),
-                shape = CircleShape,
-                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                border = if (selected) null else BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                if (selected) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.Check,
-                            contentDescription = "已选择",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-            }
+            Text(
+                "id: ${item.formatId}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
         }
     }
 }

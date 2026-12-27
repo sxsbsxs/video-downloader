@@ -148,7 +148,7 @@ fun DownloadQuickSheet(
             val isAudio = selectedTab == 0 && !isBili
             SheetFormatItem(
                 key = choice.selector,
-                badge = if (isAudio) f.extension.uppercase() else (f.height?.let { "${it}P" } ?: f.extension.uppercase()),
+                badge = f.extension.uppercase(),
                 note = if (isAudio) {
                     (f.note?.takeIf { it.isNotBlank() } ?: f.qualityLabel.ifBlank { "音频轨道" }) + " · ${f.extension.uppercase()}"
                 } else {
