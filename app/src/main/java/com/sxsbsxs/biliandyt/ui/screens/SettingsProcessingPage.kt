@@ -303,7 +303,6 @@ internal fun SettingsProcessingPage(
                     )
                 }
             }
-            }
         }
         SettingsGroup("格式偏好", sectionId = "processing.preferences") {
             Text("视频编码偏好", style = MaterialTheme.typography.titleSmall)
@@ -633,7 +632,6 @@ internal fun SettingsProcessingPage(
                         label = { Text(preset) }
                     )
                 }
-            }
             }
         }
     
