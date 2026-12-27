@@ -270,7 +270,7 @@ fun DownloadQuickSheet(
                     Surface(
                         onClick = { scheduleMenuExpanded = true },
                         modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ) {
@@ -301,8 +301,8 @@ fun DownloadQuickSheet(
                     onClick = { triggerDownload() },
                     enabled = !(selectedTab == customTabIndex && singleUrl == null),
                     modifier = Modifier.height(48.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp)
+                    shape = RoundedCornerShape(24.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))

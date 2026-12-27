@@ -327,7 +327,7 @@ private fun NewCookieSheetContent(
     ) {
         Text("新建 Cookie 配置", style = MaterialTheme.typography.titleLarge)
 
-        OutlinedTextField(
+        TextField(
             value = name,
             onValueChange = { name = it; nameError = null },
             modifier = Modifier.fillMaxWidth(),
@@ -336,10 +336,19 @@ private fun NewCookieSheetContent(
             isError = nameError != null,
             supportingText = nameError?.let { message ->
                 { Text(message, color = MaterialTheme.colorScheme.error) }
-            }
+            },
+            shape = RoundedCornerShape(6.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+            )
         )
 
-        OutlinedTextField(
+        TextField(
             value = sourceUrl,
             onValueChange = { sourceUrl = it; urlError = null },
             modifier = Modifier.fillMaxWidth(),
@@ -348,7 +357,16 @@ private fun NewCookieSheetContent(
             isError = urlError != null,
             supportingText = urlError?.let { message ->
                 { Text(message, color = MaterialTheme.colorScheme.error) }
-            }
+            },
+            shape = RoundedCornerShape(6.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+            )
         )
 
         FlowRow(
@@ -377,7 +395,7 @@ private fun NewCookieSheetContent(
             )
         }
 
-        OutlinedTextField(
+        TextField(
             value = content,
             onValueChange = { content = it; contentError = null },
             modifier = Modifier.fillMaxWidth().heightIn(min = 108.dp, max = 168.dp),
@@ -388,7 +406,16 @@ private fun NewCookieSheetContent(
             isError = contentError != null,
             supportingText = contentError?.let { message ->
                 { Text(message, color = MaterialTheme.colorScheme.error) }
-            }
+            },
+            shape = RoundedCornerShape(6.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+            )
         )
 
         Row(
