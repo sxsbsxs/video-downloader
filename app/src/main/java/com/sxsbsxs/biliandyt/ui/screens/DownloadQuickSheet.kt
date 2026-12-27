@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
+import com.sxsbsxs.biliandyt.data.settings.YoutubeDownloadSettings
+import kotlinx.coroutines.flow.first
 import com.sxsbsxs.biliandyt.domain.media.MediaKind
 import com.sxsbsxs.biliandyt.domain.media.MediaMetadata
 import com.sxsbsxs.biliandyt.engine.LinkInputParser
@@ -73,7 +76,18 @@ fun DownloadQuickSheet(
     val settingsStore = remember(context) { AppSettingsStore(context) }
     val sheetSettings by settingsStore.youtubeSettings.collectAsState(initial = null)
     val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+
+    fun updateYoutubeSettings(update: (YoutubeDownloadSettings) -> YoutubeDownloadSettings) {
+        scope.launch {
+            runCatching {
+                settingsStore.setYoutubeSettings(update(settingsStore.youtubeSettings.first()))
+            }.onFailure {
+                Toast.makeText(context, it.message ?: "设置保存失败", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val links = remember(input) { runCatching { LinkInputParser.extractUrls(input) }.getOrDefault(emptyList()) }
     val singleUrl = links.singleOrNull()
@@ -494,6 +508,108 @@ fun DownloadQuickSheet(
                             Text("剩余可用空间：$it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 4.dp))
                         }
+                        if (selectedTab != customTabIndex && sheetSettings != null) {
+                            Text(
+                                when {
+                                    isBili -> "B站附加内容"
+                                    selectedTab == 0 -> "音频处理"
+                                    else -> "视频处理"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                            FlowRowCompat {
+                                if (isBili) {
+                                    FilterChip(
+                                        selected = sheetSettings!!.biliDownloadCover,
+                                        onClick = { updateYoutubeSettings { it.copy(biliDownloadCover = !it.biliDownloadCover) } },
+                                        label = { Text("封面") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.biliDownloadDanmaku,
+                                        onClick = { updateYoutubeSettings { it.copy(biliDownloadDanmaku = !it.biliDownloadDanmaku) } },
+                                        label = { Text("弹幕") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.biliDownloadSubtitles,
+                                        onClick = { updateYoutubeSettings { it.copy(biliDownloadSubtitles = !it.biliDownloadSubtitles) } },
+                                        label = { Text("字幕") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.biliBurnDanmaku,
+                                        onClick = { updateYoutubeSettings { it.copy(biliBurnDanmaku = !it.biliBurnDanmaku) } },
+                                        label = { Text("烧录弹幕") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                } else if (selectedTab == 0) {
+                                    FilterChip(
+                                        selected = sheetSettings!!.embedMetadata,
+                                        onClick = { updateYoutubeSettings { it.copy(embedMetadata = !it.embedMetadata) } },
+                                        label = { Text("嵌入元数据") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.lyricsEnabled,
+                                        onClick = { updateYoutubeSettings { it.copy(lyricsEnabled = !it.lyricsEnabled) } },
+                                        label = { Text("下载歌词") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.embedThumbnail,
+                                        onClick = { updateYoutubeSettings { it.copy(embedThumbnail = !it.embedThumbnail) } },
+                                        label = { Text("嵌入封面") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                } else {
+                                    FilterChip(
+                                        selected = sheetSettings!!.embedSubtitles,
+                                        onClick = { updateYoutubeSettings { it.copy(embedSubtitles = !it.embedSubtitles) } },
+                                        label = { Text("嵌入字幕") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.embedChapters,
+                                        onClick = { updateYoutubeSettings { it.copy(embedChapters = !it.embedChapters) } },
+                                        label = { Text("添加章节") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.writeThumbnail,
+                                        onClick = { updateYoutubeSettings { it.copy(writeThumbnail = !it.writeThumbnail) } },
+                                        label = { Text("保存封面") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.sponsorBlock,
+                                        onClick = { updateYoutubeSettings { it.copy(sponsorBlock = !it.sponsorBlock) } },
+                                        label = { Text("SponsorBlock") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                    FilterChip(
+                                        selected = sheetSettings!!.splitByChapters,
+                                        onClick = { updateYoutubeSettings { it.copy(splitByChapters = !it.splitByChapters) } },
+                                        label = { Text("按章节拆分") },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = null
+                                    )
+                                }
+                            }
+                        }
                         OutlinedButton(
                             onClick = { onOpenAdvanced(input) },
                             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -531,6 +647,25 @@ fun DownloadQuickSheet(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            updateYoutubeSettings { it.copy(incognito = !it.incognito) }
+                            Toast.makeText(
+                                context,
+                                if (sheetSettings?.incognito == true) "无痕下载已关闭" else "无痕下载已开启",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.VisibilityOff,
+                            contentDescription = "切换无痕下载",
+                            modifier = Modifier.size(18.dp),
+                            tint = if (sheetSettings?.incognito == true) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(
