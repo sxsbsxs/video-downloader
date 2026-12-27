@@ -235,7 +235,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                     label = "Bilibili / 音频",
                     template = youtubeSettings.biliAudioNameTemplate,
                     youtubeSyntax = false,
-                    extension = youtubeSettings.audioFormat,
+                    extension = youtubeSettings.biliOutputContainer,
                     maxLength = youtubeSettings.maxFilenameLength,
                     context = previewContext,
                     onSave = { saveSettings(youtubeSettings.copy(biliAudioNameTemplate = it)) }
@@ -336,6 +336,11 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 )
                 Text(
                     "Bilibili 视频：${FileNameTemplate.render(sharedTemplate, previewContext, youtubeSettings.biliOutputContainer, youtubeSettings.maxFilenameLength)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Bilibili 音频：${FileNameTemplate.render(sharedTemplate, previewContext, youtubeSettings.biliOutputContainer, youtubeSettings.maxFilenameLength)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
