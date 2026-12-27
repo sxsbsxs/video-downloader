@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defaultQuality: String, onDefaultQualityChange: (String) -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit) {
+internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit) {
         var fragmentDraft by remember(youtubeSettings.maxConcurrentConnections) {
             mutableFloatStateOf(youtubeSettings.maxConcurrentConnections.toFloat())
         }
@@ -81,9 +81,9 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defa
             }
             Slider(
                 value = fragmentDraft,
-                onValueChange = {
-                    fragmentDraft = it
-                    val value = it.toInt().coerceIn(1, 256)
+                onValueChange = { fragmentDraft = it },
+                onValueChangeFinished = {
+                    val value = fragmentDraft.toInt().coerceIn(1, 256)
                     if (value != youtubeSettings.maxConcurrentConnections) {
                         saveSettings(youtubeSettings.copy(maxConcurrentConnections = value))
                     }
