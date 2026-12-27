@@ -553,7 +553,7 @@ fun SettingsScreen(
                                     page = entry,
                                     summary = when (entry) {
                                         SettingsPage.APPEARANCE -> "主题、界面、剪贴板与通知"
-                                        SettingsPage.DOWNLOAD -> "保存目录、文件名、子目录与临时文件"
+                                        SettingsPage.DOWNLOAD -> "保存目录、文件名、分片并发、归档与临时文件"
                                         SettingsPage.PROCESSING -> "画质、格式、字幕与媒体处理"
                                         SettingsPage.NETWORK -> "代理、请求头、超时与传输策略"
                                         SettingsPage.ACCOUNTS -> "扫码、网页登录、Cookie 配置与账号授权"
