@@ -937,18 +937,19 @@ internal fun AppContent(
 
                     MainTab.MORE -> MoreScreen(
                         versionName = com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME,
-                        activeCount = pending,
-                        completedCount = tasks.count { it.status == DownloadStatus.COMPLETED },
-                        logCount = logCount,
-                        onOpenDownloads = { downloadsInitialSection = "COMPLETED"; selectedTab = MainTab.DOWNLOADS },
-                        onOpenQueue = { downloadsInitialSection = "QUEUED"; selectedTab = MainTab.DOWNLOADS },
+                        onOpenTerminal = { subPage = SubPage.TERMINAL },
                         onOpenLogs = { subPage = SubPage.LOGS },
+                        onOpenCommandTemplates = { subPage = SubPage.COMMAND_TEMPLATES },
+                        onOpenQueue = {
+                            downloadsInitialSection = "QUEUED"
+                            selectedTab = MainTab.DOWNLOADS
+                        },
+                        onOpenCookies = {
+                            authOrigin = SubPage.NONE
+                            subPage = SubPage.YOUTUBE_COOKIES
+                        },
                         onOpenAccounts = { subPage = SubPage.SETTINGS_ACCOUNTS },
                         onOpenSettings = { subPage = SubPage.SETTINGS },
-                        onOpenUpdates = { subPage = SubPage.SETTINGS_UPDATE },
-                        onCleanup = { cleanupTemporaryFiles() },
-                        onOpenCommandTemplates = { subPage = SubPage.COMMAND_TEMPLATES },
-                        onOpenTerminal = { subPage = SubPage.TERMINAL },
                         onOpenObserveSources = { subPage = SubPage.OBSERVE_SOURCES },
                         onOpenOnboarding = { subPage = SubPage.ONBOARDING }
                     )
