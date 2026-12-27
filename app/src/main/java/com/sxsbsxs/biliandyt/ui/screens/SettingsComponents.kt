@@ -35,7 +35,8 @@ internal enum class SettingsPage(val title: String, val subtitle: String, val ic
     APPEARANCE("通用与外观", "主题、启动、剪贴板、通知与界面行为", Icons.Outlined.Palette),
     DOWNLOAD("下载与存储", "保存目录、命名、并发、限速与临时文件", Icons.Outlined.Download),
     PROCESSING("默认格式与媒体处理", "画质、编码、字幕、封面与 FFmpeg", Icons.Outlined.VideoFile),
-    NETWORK("网络、代理与账号认证", "代理、请求头、扫码登录与 Cookie", Icons.Outlined.Wifi),
+    NETWORK("网络与代理", "代理、请求头、超时与传输策略", Icons.Outlined.Wifi),
+    ACCOUNTS("账号与授权", "扫码登录、网页登录、Cookie 配置与授权状态", Icons.Outlined.AccountCircle),
     ADVANCED("运行时与高级", "yt-dlp、aria2c、PO Token、参数与备份", Icons.Outlined.Tune),
     QUEUE("队列与历史", "任务并发、执行策略、历史保留与清理", Icons.Outlined.Folder),
     UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update)

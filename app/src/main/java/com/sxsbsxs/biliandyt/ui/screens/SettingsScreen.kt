@@ -111,7 +111,7 @@ fun SettingsScreen(
         mutableStateOf<SettingsPage?>(
             when {
                 openUpdateOnStart -> SettingsPage.UPDATING
-                openAccountsOnStart -> SettingsPage.NETWORK
+                openAccountsOnStart -> SettingsPage.ACCOUNTS
                 else -> null
             }
         )
@@ -237,7 +237,14 @@ fun SettingsScreen(
     fun leaveOrUp() {
         when {
             page == null -> onBack()
-            (openAccountsOnStart && page == SettingsPage.NETWORK) || (openUpdateOnStart && page == SettingsPage.UPDATING) -> onBack()
+            page == SettingsPage.ACCOUNTS -> {
+                if (openAccountsOnStart) onBack()
+                else {
+                    page = SettingsPage.NETWORK
+                    focusTarget = null
+                }
+            }
+            openUpdateOnStart && page == SettingsPage.UPDATING -> onBack()
             else -> { page = null; focusTarget = null }
         }
     }
@@ -388,7 +395,8 @@ fun SettingsScreen(
                                         SettingsPage.APPEARANCE -> "主题、界面、剪贴板与通知"
                                         SettingsPage.DOWNLOAD -> "保存目录、文件名、子目录与临时文件"
                                         SettingsPage.PROCESSING -> "画质、格式、字幕与媒体处理"
-                                        SettingsPage.NETWORK -> "代理、请求头、登录与 Cookie"
+                                        SettingsPage.NETWORK -> "代理、请求头、超时与传输策略"
+                                        SettingsPage.ACCOUNTS -> "扫码、网页登录、Cookie 配置与账号授权"
                                         SettingsPage.ADVANCED -> "yt-dlp、下载器、Player Client 与 PO Token"
                                         SettingsPage.QUEUE -> "并发、网络约束、历史与清理"
                                         SettingsPage.UPDATING -> "应用更新、yt-dlp 组件与版本信息"
@@ -493,23 +501,34 @@ fun SettingsScreen(
                                 saveSettings = saveSettings,
                                 onConfirmDisableCertificateCheck = { confirmDisableCertificateCheck = true }
                             )
-                            SettingsAccountsPage(
-                                biliCookieSaved = biliCookieSaved,
-                                biliAccountName = biliAccountName,
-                                biliAccountFace = biliAccountFace,
-                                onBiliLogin = onBiliLogin,
-                                youtubeCookieSaved = youtubeCookieSaved,
-                                youtubeAccountName = youtubeAccountName,
-                                youtubeAccountHandle = youtubeAccountHandle,
-                                youtubeAccountAvatar = youtubeAccountAvatar,
-                                onImportYoutubeBackup = {
-                                    youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                                },
-                                onYoutubeLogin = onYoutubeLogin,
-                                onManageYoutubeCookies = onManageYoutubeCookies,
-                                onClearAccount = { confirmClearAccount = it }
-                            )
+                            SettingsGroup("账号与授权", sectionId = "network.accounts") {
+                                SettingsEntry(
+                                    page = SettingsPage.ACCOUNTS,
+                                    summary = "扫码登录、网页登录、Cookie 配置与授权状态",
+                                    first = true,
+                                    last = true
+                                ) {
+                                    page = SettingsPage.ACCOUNTS
+                                    focusTarget = SettingsSearchTarget(sectionId = "network.accounts")
+                                }
+                            }
                         }
+                        SettingsPage.ACCOUNTS -> SettingsAccountsPage(
+                            biliCookieSaved = biliCookieSaved,
+                            biliAccountName = biliAccountName,
+                            biliAccountFace = biliAccountFace,
+                            onBiliLogin = onBiliLogin,
+                            youtubeCookieSaved = youtubeCookieSaved,
+                            youtubeAccountName = youtubeAccountName,
+                            youtubeAccountHandle = youtubeAccountHandle,
+                            youtubeAccountAvatar = youtubeAccountAvatar,
+                            onImportYoutubeBackup = {
+                                youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                            },
+                            onYoutubeLogin = onYoutubeLogin,
+                            onManageYoutubeCookies = onManageYoutubeCookies,
+                            onClearAccount = { confirmClearAccount = it }
+                        )
                         SettingsPage.ADVANCED -> SettingsAdvancedPage(
                             youtubeSettings = youtubeSettings,
                             saveSettings = saveSettings,
