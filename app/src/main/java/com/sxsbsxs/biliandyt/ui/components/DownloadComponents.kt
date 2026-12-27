@@ -24,6 +24,9 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
@@ -300,204 +303,289 @@ fun DownloadQueueItem(
     onLongClick: (() -> Unit)? = null
 ) {
     val semantic = LocalDownloadColors.current
-    val statusColor = when (task.status) {
-        DownloadStatus.FAILED -> semantic.error
-        DownloadStatus.PAUSED -> semantic.warning
-        DownloadStatus.COMPLETED -> semantic.success
-        DownloadStatus.MERGING -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
-    }
+    val isAudio = task.format?.startsWith("audio:", ignoreCase = true) == true
     val isActive = task.status in setOf(
         DownloadStatus.FETCHING_INFO, DownloadStatus.DOWNLOADING, DownloadStatus.MERGING
     )
-    var menuExpanded by remember(task.id) { androidx.compose.runtime.mutableStateOf(false) }
-    val formatLabel = task.format?.let { value ->
-        if (value.startsWith("audio:")) "音频 · " + value.removePrefix("audio:") else value.uppercase()
-    }
     val progressMeta = buildString {
         if (task.totalBytes != null && task.totalBytes > 0L) {
-            append(formatBytes(task.downloadedBytes)); append(" / "); append(formatBytes(task.totalBytes))
-        } else if (task.downloadedBytes > 0L) append(formatBytes(task.downloadedBytes))
+            append(formatBytes(task.downloadedBytes))
+            append(" / ")
+            append(formatBytes(task.totalBytes))
+        } else if (task.downloadedBytes > 0L) {
+            append(formatBytes(task.downloadedBytes))
+        }
         if (task.speed > 0L) {
-            if (isNotEmpty()) append(" · ")
-            append(formatBytes(task.speed)); append("/s")
+            if (isNotEmpty()) append(" at ")
+            append(formatBytes(task.speed))
+            append("/s")
         }
         if (task.totalBytes != null && task.speed > 0L && task.totalBytes > task.downloadedBytes) {
-            append(" · 剩余 "); append(formatDuration((task.totalBytes - task.downloadedBytes) / task.speed))
+            append(" · ETA ")
+            append(formatDuration((task.totalBytes - task.downloadedBytes) / task.speed))
         }
     }
-    val primaryAction: (() -> Unit)? = when {
-        onPause != null -> onPause
-        onResume != null -> onResume
-        onRetry != null -> onRetry
-        else -> null
+    val progressColor = when (task.status) {
+        DownloadStatus.FAILED -> semantic.error
+        DownloadStatus.PAUSED -> semantic.warning
+        DownloadStatus.MERGING -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
     }
+    var menuExpanded by remember(task.id) { androidx.compose.runtime.mutableStateOf(false) }
+    val title = task.title?.takeIf(String::isNotBlank) ?: task.fileName ?: task.sourceUrl
+    val meta = listOfNotNull(
+        task.uploader?.takeIf(String::isNotBlank),
+        task.quality?.takeIf(String::isNotBlank),
+        task.format?.takeIf(String::isNotBlank)?.let {
+            if (it.startsWith("audio:")) it.removePrefix("audio:").uppercase() else it.uppercase()
+        }
+    ).joinToString(" · ")
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().then(
-            if (onClick != null || onLongClick != null) {
-                Modifier.combinedClickable(
-                    onClick = { onClick?.invoke() },
-                    onLongClick = onLongClick
-                )
-            } else Modifier
-        ),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Column(
-            Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (selectionMode) {
-                    Checkbox(
-                        checked = selected,
-                        onCheckedChange = { onClick?.invoke() },
-                        modifier = Modifier.size(36.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth().then(
+                if (onClick != null || onLongClick != null) {
+                    Modifier.combinedClickable(
+                        onClick = { onClick?.invoke() },
+                        onLongClick = onLongClick
                     )
-                }
-                Box(
-                    Modifier.size(104.dp, 66.dp).clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!task.coverUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = task.coverUrl,
-                            contentDescription = task.title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
+                } else Modifier
+            ),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+        ) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 176.dp)) {
+                if (!task.coverUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = task.coverUrl,
+                        contentDescription = title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(
+                        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            Icons.Outlined.Download,
+                            if (isAudio) Icons.Outlined.AudioFile else Icons.Outlined.VideoFile,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(23.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                     }
                 }
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.42f),
+                                Color.Black.copy(alpha = 0.16f),
+                                Color.Black.copy(alpha = 0.82f)
+                            )
+                        )
+                    )
+                )
+
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text(
-                        task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        listOfNotNull(
-                            task.uploader?.takeIf(String::isNotBlank),
-                            statusText(task.status),
-                            task.quality?.takeIf(String::isNotBlank)
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (primaryAction != null) {
-                    FilledTonalIconButton(
-                        onClick = primaryAction,
-                        modifier = Modifier.size(40.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.58f)
                     ) {
-                        when {
-                            onPause != null -> Icon(Icons.Outlined.Pause, contentDescription = "暂停")
-                            onResume != null -> Icon(Icons.Outlined.PlayArrow, contentDescription = "继续")
-                            else -> Icon(Icons.Outlined.Refresh, contentDescription = "重试")
-                        }
+                        Icon(
+                            if (isAudio) Icons.Outlined.AudioFile else Icons.Outlined.VideoFile,
+                            contentDescription = if (isAudio) "音频任务" else "视频任务",
+                            tint = Color.White,
+                            modifier = Modifier.padding(7.dp).size(17.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = Color.Black.copy(alpha = 0.58f)
+                    ) {
+                        Text(
+                            statusText(task.status),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
                     }
                 }
-                if (onDetails != null || onCancel != null || onDelete != null || onViewLog != null) {
-                    Box {
-                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
-                            Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
+
+                Row(
+                    Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (!task.quality.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = Color.Black.copy(alpha = 0.62f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.62f))
+                        ) {
+                            Text(
+                                task.quality!!.uppercase(),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White
+                            )
                         }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    }
+                    Box {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = "更多任务操作", tint = Color.White)
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false }
+                        ) {
                             if (onDetails != null) DropdownMenuItem(
                                 text = { Text("任务详情") },
                                 onClick = { menuExpanded = false; onDetails() }
+                            )
+                            if (onPause != null) DropdownMenuItem(
+                                text = { Text("暂停") },
+                                leadingIcon = { Icon(Icons.Outlined.Pause, contentDescription = null) },
+                                onClick = { menuExpanded = false; onPause() }
+                            )
+                            if (onResume != null) DropdownMenuItem(
+                                text = { Text("继续") },
+                                leadingIcon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
+                                onClick = { menuExpanded = false; onResume() }
+                            )
+                            if (onRetry != null) DropdownMenuItem(
+                                text = { Text("重试") },
+                                leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+                                onClick = { menuExpanded = false; onRetry() }
                             )
                             if (onViewLog != null) DropdownMenuItem(
                                 text = { Text("下载日志") },
                                 onClick = { menuExpanded = false; onViewLog() }
                             )
-                            if (onCancel != null) DropdownMenuItem(
-                                text = { Text("取消任务") },
-                                onClick = { menuExpanded = false; onCancel() }
-                            )
                             if (onDelete != null) DropdownMenuItem(
                                 text = { Text("删除任务") },
                                 onClick = { menuExpanded = false; onDelete() }
                             )
+                            if (onCancel != null) DropdownMenuItem(
+                                text = { Text("取消任务") },
+                                onClick = { menuExpanded = false; onCancel() }
+                            )
                         }
                     }
                 }
-            }
-            if (isActive || task.progress > 0f) {
-                LinearProgressIndicator(
-                    progress = { (task.progress / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)),
-                    color = statusColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (task.status == DownloadStatus.MERGING) "正在合并媒体" else "${task.progress.toInt()}%",
-                        style = ProgressNumberStyle,
-                        color = statusColor
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        progressMeta.ifBlank { statusText(task.status) },
-                        style = ProgressNumberStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            if (!task.errorMessage.isNullOrBlank()) {
-                Surface(
-                    color = semantic.errorContainer.copy(alpha = 0.58f),
-                    shape = RoundedCornerShape(8.dp)
+
+                Column(
+                    Modifier.align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 76.dp, bottom = 13.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        task.errorMessage.orEmpty(),
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
-                        color = semantic.error,
-                        style = MaterialTheme.typography.bodySmall,
+                        title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (meta.isNotBlank()) {
+                        Text(
+                            meta,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (isActive || task.progress > 0f) {
+                        Text(
+                            when {
+                                task.status == DownloadStatus.MERGING -> "正在合并媒体"
+                                progressMeta.isNotBlank() -> "[download] ${task.progress.toInt()}% · $progressMeta"
+                                else -> "${task.progress.toInt()}%"
+                            },
+                            style = ProgressNumberStyle,
+                            color = Color.White.copy(alpha = 0.94f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        LinearProgressIndicator(
+                            progress = { (task.progress / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(999.dp)),
+                            color = Color.White,
+                            trackColor = Color.White.copy(alpha = 0.3f)
+                        )
+                    } else if (!task.errorMessage.isNullOrBlank()) {
+                        Text(
+                            task.errorMessage.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (onCancel != null || onRetry != null || onResume != null || onPause != null) {
+                    Surface(
+                        onClick = {
+                            when {
+                                onCancel != null -> onCancel()
+                                onRetry != null -> onRetry()
+                                onResume != null -> onResume()
+                                else -> onPause?.invoke()
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 13.dp).size(52.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        color = Color.Black.copy(alpha = 0.6f),
+                        contentColor = Color.White
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            when {
+                                onCancel != null -> Icon(Icons.Outlined.Close, contentDescription = "取消任务", modifier = Modifier.size(28.dp))
+                                onRetry != null -> Icon(Icons.Outlined.Refresh, contentDescription = "重试", modifier = Modifier.size(27.dp))
+                                onResume != null -> Icon(Icons.Outlined.PlayArrow, contentDescription = "继续", modifier = Modifier.size(27.dp))
+                                else -> Icon(Icons.Outlined.Pause, contentDescription = "暂停", modifier = Modifier.size(25.dp))
+                            }
+                        }
+                    }
+                }
+                if (selectionMode) {
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = { onClick?.invoke() },
+                        modifier = Modifier.align(Alignment.Center).size(36.dp)
+                    )
                 }
             }
-            val details = listOfNotNull(formatLabel, task.codec)
-            if (details.isNotEmpty()) {
+        }
+        if (!task.errorMessage.isNullOrBlank() && task.status == DownloadStatus.FAILED) {
+            Surface(
+                color = semantic.errorContainer.copy(alpha = 0.7f),
+                shape = RoundedCornerShape(8.dp)
+            ) {
                 Text(
-                    details.joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    task.errorMessage.orEmpty(),
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+                    color = semantic.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            footer?.invoke(this)
         }
+        footer?.invoke(this)
     }
 }
 
