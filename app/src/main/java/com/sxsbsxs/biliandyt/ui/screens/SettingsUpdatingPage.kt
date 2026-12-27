@@ -97,6 +97,21 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
         InfoRow("当前版本", com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME)
         Text("检查只查询版本和发行说明，不会在后台下载或安装。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(
+            onClick = {
+                val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES")
+                        .setData(Uri.parse("package:" + context.packageName))
+                } else {
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.parse("package:" + context.packageName))
+                }
+                runCatching { context.startActivity(intent) }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("安装来源权限设置")
+        }
         OutlinedButton(enabled = !state.checkingAppUpdate, onClick = {
             scope.launch {
                 state.checkingAppUpdate = true
