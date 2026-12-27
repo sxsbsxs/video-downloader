@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.VideoFile
@@ -39,8 +40,10 @@ fun CompletedScreen(
 ) {
     var filter by remember { mutableStateOf("全部") }
     var query by remember { mutableStateOf("") }
+    var searchExpanded by remember { mutableStateOf(false) }
     var sortBy by remember { mutableStateOf("time") }
     var sortMenu by remember { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
 
     val visible = remember(tasks, filter, query, sortBy) {
         tasks.asSequence()
@@ -73,57 +76,107 @@ fun CompletedScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "${visible.size} 个文件",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "下载",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall
                 )
-                Spacer(Modifier.weight(1f))
+                IconButton(onClick = {
+                    searchExpanded = !searchExpanded
+                    if (!searchExpanded) query = ""
+                }) {
+                    Icon(Icons.Outlined.Search, contentDescription = "搜索媒体")
+                }
                 Box {
-                    TextButton(onClick = { sortMenu = true }) {
-                        Icon(Icons.Outlined.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (sortBy == "time") "最近下载" else "名称")
+                    IconButton(onClick = { sortMenu = true }) {
+                        Icon(Icons.Outlined.Sort, contentDescription = "排序")
                     }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text("最近下载") },
+                            text = { Text(if (sortBy == "time") "最近下载 ✓" else "最近下载") },
                             onClick = { sortBy = "time"; sortMenu = false }
                         )
                         DropdownMenuItem(
-                            text = { Text("名称") },
+                            text = { Text(if (sortBy == "title") "名称 ✓" else "名称") },
                             onClick = { sortBy = "title"; sortMenu = false }
+                        )
+                    }
+                }
+                Box {
+                    IconButton(onClick = { moreMenu = true }) {
+                        Icon(Icons.Outlined.MoreVert, contentDescription = "更多媒体操作")
+                    }
+                    DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("清除筛选") },
+                            leadingIcon = { Icon(Icons.Outlined.FilterList, contentDescription = null) },
+                            onClick = {
+                                filter = "全部"
+                                query = ""
+                                searchExpanded = false
+                                sortBy = "time"
+                                moreMenu = false
+                            }
                         )
                     }
                 }
             }
         }
-        item {
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                singleLine = true,
-                placeholder = { Text("搜索已下载媒体") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                shape = RoundedCornerShape(28.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent
+        if (searchExpanded || query.isNotBlank()) {
+            item {
+                TextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    singleLine = true,
+                    placeholder = { Text("搜索已下载媒体") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotBlank()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                        unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                        disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
+                    )
                 )
-            )
+            }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = false,
+                    onClick = { sortMenu = true },
+                    label = { Text(if (sortBy == "time") "排序 · 最近" else "排序 · 名称") },
+                    leadingIcon = { Icon(Icons.Outlined.Sort, contentDescription = null, modifier = Modifier.size(17.dp)) },
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.height(38.dp)
+                )
                 listOf("全部", "音频", "视频").forEach { label ->
                     FilterChip(
                         selected = filter == label,
                         onClick = { filter = label },
                         label = { Text(label) },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(38.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        border = null
                     )
                 }
             }
@@ -188,7 +241,7 @@ private fun LibraryMediaCard(
 
     Surface(
         onClick = onOpen,
-        modifier = Modifier.fillMaxWidth().height(142.dp),
+        modifier = Modifier.fillMaxWidth().height(164.dp),
         shape = RoundedCornerShape(15.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
