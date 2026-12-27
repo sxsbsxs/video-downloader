@@ -427,7 +427,7 @@ internal fun AppContent(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (subPage == SubPage.NONE) {
+            if (subPage == SubPage.NONE && selectedTab != MainTab.DOWNLOADS) {
                 TopAppBar(
                     title = {
                         Text(

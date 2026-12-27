@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -76,6 +78,9 @@ fun DownloadsScreen(
         mutableStateOf(runCatching { DownloadSection.valueOf(initialSection) }.getOrDefault(DownloadSection.ACTIVE))
     }
     var query by remember { mutableStateOf("") }
+    var searchExpanded by remember { mutableStateOf(false) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var moreMenuExpanded by remember { mutableStateOf(false) }
     var typeFilter by remember { mutableStateOf("all") }
     var sortBy by remember { mutableStateOf("time") }
     var selectedTaskId by remember { mutableStateOf<String?>(null) }
@@ -179,59 +184,140 @@ fun DownloadsScreen(
                         TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }) { Text("全选") }
                         TextButton(onClick = { exitSelection() }) { Text("取消") }
                     } else {
-                        Spacer(Modifier.weight(1f))
-                        if (visible.isNotEmpty()) {
-                            DockAction("选择") { selectionMode = true }
+                        Text(
+                            "下载",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        IconButton(onClick = {
+                            searchExpanded = !searchExpanded
+                            if (!searchExpanded) query = ""
+                        }) {
+                            Icon(Icons.Outlined.Search, contentDescription = "搜索下载")
                         }
-                        if (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED) {
-                            if (canPause) {
-                                TextButton(onClick = onPauseAll) {
-                                    Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text("全部暂停")
+                        Box {
+                            IconButton(onClick = { sortMenuExpanded = true }) {
+                                Icon(Icons.Outlined.Sort, contentDescription = "排序")
+                            }
+                            DropdownMenu(
+                                expanded = sortMenuExpanded,
+                                onDismissRequest = { sortMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(if (sortBy == "time") "最近更新 ✓" else "最近更新") },
+                                    onClick = { sortBy = "time"; sortMenuExpanded = false }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (sortBy == "title") "标题 ✓" else "标题") },
+                                    onClick = { sortBy = "title"; sortMenuExpanded = false }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (sortBy == "size") "文件大小 ✓" else "文件大小") },
+                                    onClick = { sortBy = "size"; sortMenuExpanded = false }
+                                )
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { moreMenuExpanded = true }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "更多下载操作")
+                            }
+                            DropdownMenu(
+                                expanded = moreMenuExpanded,
+                                onDismissRequest = { moreMenuExpanded = false }
+                            ) {
+                                if (visible.isNotEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("选择任务") },
+                                        onClick = { moreMenuExpanded = false; selectionMode = true }
+                                    )
                                 }
-                            } else if (canResume) {
-                                TextButton(onClick = onResumeAll) {
-                                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text("全部继续")
+                                if (canPause) {
+                                    DropdownMenuItem(
+                                        text = { Text("全部暂停") },
+                                        leadingIcon = { Icon(Icons.Outlined.Pause, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; onPauseAll() }
+                                    )
+                                } else if (canResume) {
+                                    DropdownMenuItem(
+                                        text = { Text("全部继续") },
+                                        leadingIcon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
+                                        onClick = { moreMenuExpanded = false; onResumeAll() }
+                                    )
                                 }
+                                DropdownMenuItem(
+                                    text = { Text("清除筛选") },
+                                    leadingIcon = { Icon(Icons.Outlined.FilterList, contentDescription = null) },
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        section = DownloadSection.ACTIVE
+                                        typeFilter = "all"
+                                        sortBy = "time"
+                                        query = ""
+                                        searchExpanded = false
+                                    }
+                                )
                             }
                         }
                     }
                 }
             }
-            item {
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    singleLine = true,
-                    placeholder = { Text("搜索下载") },
-                    leadingIcon = {
-                        Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
-                    },
-                    trailingIcon = {
-                        if (query.isNotBlank()) IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
-                        }
-                    },
-                    shape = RoundedCornerShape(28.dp),
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        cursorColor = MaterialTheme.colorScheme.primary
+            if (searchExpanded || query.isNotBlank()) {
+                item {
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        singleLine = true,
+                        placeholder = { Text("搜索下载") },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                        },
+                        trailingIcon = {
+                            if (query.isNotBlank()) IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                            }
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            focusedIndicatorColor = MaterialTheme.colorScheme.outline,
+                            unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                            disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                            cursorColor = MaterialTheme.colorScheme.primary
+                        )
                     )
-                )
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
+                        FilterChip(
+                            selected = typeFilter == value,
+                            onClick = { typeFilter = value },
+                            label = { Text(label) },
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.height(38.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            border = if (typeFilter == value) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+                        )
+                    }
+                }
             }
             item {
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(end = 4.dp)
                 ) {
                     items(DownloadSection.entries.toList()) { tab ->
@@ -247,50 +333,6 @@ fun DownloadsScreen(
                             count = count,
                             selected = section == tab,
                             onClick = { section = tab }
-                        )
-                    }
-                }
-            }
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf("time" to "最近更新", "title" to "标题", "size" to "大小").forEach { (value, label) ->
-                        FilterChip(
-                            selected = sortBy == value,
-                            onClick = { sortBy = value },
-                            label = { Text(label) },
-                            shape = RoundedCornerShape(11.dp),
-                            modifier = Modifier.height(38.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            border = null
-                        )
-                    }
-                    Box(
-                        Modifier.padding(horizontal = 3.dp).width(1.dp).height(22.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant)
-                    )
-                    listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
-                        FilterChip(
-                            selected = typeFilter == value,
-                            onClick = { typeFilter = value },
-                            label = { Text(label) },
-                            shape = RoundedCornerShape(11.dp),
-                            modifier = Modifier.height(38.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            border = null
                         )
                     }
                 }
