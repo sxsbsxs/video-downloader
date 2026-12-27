@@ -67,7 +67,7 @@ object DownloadLogStore {
                 if (safeBody.isBlank()) continue
                 val header = "\n===== " + file.nameWithoutExtension.take(80) + " =====\n"
                 val chunk = header + safeBody + "\n"
-                val bounded = chunk.take(remaining)
+                val bounded = chunk.take(remaining / 4)
                 append(bounded)
                 remaining -= bounded.toByteArray(Charsets.UTF_8).size
             }
