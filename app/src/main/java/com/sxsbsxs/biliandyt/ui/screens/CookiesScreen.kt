@@ -57,8 +57,6 @@ fun CookiesScreen(
     onDelete: (String) -> Unit,
     onImportFile: () -> Unit,
     onImportClipboard: () -> Unit,
-    onWebLogin: () -> Unit,
-    onQrLogin: () -> Unit,
     onSaveCustom: suspend (name: String, sourceUrl: String, cookieText: String) -> Unit,
     onLoadCookieText: suspend (String) -> String
 ) {
@@ -155,26 +153,16 @@ fun CookiesScreen(
                     }
                     Text("暂无 Cookie 配置", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "通过扫码授权、网页登录或导入 cookies.txt 创建登录配置。",
+                        "扫码和网页登录统一在“账号与授权”页完成；此处可导入 cookies.txt 或手动新建配置。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                     Button(
-                        onClick = onQrLogin,
+                        onClick = onBack,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("扫码登录")
-                    }
-                    FilledTonalButton(
-                        onClick = onWebLogin,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
-                    ) {
-                        Icon(Icons.Outlined.Web, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("网页登录")
+                        Text("返回账号与授权")
                     }
                     OutlinedButton(
                         onClick = onImportFile,
@@ -194,17 +182,14 @@ fun CookiesScreen(
         } else {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalButton(onClick = onQrLogin, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("扫码登录")
-                }
-                FilledTonalButton(onClick = onWebLogin, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("网页登录")
+                FilledTonalButton(
+                    onClick = onBack,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Text("账号与授权")
                 }
                 IconButton(onClick = { showNewSheet = true }) {
                     Icon(Icons.Outlined.Add, contentDescription = "新建 Cookie")
