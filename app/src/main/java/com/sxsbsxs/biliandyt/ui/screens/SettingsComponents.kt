@@ -209,6 +209,34 @@ internal fun SettingsGroup(
 }
 
 @Composable
+internal fun SettingsSearchAnchor(
+    id: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val focused = LocalSettingsSearchTarget.current == id
+    val requester = remember(id) { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            kotlinx.coroutines.delay(90)
+            requester.bringIntoView()
+        }
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .then(
+                if (focused) Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.16f))
+                else Modifier
+            )
+            .padding(if (focused) 6.dp else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content
+    )
+}
+
+@Composable
 internal fun SettingsSwitchRow(
     title: String,
     detail: String,
