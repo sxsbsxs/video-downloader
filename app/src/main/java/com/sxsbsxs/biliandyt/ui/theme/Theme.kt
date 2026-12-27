@@ -85,17 +85,17 @@ fun BiliAndYtTheme(
     val surface = if (oled) OledSurface else base.surface
     val background = if (oled) OledBackground else base.background
     val surfaceVariant = if (oled) OledSurfaceVariant else base.surfaceVariant
-    val surfaceContainer = if (oled) Color(0xFF111923) else base.surfaceContainer
-    val surfaceContainerLow = if (oled) Color(0xFF0A1017) else base.surfaceContainerLow
+    val surfaceContainer = if (oled) Color(0xFF111015) else base.surfaceContainer
+    val surfaceContainerLow = if (oled) Color(0xFF0A090D) else base.surfaceContainerLow
     val surfaceContainerLowest = if (oled) Color(0xFF000000) else base.surfaceContainerLowest
-    val surfaceContainerHigh = if (oled) Color(0xFF1B2631) else base.surfaceContainerHigh
-    val surfaceContainerHighest = if (oled) Color(0xFF253441) else base.surfaceContainerHighest
+    val surfaceContainerHigh = if (oled) Color(0xFF1B191F) else base.surfaceContainerHigh
+    val surfaceContainerHighest = if (oled) Color(0xFF242229) else base.surfaceContainerHighest
     // Wallpaper-based dynamic color owns the palette, so a saved accent must not override it.
     val accent = accentOverride?.takeUnless { dynamic }
     val primary = accent?.let { readableAccent(it, surface, dark) } ?: base.primary
     val onPrimary = accent?.let { bestOnColor(primary) } ?: base.onPrimary
     val primaryContainer = accent?.let { lerp(surface, primary, if (dark) .36f else .18f) } ?: base.primaryContainer
-    val onPrimaryContainer = accent?.let { if (dark) Color(0xFFEAF5FF) else Color(0xFF001D36) } ?: base.onPrimaryContainer
+    val onPrimaryContainer = accent?.let { if (dark) Color(0xFFEADDFF) else Color(0xFF21005D) } ?: base.onPrimaryContainer
     val scheme = base.copy(
         primary = primary,
         onPrimary = onPrimary,
@@ -129,7 +129,7 @@ private fun readableAccent(accent: Color, surface: Color, dark: Boolean): Color 
 
 private fun bestOnColor(background: Color): Color {
     val light = Color.White
-    val dark = Color(0xFF001D36)
+    val dark = Color(0xFF1C1B1F)
     return if (contrastRatio(light, background) >= contrastRatio(dark, background)) light else dark
 }
 
