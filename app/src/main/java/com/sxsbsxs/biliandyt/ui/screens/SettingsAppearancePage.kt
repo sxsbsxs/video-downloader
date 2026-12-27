@@ -60,7 +60,7 @@ internal fun SettingsAppearancePage(
         }
     }
 
-    SettingsGroup("动态取色", sectionId = "appearance.accent") {
+    SettingsGroup("动态取色", sectionId = "appearance.dynamic") {
         val detail = when {
             dynamicColorActive -> "已使用系统壁纸颜色；手动强调色暂时停用。"
             dynamicColor && themeMode == AppThemeMode.OLED ->
