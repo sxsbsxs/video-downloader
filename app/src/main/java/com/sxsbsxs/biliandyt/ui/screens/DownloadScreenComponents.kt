@@ -79,13 +79,13 @@ internal fun LibraryTabPill(
     val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
-        modifier = Modifier.height(42.dp),
-        shape = RoundedCornerShape(999.dp),
+        modifier = Modifier.height(38.dp),
+        shape = RoundedCornerShape(10.dp),
         color = container,
         contentColor = content
     ) {
         Row(
-            Modifier.padding(horizontal = 15.dp),
+            Modifier.padding(horizontal = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -118,12 +118,12 @@ internal fun CompletedBannerCard(
     val canOpen = !task.outputPath.isNullOrBlank()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Box(
-            Modifier.fillMaxWidth().height(136.dp)
+            Modifier.fillMaxWidth().height(184.dp)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         ) {
             if (!task.coverUrl.isNullOrBlank()) {
@@ -142,7 +142,7 @@ internal fun CompletedBannerCard(
             Text(
                 task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 12.dp, end = 46.dp),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {

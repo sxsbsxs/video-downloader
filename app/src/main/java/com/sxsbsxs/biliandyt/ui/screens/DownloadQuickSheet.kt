@@ -42,7 +42,6 @@ import com.sxsbsxs.biliandyt.engine.LinkInputParser
 import com.sxsbsxs.biliandyt.engine.bilibili.BiliLinkParser
 import com.sxsbsxs.biliandyt.engine.bilibili.BiliMediaInfo
 import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpFormatChoices
-import com.sxsbsxs.biliandyt.ui.components.PrimaryButton
 
 private val SCHEDULE_OPTIONS = listOf(
     "15 分钟后" to 15 * 60_000L,
@@ -224,7 +223,7 @@ fun DownloadQuickSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Box(
@@ -331,6 +330,24 @@ fun DownloadQuickSheet(
                             })
                         }
                     }
+                }
+                Button(
+                    onClick = { triggerDownload() },
+                    enabled = !(selectedTab == customTabIndex && singleUrl == null),
+                    modifier = Modifier.height(48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        when {
+                            singleUrl != null && selectedTab == customTabIndex -> "运行"
+                            links.size > 1 -> "加入队列"
+                            else -> if (scheduleDelay != null) "定时下载" else "下载"
+                        },
+                        maxLines = 1
+                    )
                 }
             }
 
@@ -514,24 +531,6 @@ fun DownloadQuickSheet(
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            scheduleLabel?.let { label ->
-                Text(
-                    "已设置定时：$label",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            PrimaryButton(
-                text = when {
-                    singleUrl != null && selectedTab == customTabIndex -> "运行命令"
-                    links.size > 1 -> "加入下载队列"
-                    else -> if (scheduleDelay != null) "定时下载" else "开始下载"
-                },
-                onClick = { triggerDownload() },
-                enabled = !(selectedTab == customTabIndex && singleUrl == null),
-                icon = { Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.fillMaxWidth()
-            )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
