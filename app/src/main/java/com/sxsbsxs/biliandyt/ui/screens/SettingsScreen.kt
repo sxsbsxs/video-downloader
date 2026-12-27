@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.nestedScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Close
@@ -322,8 +323,21 @@ fun SettingsScreen(
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                 .clickable {
-                                                    page = item.page
-                                                    focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                    when {
+                                                        item.page != null -> {
+                                                            page = item.page
+                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                        }
+                                                        item.sectionId == "root.backup" && item.title == "导出设置" -> {
+                                                            exportSettingsLauncher.launch("media-downloader-settings.json")
+                                                        }
+                                                        item.sectionId == "root.backup" && item.title == "导入设置" -> {
+                                                            importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                                                        }
+                                                        else -> {
+                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
+                                                        }
+                                                    }
                                                     searchQuery = ""
                                                 }
                                                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -422,66 +436,6 @@ fun SettingsScreen(
                     }
                 }
             } else {
-                        SettingsGroup("搜索结果（" + filteredSettings.size + "）") {
-                            filteredSettings.forEach { item ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .clickable {
-                                            page = item.page
-                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
-                                            searchQuery = ""
-                                        }
-                                        .padding(horizontal = 9.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(item.title, style = MaterialTheme.typography.bodyMedium)
-                                        Text(
-                                            item.description,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Text(
-                                        item.group,
-                                        modifier = Modifier.widthIn(max = 104.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    SettingsGroup("设置分类") {
-                        listOf(
-                            SettingsPage.APPEARANCE,
-                            SettingsPage.DOWNLOAD,
-                            SettingsPage.PROCESSING,
-                            SettingsPage.NETWORK,
-                            SettingsPage.ADVANCED,
-                            SettingsPage.QUEUE,
-                            SettingsPage.UPDATING
-                        ).forEachIndexed { index, entry ->
-                            SettingsEntry(entry, entry.subtitle) {
-                                page = entry
-                                focusTarget = null
-                            }
-                            if (index < 6) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 48.dp, end = 8.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
                 CompositionLocalProvider(LocalSettingsSearchTarget provides focusTarget) {
                     when (page) {
                         SettingsPage.APPEARANCE -> {
@@ -566,7 +520,6 @@ fun SettingsScreen(
                         )
                         SettingsPage.UPDATING -> SettingsUpdatingPage(state = updateState)
                         null -> Unit
-
                     }
                 }
             }
