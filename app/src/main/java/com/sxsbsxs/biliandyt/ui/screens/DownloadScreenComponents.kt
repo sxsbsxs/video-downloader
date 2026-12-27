@@ -118,9 +118,9 @@ internal fun CompletedBannerCard(
     val canOpen = !task.outputPath.isNullOrBlank()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+        border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Box(
             Modifier.fillMaxWidth().height(136.dp)
