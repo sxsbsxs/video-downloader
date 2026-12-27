@@ -132,79 +132,6 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        SettingsGroup("统一文件名模板", sectionId = "download.filename.template") {
-        var sharedTemplate by remember(
-            youtubeSettings.biliVideoNameTemplate,
-            youtubeSettings.youtubeOutputTemplate
-        ) {
-            mutableStateOf(
-                FileNameTemplate.unifiedUserTemplate(
-                    youtubeSettings.biliVideoNameTemplate,
-                    youtubeSettings.youtubeOutputTemplate,
-                    youtubeSettings.biliMixedNameTemplate
-                )
-            )
-        }
-        var sharedTemplateError by remember { mutableStateOf<String?>(null) }
-        fun applySharedTemplate(next: String) {
-            sharedTemplate = next
-            runCatching {
-                val normalized = com.sxsbsxs.biliandyt.data.settings.YoutubeSettingsValidation
-                    .normalizeTemplate(next, "{title}")
-                val youtubeTemplate = com.sxsbsxs.biliandyt.data.settings.YoutubeSettingsValidation
-                    .normalizeYoutubeOutputTemplate(FileNameTemplate.toYtDlpTemplate(normalized))
-                normalized to youtubeTemplate
-            }.onSuccess { (normalized, youtubeTemplate) ->
-                sharedTemplateError = null
-                saveSettings(
-                    youtubeSettings.copy(
-                        biliVideoNameTemplate = normalized,
-                        biliAudioNameTemplate = normalized,
-                        biliMixedNameTemplate = normalized,
-                        youtubeOutputTemplate = youtubeTemplate,
-                        youtubeAudioOutputTemplate = youtubeTemplate
-                    )
-                )
-            }.onFailure { failure ->
-                sharedTemplateError = failure.message ?: "文件名模板无效"
-            }
-        }
-        Text(
-            "点选变量插入模板。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedTextField(
-            value = sharedTemplate,
-            onValueChange = ::applySharedTemplate,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("文件名模板") },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            shape = MaterialTheme.shapes.medium
-        )
-        FlowRowCompat {
-            listOf(
-                "{title}" to "标题",
-                "{uploader}" to "UP主",
-                "{part}" to "分P",
-                "{index}" to "序号",
-                "{quality}" to "画质",
-                "{date}" to "日期",
-                "{id}" to "ID"
-            ).forEach { (token, label) ->
-                FilterChip(
-                    selected = sharedTemplate.contains(token),
-                    onClick = {
-                        if (!sharedTemplate.contains(token)) applySharedTemplate(if (sharedTemplate.isBlank()) token else "$sharedTemplate-$token")
-                    },
-                    label = { Text(label) }
-                )
-            }
-        }
-        sharedTemplateError?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
         val previewContext = FileNameContext(
             title = "猫和老鼠名场面",
             uploader = "官方频道",
@@ -214,23 +141,201 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             id = "170001",
             index = "01"
         )
-        val previewName = FileNameTemplate.render(
-            sharedTemplate,
-            previewContext,
-            "mp4",
-            maxLength = youtubeSettings.maxFilenameLength
-        )
-        Text(
-            "视频文件预览：$previewName",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            "音频文件预览：$previewName",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-                        }
+        val youtubeVideoUserTemplate = FileNameTemplate.fromYtDlpTemplate(youtubeSettings.youtubeOutputTemplate)
+        val youtubeAudioUserTemplate = FileNameTemplate.fromYtDlpTemplate(youtubeSettings.youtubeAudioOutputTemplate)
+        val templatesDiffer = remember(
+            youtubeSettings.youtubeOutputTemplate,
+            youtubeSettings.youtubeAudioOutputTemplate,
+            youtubeSettings.biliVideoNameTemplate,
+            youtubeSettings.biliAudioNameTemplate,
+            youtubeSettings.biliMixedNameTemplate
+        ) {
+            listOf(
+                youtubeVideoUserTemplate,
+                youtubeAudioUserTemplate,
+                youtubeSettings.biliVideoNameTemplate,
+                youtubeSettings.biliAudioNameTemplate,
+                youtubeSettings.biliMixedNameTemplate
+            ).distinct().size > 1
+        }
+        var separateTemplates by remember(templatesDiffer) {
+            mutableStateOf(templatesDiffer)
+        }
+        SettingsGroup("文件名模板", sectionId = "download.filename.template") {
+            Text(
+                "视频标题、UP 主、分集、序号、画质、日期和媒体 ID 都可以作为变量。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRowCompat {
+                FilterChip(
+                    selected = !separateTemplates,
+                    onClick = {
+                        val unified = FileNameTemplate.unifiedUserTemplate(
+                            youtubeSettings.biliVideoNameTemplate,
+                            youtubeSettings.youtubeOutputTemplate,
+                            youtubeSettings.biliMixedNameTemplate
+                        ).ifBlank { "{title}" }
+                        val biliTemplate = runCatching {
+                            YoutubeSettingsValidation.normalizeTemplate(unified, "{title}")
+                        }.getOrDefault("{title}")
+                        val ytTemplate = runCatching {
+                            YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(
+                                FileNameTemplate.toYtDlpTemplate(biliTemplate)
+                            )
+                        }.getOrDefault("%(title).150B")
+                        saveSettings(
+                            youtubeSettings.copy(
+                                youtubeOutputTemplate = ytTemplate,
+                                youtubeAudioOutputTemplate = ytTemplate,
+                                biliVideoNameTemplate = biliTemplate,
+                                biliAudioNameTemplate = biliTemplate,
+                                biliMixedNameTemplate = biliTemplate
+                            )
+                        )
+                        separateTemplates = false
+                    },
+                    label = { Text("统一模板") }
+                )
+                FilterChip(
+                    selected = separateTemplates,
+                    onClick = { separateTemplates = true },
+                    label = { Text("分别配置") }
+                )
+            }
+            if (separateTemplates) {
+                FilenameTemplateEditor(
+                    label = "YouTube / 通用视频",
+                    template = youtubeSettings.youtubeOutputTemplate,
+                    youtubeSyntax = true,
+                    extension = youtubeSettings.container,
+                    maxLength = youtubeSettings.maxFilenameLength,
+                    context = previewContext,
+                    onSave = { saveSettings(youtubeSettings.copy(youtubeOutputTemplate = it)) }
+                )
+                FilenameTemplateEditor(
+                    label = "YouTube / 通用音频",
+                    template = youtubeSettings.youtubeAudioOutputTemplate,
+                    youtubeSyntax = true,
+                    extension = youtubeSettings.audioFormat,
+                    maxLength = youtubeSettings.maxFilenameLength,
+                    context = previewContext,
+                    onSave = { saveSettings(youtubeSettings.copy(youtubeAudioOutputTemplate = it)) }
+                )
+                FilenameTemplateEditor(
+                    label = "Bilibili / 视频",
+                    template = youtubeSettings.biliVideoNameTemplate,
+                    youtubeSyntax = false,
+                    extension = youtubeSettings.biliOutputContainer,
+                    maxLength = youtubeSettings.maxFilenameLength,
+                    context = previewContext,
+                    onSave = { saveSettings(youtubeSettings.copy(biliVideoNameTemplate = it)) }
+                )
+                FilenameTemplateEditor(
+                    label = "Bilibili / 音频",
+                    template = youtubeSettings.biliAudioNameTemplate,
+                    youtubeSyntax = false,
+                    extension = youtubeSettings.audioFormat,
+                    maxLength = youtubeSettings.maxFilenameLength,
+                    context = previewContext,
+                    onSave = { saveSettings(youtubeSettings.copy(biliAudioNameTemplate = it)) }
+                )
+                FilenameTemplateEditor(
+                    label = "Bilibili / 视频与音频合并",
+                    template = youtubeSettings.biliMixedNameTemplate,
+                    youtubeSyntax = false,
+                    extension = youtubeSettings.biliOutputContainer,
+                    maxLength = youtubeSettings.maxFilenameLength,
+                    context = previewContext,
+                    onSave = { saveSettings(youtubeSettings.copy(biliMixedNameTemplate = it)) }
+                )
+            } else {
+                var sharedTemplate by remember(
+                    youtubeSettings.biliVideoNameTemplate,
+                    youtubeSettings.youtubeOutputTemplate,
+                    youtubeSettings.biliMixedNameTemplate
+                ) {
+                    mutableStateOf(
+                        FileNameTemplate.unifiedUserTemplate(
+                            youtubeSettings.biliVideoNameTemplate,
+                            youtubeSettings.youtubeOutputTemplate,
+                            youtubeSettings.biliMixedNameTemplate
+                        )
+                    )
+                }
+                var sharedTemplateError by remember { mutableStateOf<String?>(null) }
+                fun applySharedTemplate(next: String) {
+                    sharedTemplate = next
+                    runCatching {
+                        val normalized = YoutubeSettingsValidation.normalizeTemplate(next, "{title}")
+                        val youtubeTemplate = YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(
+                            FileNameTemplate.toYtDlpTemplate(normalized)
+                        )
+                        normalized to youtubeTemplate
+                    }.onSuccess { (normalized, youtubeTemplate) ->
+                        sharedTemplateError = null
+                        saveSettings(
+                            youtubeSettings.copy(
+                                biliVideoNameTemplate = normalized,
+                                biliAudioNameTemplate = normalized,
+                                biliMixedNameTemplate = normalized,
+                                youtubeOutputTemplate = youtubeTemplate,
+                                youtubeAudioOutputTemplate = youtubeTemplate
+                            )
+                        )
+                    }.onFailure { failure ->
+                        sharedTemplateError = failure.message ?: "文件名模板无效"
+                    }
+                }
+                OutlinedTextField(
+                    value = sharedTemplate,
+                    onValueChange = ::applySharedTemplate,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("统一文件名模板") },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    isError = sharedTemplateError != null,
+                    supportingText = {
+                        Text(sharedTemplateError ?: "支持 {title}、{uploader}、{part}、{index}、{quality}、{date}、{id}")
+                    },
+                    shape = MaterialTheme.shapes.medium
+                )
+                FlowRowCompat {
+                    listOf(
+                        "{title}" to "标题",
+                        "{uploader}" to "UP主",
+                        "{part}" to "分P",
+                        "{index}" to "序号",
+                        "{quality}" to "画质",
+                        "{date}" to "日期",
+                        "{id}" to "ID"
+                    ).forEach { (token, label) ->
+                        FilterChip(
+                            selected = sharedTemplate.contains(token),
+                            onClick = {
+                                if (!sharedTemplate.contains(token)) {
+                                    applySharedTemplate(if (sharedTemplate.isBlank()) token else "$sharedTemplate-$token")
+                                }
+                            },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                sharedTemplateError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    "视频：${FileNameTemplate.render(sharedTemplate, previewContext, youtubeSettings.container, youtubeSettings.maxFilenameLength)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "音频：${FileNameTemplate.render(sharedTemplate, previewContext, youtubeSettings.audioFormat, youtubeSettings.maxFilenameLength)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
                         SettingsGroup("子目录", sectionId = "download.subfolders") {
         SettingsSwitchRow(
             "按站点建立子目录",
@@ -260,3 +365,89 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             ) { Text("清理临时文件") }
         }
 }
+
+@Composable
+private fun FilenameTemplateEditor(
+    label: String,
+    template: String,
+    youtubeSyntax: Boolean,
+    extension: String,
+    maxLength: Int,
+    context: FileNameContext,
+    onSave: (String) -> Unit
+) {
+    var draft by remember(template, youtubeSyntax) {
+        mutableStateOf(if (youtubeSyntax) FileNameTemplate.fromYtDlpTemplate(template) else template)
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { value ->
+                draft = value
+                runCatching {
+                    val normalized = YoutubeSettingsValidation.normalizeTemplate(value, "{title}")
+                    if (youtubeSyntax) {
+                        YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(
+                            FileNameTemplate.toYtDlpTemplate(normalized)
+                        )
+                    } else normalized
+                }.onSuccess { stored ->
+                    error = null
+                    onSave(stored)
+                }.onFailure {
+                    error = it.message ?: "文件名模板无效"
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            isError = error != null,
+            supportingText = {
+                Text(error ?: "支持 {title}、{uploader}、{part}、{index}、{quality}、{date}、{id}")
+            }
+        )
+        FlowRowCompat {
+            listOf(
+                "{title}" to "标题",
+                "{uploader}" to "UP主",
+                "{part}" to "分P",
+                "{index}" to "序号",
+                "{quality}" to "画质",
+                "{date}" to "日期",
+                "{id}" to "ID"
+            ).forEach { (token, tokenLabel) ->
+                FilterChip(
+                    selected = draft.contains(token),
+                    onClick = {
+                        if (!draft.contains(token)) {
+                            val next = if (draft.isBlank()) token else "$draft-$token"
+                            draft = next
+                            runCatching {
+                                val normalized = YoutubeSettingsValidation.normalizeTemplate(next, "{title}")
+                                if (youtubeSyntax) {
+                                    YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(
+                                        FileNameTemplate.toYtDlpTemplate(normalized)
+                                    )
+                                } else normalized
+                            }.onSuccess { stored ->
+                                error = null
+                                onSave(stored)
+                            }.onFailure {
+                                error = it.message ?: "文件名模板无效"
+                            }
+                        }
+                    },
+                    label = { Text(tokenLabel) }
+                )
+            }
+        }
+        Text(
+            "预览：${FileNameTemplate.render(draft, context, extension, maxLength)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
