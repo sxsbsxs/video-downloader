@@ -644,8 +644,6 @@ fun SettingsScreen(
                             )
                             SettingsDownloadPage(
                                 youtubeSettings = youtubeSettings,
-                                defaultQuality = defaultQuality,
-                                onDefaultQualityChange = onDefaultQualityChange,
                                 saveSettings = saveSettings
                             )
                         }

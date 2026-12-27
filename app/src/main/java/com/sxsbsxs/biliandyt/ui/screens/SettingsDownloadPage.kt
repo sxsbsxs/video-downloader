@@ -65,11 +65,11 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, defaultQuality: String, onDefaultQualityChange: (String) -> Unit, saveSettings: (YoutubeDownloadSettings) -> Unit) {
+internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit) {
         var fragmentDraft by remember(youtubeSettings.maxConcurrentConnections) {
             mutableFloatStateOf(youtubeSettings.maxConcurrentConnections.toFloat())
         }
-        SettingsGroup("画质与分段", sectionId = "download.connections") {
+        SettingsGroup("分片并发", sectionId = "download.connections") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("并发分段数", style = MaterialTheme.typography.bodyMedium)

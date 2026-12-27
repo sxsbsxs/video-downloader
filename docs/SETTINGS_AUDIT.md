@@ -79,7 +79,7 @@ Implementation mapping in this repository:
 The settings catalog now includes 92 indexed entries. This is a curated index of the actual settings exposed by this application, rather than a synthetic list of every YTDLnis option. The current searchable controls include:
 
 - 33 live Boolean controls, mapped to the same callbacks used by the owning page. This includes dynamic color, clipboard/share handling, notifications, Wi-Fi and charging constraints, filename safety, Bilibili media attachments, subtitle/metadata behavior, network preferences, downloader backends, PO Token automation and download archive behavior.
-- Three persisted numeric controls: active concurrent tasks (1–10), HLS/DASH concurrent fragments (1–256), and maximum filename length (64–240). The value label updates while dragging; the value is committed when the gesture finishes.
+- Three persisted numeric controls: active concurrent tasks (1–10), HLS/DASH concurrent fragments (1–256), and maximum filename length (64–240). The value label updates while dragging; the value is committed when the gesture finishes. Default quality remains exclusively in the Processing page; the Download page's fragment section is labelled accordingly.
 - Other preferences open their owning page, then request the matching group/row to be brought into view. Cookie-management results invoke the existing multi-profile manager directly.
 - Section anchors have been separated where several settings groups previously reused one ID, including dynamic color/accent, About/usage, component details, Player Client URL matching, PO Token policies and developer command templates.
 - Player Client URL profiles use compact segmented rows with inline enable switches instead of individual large cards.
