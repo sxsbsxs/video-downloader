@@ -19,7 +19,7 @@ internal data class SettingsSearchItem(
 internal val settingsSearchCatalog = listOf(
     // General and appearance
     SettingsSearchItem("主题模式", "浅色、深色、纯黑 OLED、跟随系统", "通用与外观", SettingsPage.APPEARANCE, "appearance.theme", "theme dark light oled system"),
-    SettingsSearchItem("动态取色", "Android 12+ 壁纸配色；启用时手动强调色停用", "通用与外观", SettingsPage.APPEARANCE, "appearance.accent", "dynamic color wallpaper monet"),
+    SettingsSearchItem("动态取色", "Android 12+ 壁纸配色；启用时手动强调色停用", "通用与外观", SettingsPage.APPEARANCE, "appearance.dynamic", "dynamic color wallpaper monet"),
     SettingsSearchItem("手动强调色", "关闭动态取色后选择强调色", "通用与外观", SettingsPage.APPEARANCE, "appearance.accent", "accent palette blue color"),
     SettingsSearchItem("启动后显示", "启动时进入首页或下载页", "通用与外观", SettingsPage.APPEARANCE, "general.startup", "startup destination launch"),
     SettingsSearchItem("剪贴板链接检测", "应用前台启动时检测一次，不自动提交下载", "通用与外观", SettingsPage.APPEARANCE, "general.startup", "clipboard paste copy url"),
