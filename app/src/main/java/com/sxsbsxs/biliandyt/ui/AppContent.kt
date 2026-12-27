@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
@@ -97,6 +98,7 @@ private fun readRecentQueries(context: android.content.Context): List<String> =
         .filter(String::isNotBlank)
         .take(8)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppContent(
     repository: DownloadRepository,
@@ -175,6 +177,7 @@ internal fun AppContent(
                 .getBoolean("quick_download", false)
         )
     }
+    var homeActionsExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(cookieVault, biliQrLoginService) {
         val savedCookie = withContext(Dispatchers.IO) {
             runCatching { cookieVault.read(CookieAccount.BILIBILI) }.getOrNull()
@@ -383,6 +386,68 @@ internal fun AppContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            if (subPage == SubPage.NONE) {
+                TopAppBar(
+                    title = {
+                        if (selectedTab == MainTab.HOME) {
+                            Text("新建下载", style = MaterialTheme.typography.titleLarge)
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { subPage = SubPage.SETTINGS }) {
+                            Icon(Icons.Outlined.Settings, contentDescription = "设置")
+                        }
+                    },
+                    actions = {
+                        if (selectedTab == MainTab.HOME) {
+                            Box {
+                                IconButton(onClick = { homeActionsExpanded = true }) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多工具")
+                                }
+                                DropdownMenu(
+                                    expanded = homeActionsExpanded,
+                                    onDismissRequest = { homeActionsExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(if (quickDownload) "关闭快速下载" else "快速下载（跳过格式确认）")
+                                        },
+                                        onClick = {
+                                            homeActionsExpanded = false
+                                            quickDownload = !quickDownload
+                                            context.getSharedPreferences(
+                                                "home_prefs",
+                                                android.content.Context.MODE_PRIVATE
+                                            ).edit().putBoolean("quick_download", quickDownload).apply()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("更多工具") },
+                                        onClick = {
+                                            homeActionsExpanded = false
+                                            selectedTab = MainTab.MORE
+                                        }
+                                    )
+                                    if (url.isNotBlank()) {
+                                        DropdownMenuItem(
+                                            text = { Text("清空输入") },
+                                            onClick = {
+                                                homeActionsExpanded = false
+                                                url = ""
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            }
+        },
         bottomBar = {
             if (subPage == SubPage.NONE) {
                 StudioBottomDock(
@@ -746,12 +811,6 @@ internal fun AppContent(
                         },
                         recentTasks = tasks,
                         onShowDownloads = { selectedTab = MainTab.DOWNLOADS },
-                        quickDownload = quickDownload,
-                        onQuickDownloadChange = { enabled ->
-                            quickDownload = enabled
-                            context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-                                .edit().putBoolean("quick_download", enabled).apply()
-                        },
                         recentQueries = recentQueries,
                         onQuickVideo = { link ->
                             url = ""
@@ -763,8 +822,6 @@ internal fun AppContent(
                             quickShareInitialTab = 0
                             quickShareUrl = link
                         },
-                        onOpenSettings = { subPage = SubPage.SETTINGS },
-                        onOpenMore = { selectedTab = MainTab.MORE }
                     )
 
                     MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(

@@ -370,7 +370,7 @@ internal fun StudioBottomDock(
                 Surface(
                     onClick = { onSelect(tab) },
                     modifier = Modifier.weight(1f).height(56.dp),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(999.dp),
                     color = container,
                     contentColor = content
                 ) {
@@ -390,7 +390,7 @@ internal fun StudioBottomDock(
                                 Icon(
                                     tab.icon,
                                     contentDescription = tab.label,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(21.dp),
                                     tint = content
                                 )
                             }
@@ -398,18 +398,16 @@ internal fun StudioBottomDock(
                             Icon(
                                 tab.icon,
                                 contentDescription = tab.label,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(21.dp),
                                 tint = content
                             )
                         }
-                        if (selected) {
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                tab.label,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = content
-                            )
-                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            tab.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = content
+                        )
                     }
                 }
             }
