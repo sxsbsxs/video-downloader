@@ -32,7 +32,6 @@ internal fun SettingsAccountsPage(
     biliAccountFace: String?,
     onBiliLogin: () -> Unit,
     useCookies: Boolean,
-    onUseCookiesChange: (Boolean) -> Unit,
     youtubeCookieSaved: Boolean,
     youtubeAccountName: String?,
     youtubeAccountHandle: String?,
@@ -54,14 +53,6 @@ internal fun SettingsAccountsPage(
         modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sectionRequester),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        SettingsGroup("Cookie 使用", sectionId = "network.cookie") {
-            SettingsSwitchRow(
-                "在解析与下载中使用 Cookie",
-                "按来源域名匹配已启用的凭证；关闭后不向下载引擎提供 Cookie。",
-                useCookies
-            ) { onUseCookiesChange(it) }
-        }
-
         AuthMethodCard(
             icon = Icons.Outlined.QrCodeScanner,
             title = "扫码登录",
@@ -111,6 +102,15 @@ internal fun SettingsAccountsPage(
             AccountStatusBadge(
                 label = if (youtubeCookieSaved) "Cookie 已保存" else "尚未登录",
                 active = youtubeCookieSaved
+            )
+            Text(
+                if (useCookies) {
+                    "Cookie 使用已开启；解析器会按网站域名匹配已启用的配置。"
+                } else {
+                    "Cookie 使用已关闭；保存的登录凭证不会提供给下载引擎。"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (youtubeCookieSaved && !youtubeAccountName.isNullOrBlank()) {
                 AccountIdentityRow(
