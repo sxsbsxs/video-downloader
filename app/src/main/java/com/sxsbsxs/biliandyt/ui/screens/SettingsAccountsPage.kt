@@ -53,6 +53,7 @@ internal fun SettingsAccountsPage(
         modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sectionRequester),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        SettingsGroup("登录方式与 Cookie", sectionId = "network.cookie") {
         AuthMethodCard(
             icon = Icons.Outlined.QrCodeScanner,
             title = "扫码登录",
@@ -180,6 +181,8 @@ internal fun SettingsAccountsPage(
                 }
             }
         }
+        }
+
     }
 }
 
