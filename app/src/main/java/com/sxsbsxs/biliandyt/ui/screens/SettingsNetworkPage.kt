@@ -127,8 +127,8 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
             Button(
                 onClick = {
                     runCatching {
-                        val normalizedReferer = YoutubeSettingsValidation.normalizeReferer(refererDraft)
-                        val normalizedHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(headersDraft)
+                        val normalizedReferer = YoutubeSettingsValidation.validateRefererForEditor(refererDraft)
+                        val normalizedHeaders = YoutubeSettingsValidation.validateRequestHeadersForEditor(headersDraft)
                         normalizedReferer to normalizedHeaders
                     }.onSuccess { (normalizedReferer, normalizedHeaders) ->
                         requestValidationError = null
