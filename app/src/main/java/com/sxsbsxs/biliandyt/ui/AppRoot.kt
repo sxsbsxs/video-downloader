@@ -355,8 +355,7 @@ internal fun StudioBottomDock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             destinations.forEach { tab ->
-                val selected = selectedTab == tab ||
-                    (tab == MainTab.DOWNLOADS && selectedTab == MainTab.QUEUE)
+                val selected = selectedTab == tab
                 val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant
                 Surface(
