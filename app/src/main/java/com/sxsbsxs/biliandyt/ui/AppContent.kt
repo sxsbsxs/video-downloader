@@ -428,14 +428,14 @@ internal fun AppContent(
             if (subPage == SubPage.NONE) {
                 TopAppBar(
                     title = {
-                        if (selectedTab == MainTab.HOME) {
-                            Text("新建下载", style = MaterialTheme.typography.titleLarge)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { subPage = SubPage.SETTINGS }) {
-                            Icon(Icons.Outlined.Settings, contentDescription = "设置")
-                        }
+                        Text(
+                            when (selectedTab) {
+                                MainTab.HOME -> "视频下载器"
+                                MainTab.DOWNLOADS, MainTab.QUEUE -> "下载"
+                                MainTab.MORE -> "更多"
+                            },
+                            style = MaterialTheme.typography.titleLarge
+                        )
                     },
                     actions = {
                         if (selectedTab == MainTab.HOME) {
