@@ -17,6 +17,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -242,7 +243,7 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(
             modifier = Modifier.fillMaxWidth().zIndex(1f),
-            shape = androidx.compose.foundation.shape.RectangleShape,
+            shape = RectangleShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 1.dp,
             shadowElevation = 2.dp
@@ -370,15 +371,6 @@ fun SettingsScreen(
                         }
                     }
                 } else {
-                    listOf(
-                        SettingsPage.APPEARANCE,
-                        SettingsPage.DOWNLOAD,
-                        SettingsPage.PROCESSING,
-                        SettingsPage.NETWORK,
-                        SettingsPage.ADVANCED,
-                        SettingsPage.QUEUE,
-                        SettingsPage.UPDATING
-                    }
                     SettingsGroup("设置分类") {
                         listOf(
                             SettingsPage.APPEARANCE,
@@ -498,40 +490,7 @@ fun SettingsScreen(
                                 }
                             )
                         }
-                        SettingsPage.FOLDERS -> SettingsFoldersPage(
-                            downloadTreeUri = downloadTreeUri,
-                            legacyDownloadDirectory = if (android.os.Build.VERSION.SDK_INT >= 29)
-                                "Download/BiliAndYtDownload"
-                            else (context.getExternalFilesDir("downloads")?.absolutePath ?: context.filesDir.absolutePath),
-                            youtubeSettings = youtubeSettings,
-                            onChooseFolder = { folderPicker.launch(downloadTreeUri?.let { Uri.parse(it) }) },
-                            onResetFolder = { scope.launch { settingsStore.setDownloadTreeUri(null) } },
-                            onCleanupTemporaryFiles = onCleanupTemporaryFiles,
-                            saveSettings = saveSettings
-                        )
-                        SettingsPage.ACCOUNTS -> SettingsAccountsPage(
-                            biliCookieSaved = biliCookieSaved,
-                            biliAccountName = biliAccountName,
-                            biliAccountFace = biliAccountFace,
-                            onBiliLogin = onBiliLogin,
-                            youtubeCookieSaved = youtubeCookieSaved,
-                            youtubeAccountName = youtubeAccountName,
-                            youtubeAccountHandle = youtubeAccountHandle,
-                            youtubeAccountAvatar = youtubeAccountAvatar,
-                            onImportYoutubeBackup = {
-                                youtubeBackupCookieLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                            },
-                            onYoutubeLogin = onYoutubeLogin,
-                            onManageYoutubeCookies = onManageYoutubeCookies,
-                            onClearAccount = { confirmClearAccount = it }
-                        )
-                        SettingsPage.ABOUT -> SettingsAboutPage(
-                            onCopyBuildInfo = { clipboard.setText(AnnotatedString(it)) },
-                            onShowLicenses = {
-                                selectedLicenseAsset = "THIRD_PARTY_NOTICES.md"
-                                showThirdPartyLicenses = true
-                            }
-                        )
+
                     }
                 }
             }

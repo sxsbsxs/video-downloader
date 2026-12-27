@@ -3,8 +3,6 @@ package com.sxsbsxs.biliandyt.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,8 +13,6 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,18 +36,11 @@ internal fun SettingsAccountsPage(
     onManageYoutubeCookies: () -> Unit,
     onClearAccount: (String) -> Unit
 ) {
-    val sectionRequester = remember { BringIntoViewRequester() }
-    val sectionTarget = LocalSettingsSearchTarget.current
-    LaunchedEffect(sectionTarget) {
-        if (sectionTarget == "network.accounts") {
-            kotlinx.coroutines.delay(90)
-            sectionRequester.bringIntoView()
-        }
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sectionRequester),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    SettingsGroup("账号与授权", sectionId = "network.accounts") {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         AuthMethodCard(
             icon = Icons.Outlined.QrCodeScanner,
             title = "扫码登录",
@@ -170,6 +159,7 @@ internal fun SettingsAccountsPage(
                 }
             }
         }
+        }
     }
 }
 
@@ -182,20 +172,20 @@ private fun AuthMethodCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Surface(
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(36.dp),
                     shape = RoundedCornerShape(13.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {

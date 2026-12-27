@@ -37,19 +37,15 @@ internal enum class SettingsPage(val title: String, val subtitle: String, val ic
     NETWORK("网络、代理与账号认证", "代理、请求头、扫码登录与 Cookie", Icons.Outlined.Wifi),
     ADVANCED("运行时与高级", "yt-dlp、aria2c、PO Token、参数与备份", Icons.Outlined.Tune),
     QUEUE("队列与历史", "任务并发、执行策略、历史保留与清理", Icons.Outlined.Folder),
-    UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update),
-    ACCOUNTS("账号与授权", "扫码登录、网页登录与 Cookie 管理", Icons.Outlined.AccountCircle),
-    ABOUT("关于", "版本、许可与开源信息", Icons.Outlined.Info),
-    FOLDERS("目录与命名", "保存位置、子目录、文件名模板", Icons.Outlined.Folder)
+    UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update)
 }
-
 internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { null }
 
 @Composable
 internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 46.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -57,7 +53,7 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
-            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(10.dp))
+            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {

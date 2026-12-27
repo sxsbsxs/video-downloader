@@ -77,7 +77,7 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                 onValueChange = {
                     customUserAgent = it
                     runCatching { YoutubeSettingsValidation.normalizeUserAgent(it) }
-                        .onSuccess { saveSettings(youtubeSettings.copy(customUserAgent = normalized)) }
+                        .onSuccess { normalized -> saveSettings(youtubeSettings.copy(customUserAgent = normalized)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("自定义 User-Agent") },
