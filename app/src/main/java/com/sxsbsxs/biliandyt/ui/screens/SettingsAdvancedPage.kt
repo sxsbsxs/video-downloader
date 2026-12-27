@@ -102,14 +102,14 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
         }
         SettingsGroup("配置迁移与备份", sectionId = "advanced.backup") {
             Text(
-                "仅迁移下载偏好，不包含 Cookie、令牌或代理密码。",
+                "备份包含外观、通用行为、队列和下载/媒体偏好；Cookie、PO Token、代理凭据及 SAF 目录授权不会导出。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedButton(
                 onClick = { onExportSettings() },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("导出全部设置为 JSON") }
+            ) { Text("导出设置备份 JSON") }
             Button(
                 onClick = { onImportSettings() },
                 modifier = Modifier.fillMaxWidth()
