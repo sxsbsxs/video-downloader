@@ -364,7 +364,13 @@ fun SettingsScreen(
                         )
                     } else {
                         SettingsGroup("搜索结果（" + filteredSettings.size + "）") {
-                            filteredSettings.forEach { item ->
+                            filteredSettings.forEachIndexed { index, item ->
+                                if (index > 0) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 8.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)
+                                    )
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth()
                                         .clickable {
@@ -372,7 +378,7 @@ fun SettingsScreen(
                                             focusTarget = item.sectionId
                                             searchQuery = ""
                                         }
-                                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                                        .padding(horizontal = 9.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
