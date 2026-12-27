@@ -85,7 +85,7 @@ The source changes on `work/settings-ia-rebuild-20261227` supersede the initial 
 
 - The settings home exposes the canonical seven destinations only. Folder configuration remains inside 下载与存储; account/Cookie management remains inside 网络、代理与账号认证; About/license content remains inside 更新与关于. Legacy dispatcher branches for separate FOLDERS / ACCOUNTS / ABOUT pages are removed.
 - The search catalogue now has 64 specific searchable entries and 44 unique destination anchors. Each catalogue target was checked against an actual settings group or the account page's `BringIntoViewRequester`; no unresolved target or duplicate section anchor remains.
-- Cookie profile screen keeps import actions in its overflow menu only. QR login and WebView login remain visible in the page body; the account center is no longer hidden behind the overflow menu.
+- QR login, WebView login, and the Cookie enable switch are centralized in the 账号与授权 page. The Cookie profile screen now manages saved profiles, enable/disable per profile, import, and manual creation; its overflow menu contains import actions only.
 - Settings rows now use a 48dp minimum touch height while retaining compact 26dp category icon containers and 16dp group surfaces.
 - Diagnostic log export is implemented through SAF as a text file. Existing task logs are re-sanitized at export, URL text is masked, and the combined export is size-bounded. There is no independent global Debug toggle; the UI states this rather than inventing one.
 - The Update/About page now reports whether the current ABI package contains executable FFmpeg/ffprobe binaries and provides a direct Android install-source permission entry.
