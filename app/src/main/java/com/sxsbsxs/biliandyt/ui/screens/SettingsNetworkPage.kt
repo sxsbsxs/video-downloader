@@ -69,6 +69,9 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
         var proxyDraft by remember(youtubeSettings.proxy) { mutableStateOf(youtubeSettings.proxy) }
         var proxyError by remember { mutableStateOf<String?>(null) }
         var requestValidationError by remember { mutableStateOf<String?>(null) }
+        var userAgentError by remember { mutableStateOf<String?>(null) }
+        var rateError by remember { mutableStateOf<String?>(null) }
+        var bufferError by remember { mutableStateOf<String?>(null) }
         var downloadDelayDraft by remember(youtubeSettings.downloadDelaySeconds) {
             mutableFloatStateOf(youtubeSettings.downloadDelaySeconds.toFloat())
         }
@@ -90,11 +93,19 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                 onValueChange = {
                     customUserAgent = it
                     runCatching { YoutubeSettingsValidation.normalizeUserAgent(it) }
-                        .onSuccess { normalized -> saveSettings(youtubeSettings.copy(customUserAgent = normalized)) }
+                        .onSuccess { normalized ->
+                            userAgentError = null
+                            saveSettings(youtubeSettings.copy(customUserAgent = normalized))
+                        }
+                        .onFailure { userAgentError = it.message ?: "User-Agent 格式无效" }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                isError = userAgentError != null,
                 label = { Text("自定义 User-Agent") },
                 placeholder = { Text("留空使用 yt-dlp 默认值") },
+                supportingText = {
+                    Text(userAgentError ?: "最多 256 个字符；不允许换行或控制字符。")
+                },
                 singleLine = true
             )
             var refererDraft by remember(youtubeSettings.customReferer) {
@@ -239,25 +250,41 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
             }
             var rate by remember(youtubeSettings.rateLimit) { mutableStateOf(youtubeSettings.rateLimit) }
             var buffer by remember(youtubeSettings.bufferSize) { mutableStateOf(youtubeSettings.bufferSize) }
-            OutlinedTextField(rate, {
-                rate = it
-                runCatching {
-                    YoutubeSettingsValidation.normalizeRate(it)
-                    YoutubeSettingsValidation.normalizeBuffer(buffer)
-                }.onSuccess {
-                    saveSettings(youtubeSettings.copy(rateLimit = rate.trim(), bufferSize = buffer.trim()))
-                }
-            }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("全局下载速度上限") }, placeholder = { Text("例如 2M；留空表示不限速") }, singleLine = true)
-            OutlinedTextField(buffer, {
-                buffer = it
-                runCatching {
-                    YoutubeSettingsValidation.normalizeRate(rate)
-                    YoutubeSettingsValidation.normalizeBuffer(it)
-                }.onSuccess {
-                    saveSettings(youtubeSettings.copy(rateLimit = rate.trim(), bufferSize = buffer.trim()))
-                }
-            }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("接收缓冲区大小") }, placeholder = { Text("例如 16M，留空使用默认值") }, singleLine = true)
+            OutlinedTextField(
+                value = rate,
+                onValueChange = { value ->
+                    rate = value
+                    runCatching { YoutubeSettingsValidation.normalizeRate(value) }
+                        .onSuccess { normalized ->
+                            rateError = null
+                            saveSettings(youtubeSettings.copy(rateLimit = normalized))
+                        }
+                        .onFailure { rateError = it.message ?: "限速格式无效" }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                isError = rateError != null,
+                label = { Text("全局下载速度上限") },
+                placeholder = { Text("例如 2M；留空表示不限速") },
+                supportingText = { Text(rateError ?: "支持 K、M、G 单位；留空表示不限速。") },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = buffer,
+                onValueChange = { value ->
+                    buffer = value
+                    runCatching { YoutubeSettingsValidation.normalizeBuffer(value) }
+                        .onSuccess { normalized ->
+                            bufferError = null
+                            saveSettings(youtubeSettings.copy(bufferSize = normalized))
+                        }
+                        .onFailure { bufferError = it.message ?: "缓冲区格式无效" }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                isError = bufferError != null,
+                label = { Text("接收缓冲区大小") },
+                placeholder = { Text("例如 16M，留空使用默认值") },
+                supportingText = { Text(bufferError ?: "支持 K、M、G 单位；留空使用 yt-dlp 默认值。") },
+                singleLine = true
+            )
         }
 }
