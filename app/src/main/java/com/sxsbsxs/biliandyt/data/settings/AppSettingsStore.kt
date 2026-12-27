@@ -662,7 +662,7 @@ class AppSettingsStore(private val context: Context) {
     val generalPreferences: Flow<AppGeneralPreferences> = context.appSettingsDataStore.data.map { p ->
         AppGeneralPreferences(
             startupDestination = p[Keys.STARTUP_DESTINATION]?.takeIf { it in setOf("HOME", "DOWNLOADS") } ?: "HOME",
-            clipboardLinkDetection = p[Keys.CLIPBOARD_LINK_DETECTION] ?: false,
+            clipboardLinkDetection = p[Keys.CLIPBOARD_LINK_DETECTION] ?: true,
             receiveSharedLinks = p[Keys.RECEIVE_SHARED_LINKS] ?: true,
             progressNotifications = p[Keys.PROGRESS_NOTIFICATIONS] ?: true,
             failureNotifications = p[Keys.FAILURE_NOTIFICATIONS] ?: true,
