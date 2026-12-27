@@ -94,11 +94,13 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, save
         }
         SettingsGroup("基础下载行为", sectionId = "download.behavior") {
             Text("B站原生下载重试次数", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0, 1, 3, 5).forEach { times ->
-                    FilterChip(selected = youtubeSettings.biliRetryCount == times,
+            FlowRowCompat {
+                listOf(0, 1, 3, 5, 10, 15, 20).forEach { times ->
+                    FilterChip(
+                        selected = youtubeSettings.biliRetryCount == times,
                         onClick = { saveSettings(youtubeSettings.copy(biliRetryCount = times)) },
-                        label = { Text("${times}次", fontSize = 12.sp) })
+                        label = { Text("${times} 次", fontSize = 12.sp) }
+                    )
                 }
             }
     
