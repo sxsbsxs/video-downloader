@@ -2,8 +2,8 @@ package com.sxsbsxs.biliandyt.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Neutral surfaces with a restrained technical-blue accent.
-val PrimaryLight = Color(0xFF0061A4)
+// Neutral Material surfaces with the muted rose accent used by the YTDLnis 1.9.2 reference UI.
+val PrimaryLight = Color(0xFF9B405B)
 val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFD1E4FF)
 val OnPrimaryContainerLight = Color(0xFF001D36)
@@ -34,7 +34,7 @@ val SurfaceContainerLight = Color(0xFFECEEF4)
 val SurfaceContainerHighLight = Color(0xFFE6E8EF)
 val SurfaceContainerHighestLight = Color(0xFFE0E2E9)
 
-val PrimaryDark = Color(0xFF8FCBFF)
+val PrimaryDark = Color(0xFFFFB1C1)
 val OnPrimaryDark = Color(0xFF003354)
 val PrimaryContainerDark = Color(0xFF004A77)
 val OnPrimaryContainerDark = Color(0xFFD1E4FF)

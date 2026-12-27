@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.nestedScroll
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -261,37 +262,51 @@ fun SettingsScreen(
     }
     BackHandler { leaveOrUp() }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().zIndex(1f),
-            shape = androidx.compose.ui.graphics.RectangleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp,
-            shadowElevation = 2.dp
-        ) {
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 18.dp, top = 5.dp, bottom = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+    val scrollBehavior = remember(page == null) {
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    }
+
+    Column(
+        Modifier.fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        if (page == null) {
+            LargeTopAppBar(
+                title = { Text("设置") },
+                navigationIcon = {
                     IconButton(onClick = { leaveOrUp() }) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
                     }
+                },
+                scrollBehavior = scrollBehavior,
+                expandedHeight = 148.dp,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        } else {
+            TopAppBar(
+                title = {
                     Text(
                         page?.title ?: "设置",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-                HorizontalDivider(
-                    thickness = 0.7.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
+                },
+                navigationIcon = {
+                    IconButton(onClick = { leaveOrUp() }) {
+                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface
                 )
-            }
+            )
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
@@ -381,15 +396,18 @@ fun SettingsScreen(
                         }
                     }
                 } else {
-                    SettingsGroup("设置分类") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
                         listOf(
                             SettingsPage.APPEARANCE,
                             SettingsPage.DOWNLOAD,
                             SettingsPage.PROCESSING,
                             SettingsPage.NETWORK,
-                            SettingsPage.ADVANCED,
+                            SettingsPage.UPDATING,
                             SettingsPage.QUEUE,
-                            SettingsPage.UPDATING
+                            SettingsPage.ADVANCED
                         ).forEachIndexed { index, entry ->
                             SettingsEntry(entry, entry.subtitle) {
                                 page = entry
@@ -397,8 +415,8 @@ fun SettingsScreen(
                             }
                             if (index < 6) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = 48.dp, end = 8.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                    modifier = Modifier.padding(start = 62.dp, end = 20.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
                                 )
                             }
                         }

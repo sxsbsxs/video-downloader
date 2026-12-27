@@ -31,13 +31,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 internal enum class SettingsPage(val title: String, val subtitle: String, val icon: ImageVector) {
-    APPEARANCE("通用与外观", "主题、启动、剪贴板、通知与界面行为", Icons.Outlined.Palette),
-    DOWNLOAD("下载与存储", "保存目录、文件命名、分片并发、归档与临时文件", Icons.Outlined.Download),
-    PROCESSING("默认格式与媒体处理", "画质、编码、字幕、封面与 FFmpeg", Icons.Outlined.VideoFile),
-    NETWORK("网络、代理与账号认证", "代理、请求头、扫码登录与 Cookie", Icons.Outlined.Wifi),
-    ADVANCED("运行时与高级", "yt-dlp、aria2c、PO Token、参数与备份", Icons.Outlined.Tune),
-    QUEUE("队列与历史", "活动任务数、并行或顺序、网络约束与历史保留", Icons.Outlined.Folder),
-    UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update),
+    APPEARANCE("通用", "外观、启动方式、剪贴板与通知", Icons.Outlined.Palette),
+    DOWNLOAD("文件夹与下载", "保存位置、下载行为、并发与归档", Icons.Outlined.Download),
+    PROCESSING("媒体处理", "默认格式、画质、字幕、封面与编码", Icons.Outlined.VideoFile),
+    NETWORK("网络与账号", "代理、请求身份、Cookie 与网站登录", Icons.Outlined.Wifi),
+    ADVANCED("高级", "yt-dlp、下载引擎、PO Token 与备份", Icons.Outlined.Tune),
+    QUEUE("队列与历史", "并发策略、启动条件与历史保留", Icons.Outlined.Folder),
+    UPDATING("更新与关于", "应用版本、yt-dlp 运行时与开源许可", Icons.Outlined.Update),
 }
 
 internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { null }
@@ -46,36 +46,36 @@ internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { nul
 internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp),
         color = androidx.compose.ui.graphics.Color.Transparent,
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(4.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Icon(
                 page.icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(page.title, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(page.title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     summary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -174,14 +174,13 @@ internal fun SettingsGroup(
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
-            color = if (focused) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp)
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp)
         )
         Column(
             modifier = Modifier.fillMaxWidth()
-                .then(if (focused) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.04f), RoundedCornerShape(8.dp)) else Modifier),
+                .then(if (focused) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.035f), RoundedCornerShape(4.dp)) else Modifier),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             content = content
         )
@@ -198,19 +197,25 @@ internal fun SettingsSwitchRow(
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(4.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+        Icon(
+            settingPreferenceIcon(title),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(23.dp)
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             if (detail.isNotBlank()) {
                 Text(
                     detail,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -233,6 +238,20 @@ internal fun SettingsSwitchRow(
                 disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline
             )
         )
+    }
+}
+
+private fun settingPreferenceIcon(title: String): ImageVector {
+    val key = title.lowercase()
+    return when {
+        listOf("cookie", "登录", "账号", "认证").any(key::contains) -> Icons.Outlined.AccountCircle
+        listOf("代理", "网络", "请求", "连接", "ipv4").any(key::contains) -> Icons.Outlined.Wifi
+        listOf("目录", "文件", "保存", "文件夹", "归档").any(key::contains) -> Icons.Outlined.Folder
+        listOf("视频", "画质", "格式", "编码", "封面", "字幕", "音频", "ffmpeg").any(key::contains) -> Icons.Outlined.VideoFile
+        listOf("通知", "启动", "剪贴板", "主题", "颜色").any(key::contains) -> Icons.Outlined.Palette
+        listOf("更新", "版本").any(key::contains) -> Icons.Outlined.Update
+        listOf("队列", "任务", "重试", "并发", "历史", "速度", "分片", "下载").any(key::contains) -> Icons.Outlined.Download
+        else -> Icons.Outlined.Tune
     }
 }
 
