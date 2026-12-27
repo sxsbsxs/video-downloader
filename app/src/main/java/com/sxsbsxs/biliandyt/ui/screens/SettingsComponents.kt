@@ -1,6 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -144,66 +145,6 @@ internal fun SettingsSectionTitle(title: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp)
     )
-}
-
-@Composable
-internal fun SettingsHeroCard(
-    defaultQuality: String,
-    themeLabel: String,
-    accountSummary: String
-) {
-    val qualityLabel = if (defaultQuality.equals("BEST", ignoreCase = true)) {
-        "最佳画质"
-    } else {
-        defaultQuality
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ProfileStat("默认画质", qualityLabel, Modifier.weight(1f))
-            StatDivider()
-            ProfileStat("外观", themeLabel, Modifier.weight(1f))
-            StatDivider()
-            ProfileStat("登录凭证", accountSummary, Modifier.weight(1.15f))
-        }
-    }
-}
-
-@Composable
-private fun StatDivider() {
-    Box(
-        Modifier.padding(horizontal = 7.dp).width(1.dp).height(26.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f))
-    )
-}
-
-@Composable
-private fun ProfileStat(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-    }
 }
 
 @Composable

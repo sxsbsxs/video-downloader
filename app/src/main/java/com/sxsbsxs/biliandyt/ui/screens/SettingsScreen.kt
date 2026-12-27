@@ -329,9 +329,11 @@ fun SettingsScreen(
                                                             focusTarget = SettingsSearchTarget(item.sectionId, item.title)
                                                         }
                                                         item.sectionId == "root.backup" && item.title == "导出设置" -> {
+                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
                                                             exportSettingsLauncher.launch("media-downloader-settings.json")
                                                         }
                                                         item.sectionId == "root.backup" && item.title == "导入设置" -> {
+                                                            focusTarget = SettingsSearchTarget(item.sectionId, item.title)
                                                             importSettingsLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                                                         }
                                                         else -> {

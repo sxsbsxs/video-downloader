@@ -1,6 +1,5 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -36,176 +35,152 @@ internal fun SettingsAccountsPage(
     onManageYoutubeCookies: () -> Unit,
     onClearAccount: (String) -> Unit
 ) {
-    SettingsGroup("账号与授权", sectionId = "network.accounts") {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    SettingsGroup("扫码登录", sectionId = "network.accounts") {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        AuthMethodCard(
-            icon = Icons.Outlined.QrCodeScanner,
-            title = "扫码登录",
-            subtitle = "选择平台，使用对应的官方手机客户端确认授权。"
-        ) {
-            AccountStatusBadge(
-                label = if (biliCookieSaved) "凭证已保存" else "尚未授权",
-                active = biliCookieSaved
+            Icon(
+                Icons.Outlined.QrCodeScanner,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
             )
-            if (biliCookieSaved && !biliAccountName.isNullOrBlank()) {
-                AccountIdentityRow(
-                    name = biliAccountName,
-                    avatar = biliAccountFace,
-                    detail = "扫码授权账号"
-                )
-            } else {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("平台扫码授权", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "授权后可在支持的平台使用已保存的登录状态。",
+                    "通过平台官方客户端确认登录。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Button(
+            AccountStatusBadge(
+                label = if (biliCookieSaved) "已授权" else "未登录",
+                active = biliCookieSaved
+            )
+        }
+        if (biliCookieSaved && !biliAccountName.isNullOrBlank()) {
+            AccountIdentityRow(
+                name = biliAccountName,
+                avatar = biliAccountFace,
+                detail = "扫码授权账号"
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilledTonalButton(
                 onClick = onBiliLogin,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                modifier = Modifier.heightIn(min = 44.dp)
             ) {
-                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (biliCookieSaved) "管理扫码授权" else "选择平台并扫码登录")
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (biliCookieSaved) "管理授权" else "选择平台并扫码")
             }
+            Spacer(Modifier.weight(1f))
             if (biliCookieSaved) {
                 TextButton(
                     onClick = { onClearAccount("bili") },
-                    modifier = Modifier.align(Alignment.End),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("退出扫码登录")
+                    Text("退出")
                 }
             }
         }
+    }
 
-        AuthMethodCard(
-            icon = Icons.Outlined.Web,
-            title = "网页 Cookie 登录",
-            subtitle = "在内置浏览器登录账号，再将网站 Cookie 安全保存在本机。"
+    SettingsGroup("网页 Cookie", sectionId = "network.accounts") {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AccountStatusBadge(
-                label = if (youtubeCookieSaved) "Cookie 已保存" else "尚未登录",
-                active = youtubeCookieSaved
+            Icon(
+                Icons.Outlined.Web,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
             )
-            if (youtubeCookieSaved && !youtubeAccountName.isNullOrBlank()) {
-                AccountIdentityRow(
-                    name = youtubeAccountName,
-                    avatar = youtubeAccountAvatar,
-                    detail = youtubeAccountHandle
-                )
-            } else {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("网页登录", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "可登录 YouTube 等网站，也可以导入已有的 Cookie 备份文件。",
+                    "在应用内浏览器登录，再加密保存网站 Cookie。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            AccountStatusBadge(
+                label = if (youtubeCookieSaved) "已保存" else "未登录",
+                active = youtubeCookieSaved
+            )
+        }
+        if (youtubeCookieSaved && !youtubeAccountName.isNullOrBlank()) {
+            AccountIdentityRow(
+                name = youtubeAccountName,
+                avatar = youtubeAccountAvatar,
+                detail = youtubeAccountHandle
+            )
+        }
+        FlowRowCompat {
+            Button(
+                onClick = onYoutubeLogin,
+                modifier = Modifier.heightIn(min = 44.dp)
             ) {
-                Button(
-                    onClick = onYoutubeLogin,
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                ) {
-                    Icon(Icons.Outlined.Web, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (youtubeCookieSaved) "更新登录" else "网页登录")
-                }
-                FilledTonalButton(
-                    onClick = onManageYoutubeCookies,
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                ) {
-                    Text("管理 Cookie")
-                }
+                Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (youtubeCookieSaved) "更新登录" else "网页登录")
             }
-            TextButton(
+            FilledTonalButton(
+                onClick = onManageYoutubeCookies,
+                modifier = Modifier.heightIn(min = 44.dp)
+            ) {
+                Text("管理 Cookie")
+            }
+            OutlinedButton(
                 onClick = onImportYoutubeBackup,
-                modifier = Modifier.align(Alignment.Start)
+                modifier = Modifier.heightIn(min = 44.dp)
             ) {
                 Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("导入 Cookie 备份")
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    Icons.Outlined.Security,
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "登录凭证使用 Android Keystore 加密保存在本机。",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("导入备份")
             }
             if (youtubeCookieSaved) {
                 TextButton(
                     onClick = { onClearAccount("youtube") },
-                    modifier = Modifier.align(Alignment.End),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = 44.dp)
                 ) {
-                    Text("清除网页登录 Cookie")
+                    Text("退出登录")
                 }
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun AuthMethodCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(13.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            content()
+            Icon(
+                Icons.Outlined.Security,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "Cookie 凭证由 Android Keystore 加密保存在本机，不会进入设置备份。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
