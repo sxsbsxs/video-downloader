@@ -70,7 +70,7 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
     var developerOptionsExpanded by remember { mutableStateOf(false) }
     val searchTarget = LocalSettingsSearchTarget.current
     LaunchedEffect(searchTarget) {
-        if (searchTarget == "advanced.token.profiles" || searchTarget == "advanced.templates") {
+        if (searchTarget == "advanced.player" || searchTarget == "advanced.token.profiles" || searchTarget == "advanced.templates") {
             developerOptionsExpanded = true
         }
     }
