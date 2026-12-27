@@ -567,7 +567,8 @@ internal fun AppContent(
                         },
                         onCleanupTemporaryFiles = { cleanupTemporaryFiles() },
                         openUpdateOnStart = subPage == SubPage.SETTINGS_UPDATE,
-                        openAccountsOnStart = subPage == SubPage.SETTINGS_ACCOUNTS
+                        openAccountsOnStart = subPage == SubPage.SETTINGS_ACCOUNTS,
+                        bottomSystemInset = rootNavInset
                     )
                 SubPage.FORMATS -> FormatSelectionScreen(
                     sourceText = pendingInput,

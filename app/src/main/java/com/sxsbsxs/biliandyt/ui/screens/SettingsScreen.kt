@@ -93,7 +93,8 @@ fun SettingsScreen(
     onClearBiliCookie: () -> Unit,
     onCleanupTemporaryFiles: () -> Unit,
     openUpdateOnStart: Boolean = false,
-    openAccountsOnStart: Boolean = false
+    openAccountsOnStart: Boolean = false,
+    bottomSystemInset: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     var page by remember(openUpdateOnStart, openAccountsOnStart) {
         mutableStateOf<SettingsPage?>(
@@ -244,7 +245,8 @@ fun SettingsScreen(
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = 18.dp)
+                .padding(bottom = bottomSystemInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (page == null) {
