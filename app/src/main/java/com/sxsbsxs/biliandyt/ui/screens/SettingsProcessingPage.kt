@@ -158,6 +158,7 @@ internal fun SettingsProcessingPage(
                                 )
                             )
                         },
+                        enabled = youtubeSettings.sponsorBlock,
                         label = { Text(label) }
                     )
                 }
@@ -174,12 +175,14 @@ internal fun SettingsProcessingPage(
                 value = sponsorApiDraft,
                 onValueChange = { sponsorApiDraft = it },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = youtubeSettings.sponsorBlock,
                 label = { Text("SponsorBlock API 地址（可选）") },
                 supportingText = { Text("留空使用官方 sponsor.ajay.app；仅支持 http/https 地址。") },
                 singleLine = true
             )
             Button(
                 onClick = { saveSettings(youtubeSettings.copy(sponsorBlockApiUrl = sponsorApiDraft.trim())) },
+                enabled = youtubeSettings.sponsorBlock,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("保存 API 地址") }
     }
@@ -362,6 +365,7 @@ internal fun SettingsProcessingPage(
                         .onSuccess { saveSettings(youtubeSettings.copy(preferredVideoFormatId = it)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = advancedFormatOptions,
                 label = { Text("首选视频格式 ID / 选择器") },
                 supportingText = { Text("留空自动选择；可填 137，也可填 yt-dlp 格式选择器。") },
                 singleLine = true
@@ -377,6 +381,7 @@ internal fun SettingsProcessingPage(
                         .onSuccess { saveSettings(youtubeSettings.copy(preferredAudioFormatId = it)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = advancedFormatOptions,
                 label = { Text("首选音频格式 ID / 选择器") },
                 supportingText = { Text("留空自动选择；可填 251 等源站格式 ID。") },
                 singleLine = true
@@ -388,7 +393,7 @@ internal fun SettingsProcessingPage(
             ) {
                 saveSettings(youtubeSettings.copy(formatSortingEnabled = it))
             }
-            if (youtubeSettings.formatSortingEnabled) {
+            {
                 var videoSort by remember(youtubeSettings.videoFormatSort) {
                     mutableStateOf(youtubeSettings.videoFormatSort)
                 }
@@ -400,6 +405,7 @@ internal fun SettingsProcessingPage(
                             .onSuccess { saveSettings(youtubeSettings.copy(videoFormatSort = it)) }
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = youtubeSettings.formatSortingEnabled,
                     label = { Text("视频格式排序") },
                     placeholder = { Text("+res,+fps,+vcodec") },
                     singleLine = true
@@ -415,6 +421,7 @@ internal fun SettingsProcessingPage(
                             .onSuccess { saveSettings(youtubeSettings.copy(audioFormatSort = it)) }
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = youtubeSettings.formatSortingEnabled,
                     label = { Text("音频格式排序") },
                     placeholder = { Text("+abr,+asr,+acodec") },
                     singleLine = true
@@ -428,7 +435,12 @@ internal fun SettingsProcessingPage(
                 "保存视频源站提供的字幕文件；有些视频没有字幕，或只提供特定语言。",
                 youtubeSettings.writeSubtitles
             ) {
-                saveSettings(youtubeSettings.copy(writeSubtitles = it))
+                saveSettings(
+                    youtubeSettings.copy(
+                        writeSubtitles = it,
+                        burnSubtitles = if (it) youtubeSettings.burnSubtitles else false
+                    )
+                )
             }
             var manualSubtitleLanguages by remember(youtubeSettings.subtitleLanguages) {
                 mutableStateOf(youtubeSettings.subtitleLanguages)
@@ -441,6 +453,7 @@ internal fun SettingsProcessingPage(
                         .onSuccess { saveSettings(youtubeSettings.copy(subtitleLanguages = it)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = youtubeSettings.writeSubtitles,
                 label = { Text("手动字幕语言") },
                 supportingText = {
                     Text("all 或逗号分隔，如 zh-Hans,en")
@@ -458,6 +471,7 @@ internal fun SettingsProcessingPage(
                     FilterChip(
                         selected = youtubeSettings.subtitleFormat == value,
                         onClick = { saveSettings(youtubeSettings.copy(subtitleFormat = value)) },
+                        enabled = youtubeSettings.writeSubtitles || youtubeSettings.writeAutoSubtitles,
                         label = { Text(label) }
                     )
                 }
@@ -465,7 +479,8 @@ internal fun SettingsProcessingPage(
             SettingsSwitchRow(
                 "嵌入后保留外部字幕文件",
                 "同时保留下载的字幕文件并嵌入媒体。",
-                youtubeSettings.keepSubtitleFiles
+                youtubeSettings.keepSubtitleFiles,
+                enabled = youtubeSettings.writeSubtitles || youtubeSettings.writeAutoSubtitles
             ) {
                 saveSettings(youtubeSettings.copy(keepSubtitleFiles = it))
             }
@@ -493,7 +508,12 @@ internal fun SettingsProcessingPage(
             SettingsSwitchRow("下载封面图片", "额外保存独立缩略图文件。", youtubeSettings.writeThumbnail) {
                 saveSettings(youtubeSettings.copy(writeThumbnail = it))
             }
-            SettingsSwitchRow("嵌入字幕", "将已下载字幕封装进支持的媒体容器。", youtubeSettings.embedSubtitles) {
+            SettingsSwitchRow(
+                "嵌入字幕",
+                "将已下载字幕封装进支持的媒体容器。",
+                youtubeSettings.embedSubtitles,
+                enabled = youtubeSettings.writeSubtitles || youtubeSettings.writeAutoSubtitles
+            ) {
                 saveSettings(youtubeSettings.copy(embedSubtitles = it))
             }
             SettingsSwitchRow("嵌入章节", "保留视频章节标记并写入媒体文件。", youtubeSettings.embedChapters) {
@@ -568,6 +588,7 @@ internal fun SettingsProcessingPage(
                         .onSuccess { saveSettings(youtubeSettings.copy(subtitleAutoLanguages = it)) }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = youtubeSettings.writeAutoSubtitles,
                 label = { Text("自动生成字幕语言") },
                 supportingText = { Text("all 或逗号分隔的语言代码") }
             )
