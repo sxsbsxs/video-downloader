@@ -122,7 +122,7 @@ fun SettingsScreen(
         mutableStateOf(
             when {
                 openUpdateOnStart -> SettingsSearchTarget(sectionId = "updates.app")
-                openAccountsOnStart -> SettingsSearchTarget(sectionId = "network.accounts")
+                openAccountsOnStart -> SettingsSearchTarget(sectionId = "network.accounts.qr")
                 else -> null
             }
         )
@@ -250,6 +250,8 @@ fun SettingsScreen(
     }
     BackHandler { leaveOrUp() }
 
+    val settingsScrollState = rememberScrollState()
+    LaunchedEffect(page) { settingsScrollState.scrollTo(0) }
     val appBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(
         Modifier.fillMaxSize()
@@ -271,7 +273,7 @@ fun SettingsScreen(
         )
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(settingsScrollState)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = bottomSystemInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -509,7 +511,7 @@ fun SettingsScreen(
                                     last = true
                                 ) {
                                     page = SettingsPage.ACCOUNTS
-                                    focusTarget = SettingsSearchTarget(sectionId = "network.accounts")
+                                    focusTarget = SettingsSearchTarget(sectionId = "network.accounts.qr")
                                 }
                             }
                         }

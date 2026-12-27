@@ -35,7 +35,7 @@ internal fun SettingsAccountsPage(
     onManageYoutubeCookies: () -> Unit,
     onClearAccount: (String) -> Unit
 ) {
-    SettingsGroup("扫码登录", sectionId = "network.accounts") {
+    SettingsGroup("扫码登录", sectionId = "network.accounts.qr") {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(4.dp))
@@ -94,7 +94,7 @@ internal fun SettingsAccountsPage(
         }
     }
 
-    SettingsGroup("网页 Cookie", sectionId = "network.accounts") {
+    SettingsGroup("网页 Cookie", sectionId = "network.accounts.web") {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(4.dp))
