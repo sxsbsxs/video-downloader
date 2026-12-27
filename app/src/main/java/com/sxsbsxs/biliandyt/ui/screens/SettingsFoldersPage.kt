@@ -161,6 +161,18 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
         var separateTemplates by remember(templatesDiffer) {
             mutableStateOf(templatesDiffer)
         }
+        val searchTarget = LocalSettingsSearchTarget.current
+        LaunchedEffect(searchTarget) {
+            if (searchTarget in setOf(
+                "download.filename.youtube.video",
+                "download.filename.youtube.audio",
+                "download.filename.bili.video",
+                "download.filename.bili.audio",
+                "download.filename.bili.mixed"
+            )) {
+                separateTemplates = true
+            }
+        }
         SettingsGroup("文件名模板", sectionId = "download.filename.template") {
             Text(
                 "视频标题、UP 主、分集、序号、画质、日期和媒体 ID 都可以作为变量。",
@@ -206,6 +218,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             if (separateTemplates) {
                 FilenameTemplateEditor(
                     label = "YouTube / 通用视频",
+                    searchAnchorId = "download.filename.youtube.video",
                     template = youtubeSettings.youtubeOutputTemplate,
                     youtubeSyntax = true,
                     extension = youtubeSettings.container,
@@ -215,6 +228,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 )
                 FilenameTemplateEditor(
                     label = "YouTube / 通用音频",
+                    searchAnchorId = "download.filename.youtube.audio",
                     template = youtubeSettings.youtubeAudioOutputTemplate,
                     youtubeSyntax = true,
                     extension = youtubeSettings.audioFormat,
@@ -224,6 +238,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 )
                 FilenameTemplateEditor(
                     label = "Bilibili / 视频",
+                    searchAnchorId = "download.filename.bili.video",
                     template = youtubeSettings.biliVideoNameTemplate,
                     youtubeSyntax = false,
                     extension = youtubeSettings.biliOutputContainer,
@@ -233,6 +248,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 )
                 FilenameTemplateEditor(
                     label = "Bilibili / 音频",
+                    searchAnchorId = "download.filename.bili.audio",
                     template = youtubeSettings.biliAudioNameTemplate,
                     youtubeSyntax = false,
                     extension = youtubeSettings.biliOutputContainer,
@@ -242,6 +258,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                 )
                 FilenameTemplateEditor(
                     label = "Bilibili / 视频与音频合并",
+                    searchAnchorId = "download.filename.bili.mixed",
                     template = youtubeSettings.biliMixedNameTemplate,
                     youtubeSyntax = false,
                     extension = youtubeSettings.biliOutputContainer,
@@ -384,6 +401,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
 @Composable
 private fun FilenameTemplateEditor(
     label: String,
+    searchAnchorId: String,
     template: String,
     youtubeSyntax: Boolean,
     extension: String,
@@ -395,7 +413,7 @@ private fun FilenameTemplateEditor(
         mutableStateOf(if (youtubeSyntax) FileNameTemplate.fromYtDlpTemplate(template) else template)
     }
     var error by remember { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    SettingsSearchAnchor(searchAnchorId) {
         OutlinedTextField(
             value = draft,
             onValueChange = { value ->
