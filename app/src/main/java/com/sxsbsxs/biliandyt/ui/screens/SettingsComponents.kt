@@ -32,15 +32,12 @@ import androidx.compose.ui.unit.dp
 
 internal enum class SettingsPage(val title: String, val subtitle: String, val icon: ImageVector) {
     APPEARANCE("通用与外观", "主题、启动、剪贴板、通知与界面行为", Icons.Outlined.Palette),
-    DOWNLOAD("下载与存储", "保存目录、命名、并发、限速与临时文件", Icons.Outlined.Download),
+    DOWNLOAD("下载与存储", "保存目录、文件命名、分片并发、归档与临时文件", Icons.Outlined.Download),
     PROCESSING("默认格式与媒体处理", "画质、编码、字幕、封面与 FFmpeg", Icons.Outlined.VideoFile),
     NETWORK("网络、代理与账号认证", "代理、请求头、扫码登录与 Cookie", Icons.Outlined.Wifi),
     ADVANCED("运行时与高级", "yt-dlp、aria2c、PO Token、参数与备份", Icons.Outlined.Tune),
-    QUEUE("队列与历史", "任务并发、执行策略、历史保留与清理", Icons.Outlined.Folder),
+    QUEUE("队列与历史", "活动任务数、并行或顺序、网络约束与历史保留", Icons.Outlined.Folder),
     UPDATING("更新与关于", "应用、yt-dlp 版本、许可与权限", Icons.Outlined.Update),
-    ACCOUNTS("账号与授权", "扫码登录、网页登录与 Cookie 管理", Icons.Outlined.AccountCircle),
-    ABOUT("关于", "版本、许可与开源信息", Icons.Outlined.Info),
-    FOLDERS("目录与命名", "保存位置、子目录、文件名模板", Icons.Outlined.Folder)
 }
 
 internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { null }
@@ -49,15 +46,15 @@ internal val LocalSettingsSearchTarget = staticCompositionLocalOf<String?> { nul
 internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 46.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
-            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(10.dp))
+            modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -110,11 +107,11 @@ internal fun SettingsHeroCard(
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ProfileStat("默认画质", qualityLabel, Modifier.weight(1f))
@@ -186,12 +183,12 @@ internal fun SettingsGroup(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = if (focused) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 5.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(1.dp),
                 content = content
             )
@@ -209,10 +206,10 @@ internal fun SettingsSwitchRow(
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 46.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
