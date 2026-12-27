@@ -49,8 +49,6 @@ private val COOKIE_SITE_PRESETS = listOf(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CookiesScreen(
-    useCookies: Boolean,
-    onUseCookiesChange: (Boolean) -> Unit,
     profiles: List<YoutubeCookieProfileSummary>,
     onBack: () -> Unit,
     onToggle: (String, Boolean) -> Unit,
@@ -109,23 +107,6 @@ fun CookiesScreen(
                     )
                 }
             }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 62.dp)
-                .clickable { onUseCookiesChange(!useCookies) }
-                .padding(horizontal = 20.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("使用 Cookie", style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    "解析和下载时按域名匹配已启用的登录配置",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(checked = useCookies, onCheckedChange = onUseCookiesChange)
         }
 
         if (profiles.isEmpty()) {
