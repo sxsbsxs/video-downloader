@@ -59,7 +59,6 @@ fun CookiesScreen(
     onImportClipboard: () -> Unit,
     onWebLogin: () -> Unit,
     onQrLogin: () -> Unit,
-    onOpenAccounts: () -> Unit,
     onSaveCustom: suspend (name: String, sourceUrl: String, cookieText: String) -> Unit,
     onLoadCookieText: suspend (String) -> String
 ) {
@@ -87,7 +86,7 @@ fun CookiesScreen(
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "Cookie 管理菜单")
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "导入 Cookie")
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
@@ -95,7 +94,7 @@ fun CookiesScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        "导入操作",
+                        "导入 Cookie",
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -109,31 +108,6 @@ fun CookiesScreen(
                         text = { Text("从剪贴板导入") },
                         leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
                         onClick = { menuExpanded = false; onImportClipboard() }
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 5.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    Text(
-                        "登录与管理页面",
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    DropdownMenuItem(
-                        text = { Text("扫码登录") },
-                        leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, contentDescription = null) },
-                        onClick = { menuExpanded = false; onQrLogin() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("网页 Cookie 登录") },
-                        leadingIcon = { Icon(Icons.Outlined.Web, contentDescription = null) },
-                        onClick = { menuExpanded = false; onWebLogin() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("账号与授权") },
-                        leadingIcon = { Icon(Icons.Outlined.ManageAccounts, contentDescription = null) },
-                        onClick = { menuExpanded = false; onOpenAccounts() }
                     )
                 }
             }
@@ -188,7 +162,7 @@ fun CookiesScreen(
                     )
                     Button(
                         onClick = onQrLogin,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
