@@ -238,6 +238,38 @@ class DownloadRepositoryTest {
             tasks.value = tasks.value.filterNot { it.id == id }
         }
 
+        override suspend fun deleteOldHistory(cutoffMillis: Long, includeFailed: Boolean): Int {
+            val before = tasks.value.size
+            tasks.value = tasks.value.filterNot { task ->
+                val terminal = task.status in setOf(DownloadStatus.COMPLETED, DownloadStatus.CANCELLED) ||
+                    (includeFailed && task.status == DownloadStatus.FAILED)
+                terminal && (task.completedAt ?: task.updatedAt) < cutoffMillis
+            }
+            return before - tasks.value.size
+        }
+
+        override suspend fun trimHistory(maxItems: Int, includeFailed: Boolean): Int {
+            val terminal = tasks.value.filter { task ->
+                task.status in setOf(DownloadStatus.COMPLETED, DownloadStatus.CANCELLED) ||
+                    (includeFailed && task.status == DownloadStatus.FAILED)
+            }.sortedByDescending { it.completedAt ?: it.updatedAt }
+            val keepIds = terminal.take(maxItems.coerceAtLeast(0)).mapTo(mutableSetOf()) { it.id }
+            val before = tasks.value.size
+            tasks.value = tasks.value.filter { task ->
+                task.status !in setOf(DownloadStatus.COMPLETED, DownloadStatus.CANCELLED, DownloadStatus.FAILED) ||
+                    task.id in keepIds || (!includeFailed && task.status == DownloadStatus.FAILED)
+            }
+            return before - tasks.value.size
+        }
+
+        override suspend fun clearTerminalHistory(): Int {
+            val before = tasks.value.size
+            tasks.value = tasks.value.filterNot {
+                it.status in setOf(DownloadStatus.COMPLETED, DownloadStatus.FAILED, DownloadStatus.CANCELLED)
+            }
+            return before - tasks.value.size
+        }
+
         override suspend fun getInterrupted(): List<DownloadTask> =
             tasks.value.filter {
                 it.status in setOf(
