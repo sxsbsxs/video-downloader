@@ -750,6 +750,11 @@ internal fun AppContent(
 
                 SubPage.YOUTUBE_COOKIES -> com.sxsbsxs.biliandyt.ui.screens.CookiesScreen(
                     profiles = youtubeCookieProfiles,
+                    useCookies = youtubeSettings.useCookies,
+                    onUseCookiesChange = { enabled ->
+                        onYoutubeSettingsChange(youtubeSettings.copy(useCookies = enabled))
+                        message = if (enabled) "Cookie 请求已启用。" else "Cookie 请求已停用。"
+                    },
                     onBack = { subPage = authOrigin },
                     onToggle = { id, enabled ->
                         runAction {

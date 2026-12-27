@@ -63,8 +63,8 @@ fun MoreScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(horizontal = 0.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         MoreSection("下载管理") {
             MoreActionRow(
@@ -134,7 +134,7 @@ fun MoreScreen(
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(18.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -199,7 +199,7 @@ private fun MoreSection(title: String, content: @Composable ColumnScope.() -> Un
             title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 14.dp, bottom = 3.dp)
+            modifier = Modifier.padding(start = 20.dp, top = 7.dp, bottom = 5.dp)
         )
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -219,26 +219,26 @@ private fun MoreActionRow(
     Column {
         Surface(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
             color = Color.Transparent,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(4.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.bodyLarge)
+                    Text(title, style = MaterialTheme.typography.titleMedium)
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -247,14 +247,14 @@ private fun MoreActionRow(
                 Icon(
                     Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(20.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
         if (showDivider) {
             HorizontalDivider(
-                modifier = Modifier.padding(start = 50.dp),
+                modifier = Modifier.padding(start = 62.dp, end = 20.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
         }

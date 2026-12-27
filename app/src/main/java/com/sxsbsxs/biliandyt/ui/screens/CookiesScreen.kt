@@ -1,6 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +53,8 @@ private val COOKIE_SITE_PRESETS = listOf(
 @Composable
 fun CookiesScreen(
     profiles: List<YoutubeCookieProfileSummary>,
+    useCookies: Boolean,
+    onUseCookiesChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
@@ -109,6 +112,28 @@ fun CookiesScreen(
                     )
                 }
             }
+        }
+
+        Row(
+            Modifier.fillMaxWidth()
+                .heightIn(min = 70.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("使用 Cookie", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "允许解析器使用已启用的网站登录配置",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = useCookies,
+                onCheckedChange = onUseCookiesChange
+            )
         }
 
         if (profiles.isEmpty()) {
@@ -244,6 +269,8 @@ fun CookiesScreen(
         ModalBottomSheet(onDismissRequest = { showNewSheet = false }) {
             NewCookieSheetContent(
                 onDismiss = { showNewSheet = false },
+                onImportFile = { showNewSheet = false; onImportFile() },
+                onImportClipboard = { showNewSheet = false; onImportClipboard() },
                 onSave = { name, url, text ->
                     onSaveCustom(name, url, text)
                     showNewSheet = false
@@ -275,6 +302,8 @@ fun CookiesScreen(
 @Composable
 private fun NewCookieSheetContent(
     onDismiss: () -> Unit,
+    onImportFile: () -> Unit,
+    onImportClipboard: () -> Unit,
     onSave: suspend (String, String, String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -365,20 +394,31 @@ private fun NewCookieSheetContent(
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             FilledTonalButton(
                 onClick = {
                     content = clipboard.getText()?.text.orEmpty()
                     contentError = null
                 },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(4.dp))
                 Text("粘贴")
             }
-            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onImportClipboard, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text("直接导入")
+            }
+            TextButton(onClick = onImportFile, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text("选择文件")
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
             TextButton(onClick = onDismiss) { Text("取消") }
             Button(
                 enabled = !saving,
@@ -401,7 +441,7 @@ private fun NewCookieSheetContent(
                     }
 
                     if (content.isBlank()) {
-                        contentError = "请粘贴有效的 Netscape Cookie 内容。导入文件或剪贴板时，先关闭新建窗口，返回 Cookie 管理页并打开导入菜单。"
+                        contentError = "请粘贴有效的 Netscape Cookie 内容，或使用下方的直接导入入口。"
                         return@Button
                     }
                     val parsedCookies = NetscapeCookieCodec.parse(content)
