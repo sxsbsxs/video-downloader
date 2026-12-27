@@ -473,6 +473,10 @@ fun SettingsScreen(
                                 biliAccountName = biliAccountName,
                                 biliAccountFace = biliAccountFace,
                                 onBiliLogin = onBiliLogin,
+                                useCookies = youtubeSettings.useCookies,
+                                onUseCookiesChange = { enabled ->
+                                    saveSettings(youtubeSettings.copy(useCookies = enabled))
+                                },
                                 youtubeCookieSaved = youtubeCookieSaved,
                                 youtubeAccountName = youtubeAccountName,
                                 youtubeAccountHandle = youtubeAccountHandle,
