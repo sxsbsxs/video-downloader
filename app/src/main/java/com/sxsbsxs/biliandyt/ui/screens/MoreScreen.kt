@@ -46,6 +46,7 @@ fun MoreScreen(
     completedCount: Int,
     logCount: Int,
     onOpenDownloads: () -> Unit,
+    onOpenQueue: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -67,8 +68,13 @@ fun MoreScreen(
     ) {
         MoreSection("下载管理") {
             MoreActionRow(
-                Icons.Outlined.Download, "下载与队列",
-                "$activeCount 项进行中 · $completedCount 项已完成",
+                Icons.Outlined.Downloading, "下载队列",
+                "$activeCount 项待处理任务",
+                onOpenQueue, showDivider = true
+            )
+            MoreActionRow(
+                Icons.Outlined.Download, "已下载媒体",
+                "$completedCount 个已完成文件",
                 onOpenDownloads, showDivider = true
             )
             MoreActionRow(
