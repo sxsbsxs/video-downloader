@@ -597,7 +597,13 @@ fun ErrorBanner(message: String, action: String? = null, onAction: (() -> Unit)?
 }
 
 @Composable
-fun EmptyState(title: String, description: String? = null, action: String? = null, onAction: (() -> Unit)? = null) {
+fun EmptyState(
+    title: String,
+    description: String? = null,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+    primaryAction: Boolean = false
+) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -625,7 +631,11 @@ fun EmptyState(title: String, description: String? = null, action: String? = nul
         }
         if (action != null && onAction != null) {
             Spacer(Modifier.height(2.dp))
-            SecondaryButton(action, onAction)
+            if (primaryAction) {
+                PrimaryButton(action, onAction, modifier = Modifier.widthIn(min = 176.dp))
+            } else {
+                SecondaryButton(action, onAction)
+            }
         }
     }
 }

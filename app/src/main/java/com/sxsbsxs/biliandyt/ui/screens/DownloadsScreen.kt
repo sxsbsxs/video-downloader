@@ -1,6 +1,5 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -8,7 +7,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -22,7 +20,6 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,7 +69,6 @@ fun DownloadsScreen(
     onStartNow: (String) -> Unit = {},
     onOpenLog: (DownloadTask) -> Unit = {},
     onOpenExternal: (DownloadTask) -> Unit = {},
-    onOpenQueue: (() -> Unit)? = null,
     initialSection: String = "ACTIVE"
 ) {
     var section by remember(initialSection) {
@@ -81,7 +77,6 @@ fun DownloadsScreen(
     var query by remember { mutableStateOf("") }
     var typeFilter by remember { mutableStateOf("all") }
     var sortBy by remember { mutableStateOf("time") }
-    var sortMenu by remember { mutableStateOf(false) }
     var selectedTaskId by remember { mutableStateOf<String?>(null) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -170,29 +165,21 @@ fun DownloadsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
-                                style = MaterialTheme.typography.headlineLarge
-                            )
-                            Text(
-                                "管理任务、队列与本地文件",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         if (selectionMode) {
                             TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全选") }
                             TextButton(onClick = { exitSelection() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("取消") }
-                        } else {
-                            if (onOpenQueue != null) DockAction("队列", onOpenQueue)
-                            if (visible.isNotEmpty()) Spacer(Modifier.width(4.dp))
-                            if (visible.isNotEmpty()) DockAction("选择") { selectionMode = true }
+                        } else if (visible.isNotEmpty()) {
+                            DockAction("选择") { selectionMode = true }
                         }
                     }
                     if (!selectionMode && (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)) {
@@ -205,84 +192,139 @@ fun DownloadsScreen(
                 }
             }
             item {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                    singleLine = true, placeholder = { Text("搜索任务") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                TextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    singleLine = true,
+                    placeholder = { Text("搜索任务") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
                     trailingIcon = {
                         if (query.isNotBlank()) IconButton(onClick = { query = "" }) {
                             Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                         }
                     },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     textStyle = MaterialTheme.typography.bodyMedium,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        cursorColor = MaterialTheme.colorScheme.primary
                     )
                 )
             }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                    items(DownloadSection.entries.toList()) { tab ->
-                        val count = when (tab) {
-                            DownloadSection.ACTIVE -> active.size
-                            DownloadSection.QUEUED -> queued.size
-                            DownloadSection.COMPLETED -> completed.size
-                            DownloadSection.FAILED -> failed.size
-                            DownloadSection.CANCELLED -> cancelled.size
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DownloadSection.entries.toList().chunked(3).forEach { group ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            group.forEach { tab ->
+                                val count = when (tab) {
+                                    DownloadSection.ACTIVE -> active.size
+                                    DownloadSection.QUEUED -> queued.size
+                                    DownloadSection.COMPLETED -> completed.size
+                                    DownloadSection.FAILED -> failed.size
+                                    DownloadSection.CANCELLED -> cancelled.size
+                                }
+                                LibraryTabPill(
+                                    label = tab.label,
+                                    count = count,
+                                    selected = section == tab,
+                                    onClick = { section = tab }
+                                )
+                            }
                         }
-                        LibraryTabPill(
-                            label = tab.label,
-                            count = count,
-                            selected = section == tab,
-                            onClick = { section = tab }
-                        )
                     }
                 }
             }
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box {
-                        Surface(
-                            onClick = { sortMenu = true },
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Outlined.Sort, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(when (sortBy) { "title" -> "按标题"; "size" -> "按大小"; else -> "最近更新" },
-                                    style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                            DropdownMenuItem(text = { Text("最近更新") }, onClick = { sortBy = "time"; sortMenu = false })
-                            DropdownMenuItem(text = { Text("标题") }, onClick = { sortBy = "title"; sortMenu = false })
-                            DropdownMenuItem(text = { Text("文件大小") }, onClick = { sortBy = "size"; sortMenu = false })
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text("排序", modifier = Modifier.width(38.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FilterChip(
+                            selected = sortBy == "time",
+                            onClick = { sortBy = "time" },
+                            label = { Text("最近更新") },
+                            leadingIcon = if (sortBy == "time") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
+                        FilterChip(
+                            selected = sortBy == "title",
+                            onClick = { sortBy = "title" },
+                            label = { Text("标题") },
+                            leadingIcon = if (sortBy == "title") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
+                        FilterChip(
+                            selected = sortBy == "size",
+                            onClick = { sortBy = "size" },
+                            label = { Text("大小") },
+                            leadingIcon = if (sortBy == "size") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text("类型", modifier = Modifier.width(38.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
+                            val selected = typeFilter == value
+                            FilterChip(
+                                selected = selected,
+                                onClick = { typeFilter = value },
+                                label = { Text(label) },
+                                leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                border = null
+                            )
                         }
                     }
-                    FilterChip(selected = typeFilter == "audio",
-                        onClick = { typeFilter = if (typeFilter == "audio") "all" else "audio" },
-                        label = { Text("音频") }, shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ), border = null)
-                    FilterChip(selected = typeFilter == "video",
-                        onClick = { typeFilter = if (typeFilter == "video") "all" else "video" },
-                        label = { Text("视频") }, shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ), border = null)
                 }
             }
             if (visible.isEmpty()) {
@@ -290,8 +332,8 @@ fun DownloadsScreen(
                     Box(Modifier.fillParentMaxHeight(0.58f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when {
                             query.isNotBlank() -> EmptyState("没有匹配的任务", "换个关键词试试。")
-                            section == DownloadSection.ACTIVE -> EmptyState("暂无进行中的任务", null, "新建下载", onGoHome)
-                            section == DownloadSection.QUEUED -> EmptyState("队列为空", null, "新建下载", onGoHome)
+                            section == DownloadSection.ACTIVE -> EmptyState("暂无进行中的任务", null, "新建下载", onGoHome, primaryAction = true)
+                            section == DownloadSection.QUEUED -> EmptyState("队列为空", null, "新建下载", onGoHome, primaryAction = true)
                             section == DownloadSection.COMPLETED -> EmptyState("暂无已完成任务", null)
                             section == DownloadSection.FAILED -> EmptyState("没有失败任务", null)
                             else -> EmptyState("没有已取消任务", null)

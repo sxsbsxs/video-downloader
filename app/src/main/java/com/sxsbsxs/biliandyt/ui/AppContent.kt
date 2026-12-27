@@ -865,7 +865,6 @@ internal fun AppContent(
                         onOpenExternal = { task ->
                             runAction { openDownloadedFile(context, task.outputPath) }
                         },
-                        onOpenQueue = { selectedTab = MainTab.QUEUE }
                     )
 
                     MainTab.MORE -> MoreScreen(
