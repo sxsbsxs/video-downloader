@@ -31,6 +31,8 @@ internal fun SettingsAccountsPage(
     biliAccountName: String?,
     biliAccountFace: String?,
     onBiliLogin: () -> Unit,
+    useCookies: Boolean,
+    onUseCookiesChange: (Boolean) -> Unit,
     youtubeCookieSaved: Boolean,
     youtubeAccountName: String?,
     youtubeAccountHandle: String?,
@@ -52,6 +54,14 @@ internal fun SettingsAccountsPage(
         modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sectionRequester),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        SettingsGroup("Cookie 使用", sectionId = "network.cookie") {
+            SettingsSwitchRow(
+                "在解析与下载中使用 Cookie",
+                "按来源域名匹配已启用的凭证；关闭后不向下载引擎提供 Cookie。",
+                useCookies
+            ) { onUseCookiesChange(it) }
+        }
+
         AuthMethodCard(
             icon = Icons.Outlined.QrCodeScanner,
             title = "扫码登录",
