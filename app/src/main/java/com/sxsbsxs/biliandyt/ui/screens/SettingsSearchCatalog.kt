@@ -54,7 +54,7 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("PO Token", "自动令牌获取与网址匹配配置", "运行时与高级", SettingsPage.ADVANCED, "advanced.token", "botguard token"),
     SettingsSearchItem("yt-dlp 自定义参数", "受限全局参数与开发者命令模板", "运行时与高级", SettingsPage.ADVANCED, "advanced.args", "extractor args commands"),
     SettingsSearchItem("设置备份与恢复", "导出或导入设置 JSON", "运行时与高级", SettingsPage.ADVANCED, "advanced.backup", "backup restore"),
-    SettingsSearchItem("版本与开源许可", "应用版本、组件和第三方许可", "更新与关于", SettingsPage.UPDATING, "updates.about", "about license")
+    SettingsSearchItem("版本与开源许可", "应用版本、组件和第三方许可", "更新与关于", SettingsPage.UPDATING, "updates.about", "about license"),
     SettingsSearchItem("文件名非法字符处理", "使用 yt-dlp 安全文件名规则", "下载与存储", SettingsPage.DOWNLOAD, "download.filename", "restrict filenames 非法字符 空格"),
     SettingsSearchItem("B站视频与音频命名", "分别设置视频、音频和合并文件模板", "下载与存储", SettingsPage.DOWNLOAD, "download.filename", "bilibili filename template"),
     SettingsSearchItem("仅音频下载", "默认音频格式、码率和转码行为", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.format", "audio only mp3 m4a opus"),
