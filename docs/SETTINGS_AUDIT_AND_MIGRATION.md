@@ -78,3 +78,17 @@ Scope: audit of checked-in source; this is not a claim that every option has bee
 ## 6. Verification requirements
 
 Run the repository workflow's actual commands: `gradle --no-daemon :app:lintDebug`, `gradle --no-daemon :app:testDebugUnitTest`, and `gradle --no-daemon :app:assembleDebug`. The CI workflow additionally prepares QuickJS and the pinned yt-dlp runtime before those commands. A successful GitHub Actions run is the build proof; do not infer a build result from a source commit.
+
+## 7. Follow-up implementation status (2026-12-27)
+
+The source changes on `work/settings-ia-rebuild-20261227` supersede the initial audit observations where noted:
+
+- The settings home exposes the canonical seven destinations only. Folder configuration remains inside 下载与存储; account/Cookie management remains inside 网络、代理与账号认证; About/license content remains inside 更新与关于. Legacy dispatcher branches for separate FOLDERS / ACCOUNTS / ABOUT pages are removed.
+- The search catalogue now has 64 specific searchable entries and 44 unique destination anchors. Each catalogue target was checked against an actual settings group or the account page's `BringIntoViewRequester`; no unresolved target or duplicate section anchor remains.
+- Cookie profile screen keeps import actions in its overflow menu only. QR login and WebView login remain visible in the page body; the account center is no longer hidden behind the overflow menu.
+- Settings rows now use a 48dp minimum touch height while retaining compact 26dp category icon containers and 16dp group surfaces.
+- Diagnostic log export is implemented through SAF as a text file. Existing task logs are re-sanitized at export, URL text is masked, and the combined export is size-bounded. There is no independent global Debug toggle; the UI states this rather than inventing one.
+- The Update/About page now reports whether the current ABI package contains executable FFmpeg/ffprobe binaries and provides a direct Android install-source permission entry.
+- Dynamic color and manual accent color, plus the individual PO Token panels and developer command templates, now have separate search anchors so search navigation cannot scroll several unrelated groups at once.
+
+The following remain deliberately unsupported and must not be represented as functional toggles until their engine or system integration exists: app locale override, user-defined scheduled start/end times, full Room database backup/restore, local-address proxy bypass/system-proxy selector, aria2 RPC server settings, a separately configurable FFmpeg mux concurrency limit, live/premiere/cancelled-content policy controls, and a global Debug logging switch.
