@@ -459,15 +459,59 @@ object YoutubeSettingsValidation {
         return normalized
     }
 
-    fun normalizeReferer(value: String): String {
-        val normalized = value.trim().take(2048)
+    /**
+     * Strict validation used by the editor. Unlike normalizeReferer(), this
+     * method never silently replaces an invalid draft with an empty value.
+     */
+    fun validateRefererForEditor(value: String): String {
+        val normalized = value.trim()
+        require(normalized.length <= 2048 && normalized.none { it.isISOControl() }) {
+            "Referer 地址过长或包含换行、控制字符。"
+        }
         if (normalized.isBlank()) return ""
-        return runCatching {
-            val uri = URI(normalized)
-            require(uri.scheme.equals("https", true) || uri.scheme.equals("http", true))
-            require(!uri.host.isNullOrBlank() && uri.userInfo == null)
-            uri.toString()
-        }.getOrDefault("")
+        val uri = runCatching { URI(normalized) }
+            .getOrElse { throw IllegalArgumentException("Referer 地址格式无效。") }
+        require(uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) {
+            "Referer 只允许 HTTP 或 HTTPS 地址。"
+        }
+        require(!uri.host.isNullOrBlank() && uri.userInfo == null) {
+            "Referer 必须包含有效主机名，且不能内嵌账号密码。"
+        }
+        return uri.toString()
+    }
+
+    fun normalizeReferer(value: String): String =
+        runCatching { validateRefererForEditor(value) }.getOrDefault("")
+
+    /**
+     * Strict editor validation. Credential and transport-managed headers are
+     * rejected instead of being silently removed from the user's draft.
+     */
+    fun validateRequestHeadersForEditor(value: String): String {
+        require(value.length <= 8192) { "附加请求头总长度不能超过 8192 个字符。" }
+        val lines = value.lineSequence().toList()
+        require(lines.size <= 20) { "最多添加 20 行附加请求头。" }
+        val forbidden = setOf("cookie", "authorization", "proxy-authorization", "host", "content-length")
+        val normalized = lines.mapIndexedNotNull { index, raw ->
+            val line = raw.trim()
+            if (line.isEmpty()) return@mapIndexedNotNull null
+            require(line.length <= 1024) { "第 ${index + 1} 行请求头过长。" }
+            val separator = line.indexOf(':')
+            require(separator > 0) { "第 ${index + 1} 行格式无效，应为 Header: Value。" }
+            val name = line.substring(0, separator).trim()
+            val headerValue = line.substring(separator + 1).trim()
+            val validName = name.isNotEmpty() &&
+                name.all { it.isLetterOrDigit() || "!#$%&'*+-.^_|~".contains(it) }
+            require(validName) { "第 ${index + 1} 行请求头名称无效。" }
+            require(name.lowercase() !in forbidden) {
+                "第 ${index + 1} 行使用了由 Cookie 管理或 HTTP 传输层保留的请求头。"
+            }
+            require(headerValue.none { it.isISOControl() }) {
+                "第 ${index + 1} 行请求头值包含控制字符。"
+            }
+            "$name: $headerValue"
+        }
+        return normalized.joinToString("\n")
     }
 
     fun normalizeRequestHeaders(value: String): String {
