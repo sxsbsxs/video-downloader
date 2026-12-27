@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
@@ -33,12 +32,12 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -49,6 +48,7 @@ import com.sxsbsxs.biliandyt.storage.FileNameTemplate
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.sxsbsxs.biliandyt.data.settings.YoutubeCommandTemplate
@@ -104,8 +104,6 @@ fun SettingsScreen(
             }
         )
     }
-    var searchQuery by remember { mutableStateOf("") }
-    var searchExpanded by remember { mutableStateOf(false) }
     var confirmClearAccount by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -206,32 +204,46 @@ fun SettingsScreen(
         when {
             page == null -> onBack()
             (openAccountsOnStart && page == SettingsPage.ACCOUNTS) || (openUpdateOnStart && page == SettingsPage.UPDATING) -> onBack()
-            else -> { page = null; searchQuery = ""; searchExpanded = false }
+            else -> { page = null }
         }
     }
     BackHandler { leaveOrUp() }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 18.dp, top = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().zIndex(1f),
+            shape = androidx.compose.foundation.shape.RectangleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 1.dp,
+            shadowElevation = 2.dp
         ) {
-            IconButton(onClick = { leaveOrUp() }) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+            Column {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 18.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    IconButton(onClick = { leaveOrUp() }) {
+                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                    }
+                    Text(
+                        page?.title ?: "设置",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+                HorizontalDivider(
+                    thickness = 0.7.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)
+                )
             }
-            Text(
-                page?.title ?: "设置",
-                modifier = Modifier.weight(1f),
-                style = if (page == null) MaterialTheme.typography.headlineLarge
-                else MaterialTheme.typography.headlineSmall,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
         }
 
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.weight(1f).fillMaxWidth().clipToBounds()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -245,41 +257,14 @@ fun SettingsScreen(
                 SettingsHeroCard(
                     defaultQuality = defaultQuality,
                     themeLabel = themeLabel,
-                    accountCount = (if (biliCookieSaved) 1 else 0) + (if (youtubeCookieSaved) 1 else 0),
-                    dynamicColor = dynamicColor,
-                    taskCount = taskCount
+                    accountCount = (if (biliCookieSaved) 1 else 0) + (if (youtubeCookieSaved) 1 else 0)
                 )
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                    singleLine = true,
-                    placeholder = { Text("搜索设置") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotBlank()) IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
-                        }
-                    },
-                    shape = RoundedCornerShape(22.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                )
-                val matches: (SettingsPage) -> Boolean = {
-                    searchQuery.isBlank() ||
-                        (it.title + " " + it.subtitle + " " + it.searchTerms())
-                            .contains(searchQuery.trim(), ignoreCase = true)
-                }
                 val allPages = listOf(
                     SettingsPage.APPEARANCE, SettingsPage.ACCOUNTS,
                     SettingsPage.FOLDERS, SettingsPage.DOWNLOAD, SettingsPage.NETWORK,
                     SettingsPage.PROCESSING, SettingsPage.UPDATING, SettingsPage.ADVANCED,
                     SettingsPage.ABOUT
-                ).filter(matches)
+                )
                 val grouped = listOf(
                     "通用" to listOf(SettingsPage.APPEARANCE, SettingsPage.ACCOUNTS),
                     "下载与网络" to listOf(SettingsPage.FOLDERS, SettingsPage.DOWNLOAD, SettingsPage.NETWORK),
@@ -293,10 +278,6 @@ fun SettingsScreen(
                             entries.forEach { entry -> SettingsEntry(entry, entry.subtitle) { page = entry } }
                         }
                     }
-                }
-                if (allPages.isEmpty()) {
-                    Text("没有找到匹配的设置项", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(20.dp))
             } else {

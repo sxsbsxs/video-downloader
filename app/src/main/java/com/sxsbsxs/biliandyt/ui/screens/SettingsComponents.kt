@@ -28,7 +28,7 @@ import com.sxsbsxs.biliandyt.ui.components.InkPanel
 internal enum class SettingsPage(val title: String, val subtitle: String, val icon: ImageVector) {
     APPEARANCE("外观与常规", "主题、动态取色、强调色", Icons.Outlined.Palette),
     FOLDERS("目录与命名", "保存位置、子目录、文件名模板", Icons.Outlined.Folder),
-    DOWNLOAD("下载", "画质、并发、队列与行为", Icons.Outlined.Download),
+    DOWNLOAD("下载行为", "画质、队列、并发与默认行为", Icons.Outlined.Download),
     NETWORK("网络", "代理、请求头、超时与限速", Icons.Outlined.Wifi),
     PROCESSING("媒体处理", "音频、字幕、封面与元数据", Icons.Outlined.VideoFile),
     UPDATING("更新", "应用与 yt-dlp 运行时", Icons.Outlined.Update),
@@ -37,31 +37,19 @@ internal enum class SettingsPage(val title: String, val subtitle: String, val ic
     ACCOUNTS("登录与授权", "扫码登录与 Cookie 管理", Icons.Outlined.AccountCircle)
 }
 
-internal fun SettingsPage.searchTerms(): String = when (this) {
-    SettingsPage.ACCOUNTS -> "bilibili b站 youtube cookie 登录 登出 账号 账户 授权 二维码 扫码 导入凭证"
-    SettingsPage.DOWNLOAD -> "画质 清晰度 自动最佳 best quality 并发 分段数 队列 同时任务 wifi 流量 计费网络 通知 失败 临时文件 归档 重复 覆盖 跳过 下载延迟 sleep"
-    SettingsPage.NETWORK -> "代理 proxy ipv4 ipv6 超时 timeout socket 重试 retry 速度 限速 缓冲 buffer 证书 tls 网络 cookies cookie User-Agent header 请求间隔"
-    SettingsPage.PROCESSING -> "音频 仅音频 mp3 m4a opus wav flac 码率 编码器 format id 格式排序 容器 mp4 mkv webm 字幕 手动 自动 语言 封面 缩略图 元数据 章节 分章 keyframe 描述 sponsorblock 歌词 lrc 烧录 dearrow"
-    SettingsPage.FOLDERS -> "路径 目录 保存位置 文件名 命名 模板 后缀 输出 字符 音频模板 视频模板 按站点分目录 播放列表目录"
-    SettingsPage.ADVANCED -> "播放器客户端 player client web safari android tv po token botguard ejs javascript quickjs extractor 参数 格式排序 format sort 命令模板 aria2c"
-    SettingsPage.APPEARANCE -> "主题 亮色 暗色 深色 oled 系统 动态颜色 壁纸 强调色 accent"
-    SettingsPage.UPDATING -> "版本 更新 release github yt-dlp python 组件 runtime quickjs"
-    SettingsPage.ABOUT -> "项目 github 许可 license 开源 使用说明"
-}
-
 @Composable
 internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 66.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(15.dp))
+            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -69,11 +57,11 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
                 page.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(page.title, style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(page.title, style = MaterialTheme.typography.bodyMedium)
             Text(
                 summary,
                 style = MaterialTheme.typography.labelSmall,
@@ -86,7 +74,7 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -95,9 +83,9 @@ internal fun SettingsEntry(page: SettingsPage, summary: String, onClick: () -> U
 internal fun SettingsSectionTitle(title: String) {
     Text(
         title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 2.dp)
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp)
     )
 }
 
@@ -105,20 +93,32 @@ internal fun SettingsSectionTitle(title: String) {
 internal fun SettingsHeroCard(
     defaultQuality: String,
     themeLabel: String,
-    accountCount: Int,
-    dynamicColor: Boolean,
-    taskCount: Int
+    accountCount: Int
 ) {
-    InkPanel(Modifier.fillMaxWidth()) {
+    val qualityLabel = if (defaultQuality.equals("BEST", ignoreCase = true)) {
+        "最佳画质"
+    } else {
+        defaultQuality
+    }
+    val accountLabel = when (accountCount.coerceIn(0, 2)) {
+        0 -> "未登录"
+        1 -> "1 个已登录"
+        else -> "2 个已登录"
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ProfileStat("默认画质", defaultQuality, Modifier.weight(1f))
+            ProfileStat("默认画质", qualityLabel, Modifier.weight(1f))
             StatDivider()
             ProfileStat("外观", themeLabel, Modifier.weight(1f))
             StatDivider()
-            ProfileStat("账号", "${accountCount}/2", Modifier.weight(1f))
+            ProfileStat("账号状态", accountLabel, Modifier.weight(1.15f))
         }
     }
 }
@@ -126,22 +126,31 @@ internal fun SettingsHeroCard(
 @Composable
 private fun StatDivider() {
     Box(
-        Modifier.padding(horizontal = 10.dp).width(1.dp).height(34.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant)
+        Modifier.padding(horizontal = 7.dp).width(1.dp).height(26.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f))
     )
 }
 
 @Composable
 private fun ProfileStat(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             value,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
@@ -150,18 +159,18 @@ internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() ->
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 6.dp)
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 6.dp)
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
                 content = content
             )
         }
@@ -177,15 +186,15 @@ internal fun SettingsSwitchRow(
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyMedium)
             if (detail.isNotBlank()) {
                 Text(
                     detail,
