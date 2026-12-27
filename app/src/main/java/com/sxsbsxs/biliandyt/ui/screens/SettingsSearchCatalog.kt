@@ -61,12 +61,12 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("IPv4 优先", "强制 yt-dlp 使用 IPv4", "网络、代理与账号认证", SettingsPage.NETWORK, "network.retries", "ipv4 ipv6"),
     SettingsSearchItem("Geo-bypass", "向 yt-dlp 请求绕过 IP 地区限制", "网络、代理与账号认证", SettingsPage.NETWORK, "network.headers", "geo bypass region"),
     SettingsSearchItem("HTTPS 证书校验", "查看证书校验状态；关闭前需要二次确认", "网络、代理与账号认证", SettingsPage.NETWORK, "network.retries", "tls ssl certificate"),
-    SettingsSearchItem("Cookie 与账号授权", "统一管理扫码登录、网页登录和已保存 Cookie", "网络、代理与账号认证", SettingsPage.NETWORK, "network.accounts", "cookie cookies account authentication login"),
+    SettingsSearchItem("Cookie 与账号授权", "统一管理扫码登录、网页登录和已保存 Cookie", "网络、代理与账号认证", SettingsPage.NETWORK, "network.cookie", "cookie cookies account authentication login"),
     SettingsSearchItem("Cookie 使用开关", "控制解析与下载是否使用按域名匹配的已保存凭证", "网络、代理与账号认证", SettingsPage.NETWORK, "network.cookie", "use cookies enable disable credentials"),
-    SettingsSearchItem("扫码登录", "选择平台并使用官方客户端确认授权", "网络、代理与账号认证", SettingsPage.NETWORK, "network.accounts", "qr scan bilibili login"),
-    SettingsSearchItem("网页登录", "通过内置 WebView 登录并保存网站 Cookie", "网络、代理与账号认证", SettingsPage.NETWORK, "network.accounts", "webview browser youtube login"),
-    SettingsSearchItem("导入 Cookie 备份", "导入 cookies.txt 或兼容的 YTDLnis 备份", "网络、代理与账号认证", SettingsPage.NETWORK, "network.accounts", "netscape cookies.txt import ytdlnis backup"),
-    SettingsSearchItem("Keystore 加密", "了解本机 Cookie 凭证的加密存储方式", "网络、代理与账号认证", SettingsPage.NETWORK, "network.accounts", "android keystore encrypted secure"),
+    SettingsSearchItem("扫码登录", "选择平台并使用官方客户端确认授权", "网络、代理与账号认证", SettingsPage.NETWORK, "network.cookie", "qr scan bilibili login"),
+    SettingsSearchItem("网页登录", "通过内置 WebView 登录并保存网站 Cookie", "网络、代理与账号认证", SettingsPage.NETWORK, "network.cookie", "webview browser youtube login"),
+    SettingsSearchItem("导入 Cookie 备份", "导入 cookies.txt 或兼容的 YTDLnis 备份", "网络、代理与账号认证", SettingsPage.NETWORK, "network.cookie", "netscape cookies.txt import ytdlnis backup"),
+    SettingsSearchItem("Keystore 加密", "了解本机 Cookie 凭证的加密存储方式", "网络、代理与账号认证", SettingsPage.NETWORK, "network.cookie", "android keystore encrypted secure"),
 
     // Runtime and advanced
     SettingsSearchItem("yt-dlp 自定义参数", "全局附加参数与受限参数模板", "运行时与高级", SettingsPage.ADVANCED, "advanced.args", "ytdlp command extra arguments"),
