@@ -756,6 +756,7 @@ internal fun AppContent(
                         message = if (enabled) "Cookie 请求已启用。" else "Cookie 请求已停用。"
                     },
                     onBack = { subPage = authOrigin },
+                    onOpenWebLogin = { subPage = SubPage.YOUTUBE_LOGIN },
                     onToggle = { id, enabled ->
                         runAction {
                             val profiles = withContext(Dispatchers.IO) {

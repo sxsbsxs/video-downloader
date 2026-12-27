@@ -56,6 +56,7 @@ fun CookiesScreen(
     useCookies: Boolean,
     onUseCookiesChange: (Boolean) -> Unit,
     onBack: () -> Unit,
+    onOpenWebLogin: () -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onImportFile: () -> Unit,
@@ -136,6 +137,7 @@ fun CookiesScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AssistChip(
+                enabled = useCookies,
                 onClick = { showNewSheet = true },
                 label = { Text("新建 Cookie") },
                 leadingIcon = {
@@ -250,6 +252,7 @@ fun CookiesScreen(
         ModalBottomSheet(onDismissRequest = { showNewSheet = false }) {
             NewCookieSheetContent(
                 onDismiss = { showNewSheet = false },
+                onOpenWebLogin = { showNewSheet = false; onOpenWebLogin() },
                 onImportFile = { showNewSheet = false; onImportFile() },
                 onImportClipboard = { showNewSheet = false; onImportClipboard() },
                 onSave = { name, url, text ->
@@ -283,6 +286,7 @@ fun CookiesScreen(
 @Composable
 private fun NewCookieSheetContent(
     onDismiss: () -> Unit,
+    onOpenWebLogin: () -> Unit,
     onImportFile: () -> Unit,
     onImportClipboard: () -> Unit,
     onSave: suspend (String, String, String) -> Unit
@@ -398,6 +402,16 @@ private fun NewCookieSheetContent(
                 disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant
             )
         )
+
+        OutlinedButton(
+            onClick = onOpenWebLogin,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+            Text("通过内置浏览器获取 Cookie")
+        }
 
         Row(
             Modifier.fillMaxWidth(),
