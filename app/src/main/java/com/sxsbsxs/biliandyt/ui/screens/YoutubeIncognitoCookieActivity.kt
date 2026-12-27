@@ -13,6 +13,7 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,9 +22,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +59,8 @@ class YoutubeIncognitoCookieActivity : ComponentActivity() {
     private var browser: WebView? = null
     private var pendingSave = false
     private var targetUrl: String = "https://www.youtube.com/"
-    private var desktop = false
+    private var desktop by mutableStateOf(false)
+    private var pageProgress by mutableStateOf(0)
     private var statusText by mutableStateOf("正在启动独立登录环境…")
     private var saveEnabled by mutableStateOf(false)
 
@@ -69,8 +79,12 @@ class YoutubeIncognitoCookieActivity : ComponentActivity() {
                 IncognitoLoginScreen(
                     status = statusText,
                     saveEnabled = saveEnabled,
+                    desktopMode = desktop,
+                    pageProgress = pageProgress,
                     onClose = { setResult(RESULT_CANCELED); finish() },
                     onSave = ::refreshAndExport,
+                    onRefresh = ::refreshPage,
+                    onDesktopModeChange = ::setDesktopMode,
                     onBrowserCreated = { view ->
                         browser = view
                         configureBrowser(view)
@@ -99,20 +113,24 @@ class YoutubeIncognitoCookieActivity : ComponentActivity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             if (Build.VERSION.SDK_INT >= 26) settings.safeBrowsingEnabled = true
-            if (desktop) {
-                settings.userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-                settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
+            applyDisplayMode(this)
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                    pageProgress = newProgress.coerceIn(0, 100)
+                    super.onProgressChanged(view, newProgress)
+                }
             }
-            webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                    pageProgress = 0
+                    saveEnabled = false
                     statusText = "正在加载网页登录页面…"
                     super.onPageStarted(view, url, favicon)
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    pageProgress = 100
                     manager.flush()
                     statusText = if (url?.contains("robots.txt", true) == true) {
                         "会话刷新完成，正在读取 Cookie…"
@@ -142,6 +160,39 @@ class YoutubeIncognitoCookieActivity : ComponentActivity() {
             view.clearFormData()
             view.post { view.loadUrl(targetUrl) }
         }
+    }
+
+    private fun applyDisplayMode(view: WebView) {
+        view.settings.apply {
+            if (desktop) {
+                userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                useWideViewPort = true
+                loadWithOverviewMode = true
+            } else {
+                userAgentString = WebSettings.getDefaultUserAgent(this@YoutubeIncognitoCookieActivity)
+                useWideViewPort = false
+                loadWithOverviewMode = false
+            }
+        }
+    }
+
+    private fun setDesktopMode(enabled: Boolean) {
+        if (desktop == enabled) return
+        desktop = enabled
+        pageProgress = 0
+        saveEnabled = false
+        statusText = if (enabled) "正在切换到桌面版网页登录…" else "正在切换到移动版网页登录…"
+        browser?.let { view ->
+            applyDisplayMode(view)
+            view.reload()
+        }
+    }
+
+    private fun refreshPage() {
+        pageProgress = 0
+        saveEnabled = false
+        statusText = "正在刷新网页登录页面…"
+        browser?.reload()
     }
 
     private fun refreshAndExport() {
@@ -204,8 +255,12 @@ class YoutubeIncognitoCookieActivity : ComponentActivity() {
 private fun IncognitoLoginScreen(
     status: String,
     saveEnabled: Boolean,
+    desktopMode: Boolean,
+    pageProgress: Int,
     onClose: () -> Unit,
     onSave: () -> Unit,
+    onRefresh: () -> Unit,
+    onDesktopModeChange: (Boolean) -> Unit,
     onBrowserCreated: (WebView) -> Unit,
     onBrowserReleased: (WebView) -> Unit
 ) {
@@ -227,19 +282,65 @@ private fun IncognitoLoginScreen(
                     )
                 }
             }
-            Text(
-                status,
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            AndroidView(
-                factory = { context ->
-                    WebView(context).also(onBrowserCreated)
-                },
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                onRelease = onBrowserReleased
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
+                    SegmentedButton(
+                        selected = !desktopMode,
+                        onClick = { onDesktopModeChange(false) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        label = { Text("移动") }
+                    )
+                    SegmentedButton(
+                        selected = desktopMode,
+                        onClick = { onDesktopModeChange(true) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        label = { Text("桌面") }
+                    )
+                }
+                IconButton(onClick = onRefresh) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "刷新登录页面")
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (pageProgress < 100) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                }
+                Text(
+                    status,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+            if (pageProgress < 100) {
+                LinearProgressIndicator(
+                    progress = { pageProgress.coerceIn(0, 100) / 100f },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(3.dp)
+                )
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                AndroidView(
+                    factory = { context ->
+                        WebView(context).also(onBrowserCreated)
+                    },
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+                    onRelease = onBrowserReleased
+                )
+            }
             Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
                 Column(
                     Modifier.fillMaxWidth().navigationBarsPadding()
