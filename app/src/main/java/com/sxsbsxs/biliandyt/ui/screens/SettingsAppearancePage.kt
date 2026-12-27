@@ -90,7 +90,7 @@ internal fun SettingsAppearancePage(
         )
         FlowRowCompat {
             val options = listOf(
-                Triple("玫瑰粉 · 默认", null, "粉"),
+                Triple("蓝色 · 默认", null, "蓝"),
                 Triple("樱花粉", AccentSakura, "樱"),
                 Triple("珊瑚红", AccentCoral, "珊"),
                 Triple("琥珀橙", AccentAmber, "橙"),
