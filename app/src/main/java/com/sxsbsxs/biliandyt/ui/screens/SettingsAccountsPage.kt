@@ -76,7 +76,7 @@ internal fun SettingsAccountsPage(
             }
             Button(
                 onClick = onBiliLogin,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
