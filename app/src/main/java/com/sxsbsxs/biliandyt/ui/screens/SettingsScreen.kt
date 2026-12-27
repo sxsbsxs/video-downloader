@@ -119,7 +119,7 @@ fun SettingsScreen(
         mutableStateOf(
             when {
                 openUpdateOnStart -> "updates.app"
-                openAccountsOnStart -> "network.accounts"
+                openAccountsOnStart -> "network.cookie"
                 else -> null
             }
         )
