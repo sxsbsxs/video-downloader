@@ -107,7 +107,7 @@ internal fun SettingsGeneralPage(
             "下载完成通知",
             "任务成功发布到保存目录后发送系统通知。",
             completionNotifications,
-            onCompletionNotificationsChange
+            onCheckedChange = onCompletionNotificationsChange
         )
         SettingsSwitchRow(
             "下载失败通知",
