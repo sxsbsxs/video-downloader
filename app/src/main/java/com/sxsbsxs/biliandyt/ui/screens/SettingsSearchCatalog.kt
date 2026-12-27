@@ -93,7 +93,8 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("应用更新", "检查 GitHub Release 并校验 APK", "更新与关于", SettingsPage.UPDATING, "updates.app", "application update github release apk"),
     SettingsSearchItem("yt-dlp 运行时更新", "查看版本并安全更新 yt-dlp 与 EJS", "更新与关于", SettingsPage.UPDATING, "updates.ytdlp", "ytdlp runtime ejs version"),
     SettingsSearchItem("FFmpeg 与 ffprobe 状态", "检测当前 ABI APK 中的媒体处理运行时", "更新与关于", SettingsPage.UPDATING, "updates.about", "ffmpeg ffprobe mux merge runtime"),
-    SettingsSearchItem("组件与开源许可", "查看内置组件、版本与第三方许可证", "更新与关于", SettingsPage.UPDATING, "updates.about", "about license ffmpeg quickjs"),
+    SettingsSearchItem("组件与开源许可", "查看内置组件、版本与第三方许可证", "更新与关于", SettingsPage.UPDATING, "updates.about.info", "about license ffmpeg quickjs"),
+    SettingsSearchItem("使用说明", "了解支持的用途与账号权限边界", "更新与关于", SettingsPage.UPDATING, "updates.about.usage", "help usage permissions legal"),
     SettingsSearchItem("安装来源权限", "管理从本应用安装更新包的 Android 系统授权", "更新与关于", SettingsPage.UPDATING, "updates.app", "permission install unknown apps apk source"),
 
     // Individual controls exposed for direct settings search
