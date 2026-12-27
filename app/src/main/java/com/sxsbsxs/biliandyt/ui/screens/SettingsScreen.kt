@@ -180,14 +180,27 @@ fun SettingsScreen(
         "receiveSharedLinks" -> generalPreferences.receiveSharedLinks
         "keepScreenOn" -> generalPreferences.keepScreenOn
         "progressNotifications" -> generalPreferences.progressNotifications
+        "notifyOnCompletion" -> youtubeSettings.notifyOnCompletion
         "failureNotifications" -> generalPreferences.failureNotifications
+        "restrictFilenames" -> youtubeSettings.restrictFilenames
+        "sponsorBlock" -> youtubeSettings.sponsorBlock
+        "deArrowEnabled" -> youtubeSettings.deArrowEnabled
+        "lyricsEnabled" -> youtubeSettings.lyricsEnabled
+        "writeSubtitles" -> youtubeSettings.writeSubtitles
+        "embedMetadata" -> youtubeSettings.embedMetadata
+        "embedThumbnail" -> youtubeSettings.embedThumbnail
+        "writeThumbnail" -> youtubeSettings.writeThumbnail
+        "embedSubtitles" -> youtubeSettings.embedSubtitles
+        "embedChapters" -> youtubeSettings.embedChapters
+        "biliDownloadCover" -> youtubeSettings.biliDownloadCover
+        "biliDownloadDanmaku" -> youtubeSettings.biliDownloadDanmaku
+        "biliDownloadSubtitles" -> youtubeSettings.biliDownloadSubtitles
         "wifiOnly" -> youtubeSettings.wifiOnly
         "onlyCharging" -> queuePreferences.onlyCharging
         "cleanupPartialFiles" -> youtubeSettings.cleanupPartialFiles
         "incognito" -> youtubeSettings.incognito
         "dontFetchData" -> youtubeSettings.dontFetchData
         "downloadArchive" -> youtubeSettings.downloadArchive
-        "max" -> false
         "forceIpv4" -> youtubeSettings.forceIpv4
         "geoBypass" -> youtubeSettings.geoBypass
         "autoRefreshExpiredUrls" -> youtubeSettings.autoRefreshExpiredUrls
@@ -204,7 +217,21 @@ fun SettingsScreen(
             "receiveSharedLinks" -> saveGeneralPreferences(generalPreferences.copy(receiveSharedLinks = enabled))
             "keepScreenOn" -> saveGeneralPreferences(generalPreferences.copy(keepScreenOn = enabled))
             "progressNotifications" -> saveGeneralPreferences(generalPreferences.copy(progressNotifications = enabled))
+            "notifyOnCompletion" -> saveSettings(youtubeSettings.copy(notifyOnCompletion = enabled))
             "failureNotifications" -> saveGeneralPreferences(generalPreferences.copy(failureNotifications = enabled))
+            "restrictFilenames" -> saveSettings(youtubeSettings.copy(restrictFilenames = enabled))
+            "sponsorBlock" -> saveSettings(youtubeSettings.copy(sponsorBlock = enabled))
+            "deArrowEnabled" -> saveSettings(youtubeSettings.copy(deArrowEnabled = enabled))
+            "lyricsEnabled" -> saveSettings(youtubeSettings.copy(lyricsEnabled = enabled))
+            "writeSubtitles" -> saveSettings(youtubeSettings.copy(writeSubtitles = enabled))
+            "embedMetadata" -> saveSettings(youtubeSettings.copy(embedMetadata = enabled))
+            "embedThumbnail" -> saveSettings(youtubeSettings.copy(embedThumbnail = enabled))
+            "writeThumbnail" -> saveSettings(youtubeSettings.copy(writeThumbnail = enabled))
+            "embedSubtitles" -> saveSettings(youtubeSettings.copy(embedSubtitles = enabled))
+            "embedChapters" -> saveSettings(youtubeSettings.copy(embedChapters = enabled))
+            "biliDownloadCover" -> saveSettings(youtubeSettings.copy(biliDownloadCover = enabled))
+            "biliDownloadDanmaku" -> saveSettings(youtubeSettings.copy(biliDownloadDanmaku = enabled))
+            "biliDownloadSubtitles" -> saveSettings(youtubeSettings.copy(biliDownloadSubtitles = enabled))
             "wifiOnly" -> saveSettings(youtubeSettings.copy(wifiOnly = enabled, meteredNetworks = true))
             "onlyCharging" -> saveQueuePreferences(queuePreferences.copy(onlyCharging = enabled))
             "cleanupPartialFiles" -> saveSettings(youtubeSettings.copy(cleanupPartialFiles = enabled))
