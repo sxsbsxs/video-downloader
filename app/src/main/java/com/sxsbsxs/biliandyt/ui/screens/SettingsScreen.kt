@@ -264,7 +264,7 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(
             modifier = Modifier.fillMaxWidth().zIndex(1f),
-            shape = androidx.compose.foundation.shape.RectangleShape,
+            shape = androidx.compose.ui.graphics.RectangleShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 1.dp,
             shadowElevation = 2.dp
@@ -418,6 +418,7 @@ fun SettingsScreen(
             } else {
                 CompositionLocalProvider(LocalSettingsSearchTarget provides focusTarget) {
                     when (page) {
+                        null -> Unit
                         SettingsPage.APPEARANCE -> {
                             SettingsAppearancePage(
                                 context = context,
