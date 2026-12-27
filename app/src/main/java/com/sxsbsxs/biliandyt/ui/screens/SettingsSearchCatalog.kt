@@ -109,11 +109,11 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("电池优化设置", "查看 Android 后台运行与电池优化限制", "通用", SettingsPage.APPEARANCE, "general.background", "battery optimization background doze"),
     SettingsSearchItem("文件名最大长度", "限制输出文件名长度，避免目标文件系统拒绝", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename", "filename max length truncate"),
     SettingsSearchItem("媒体文件名模板", "编辑默认媒体输出命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.template", "filename output template media"),
-    SettingsSearchItem("YouTube 视频文件名模板", "单独设置 YouTube 视频输出的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.template", "youtube video filename template output name"),
-    SettingsSearchItem("YouTube 音频文件名模板", "单独设置 YouTube 仅音频任务的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.template", "youtube audio music filename template output name"),
-    SettingsSearchItem("Bilibili 视频文件名模板", "单独设置 Bilibili 视频任务的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.template", "bilibili video filename template"),
-    SettingsSearchItem("Bilibili 音频文件名模板", "单独设置 Bilibili 音频任务的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.template", "bilibili audio filename template"),
-    SettingsSearchItem("Bilibili 混合文件名模板", "单独设置 Bilibili 视频与音频合并后的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.template", "bilibili mixed merged filename template")
+    SettingsSearchItem("YouTube 视频文件名模板", "单独设置 YouTube 视频输出的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.youtube.video", "youtube video filename template output name"),
+    SettingsSearchItem("YouTube 音频文件名模板", "单独设置 YouTube 仅音频任务的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.youtube.audio", "youtube audio music filename template output name"),
+    SettingsSearchItem("Bilibili 视频文件名模板", "单独设置 Bilibili 视频任务的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.bili.video", "bilibili video filename template"),
+    SettingsSearchItem("Bilibili 音频文件名模板", "单独设置 Bilibili 音频任务的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.bili.audio", "bilibili audio filename template"),
+    SettingsSearchItem("Bilibili 混合文件名模板", "单独设置 Bilibili 视频与音频合并后的命名规则", "文件夹与下载", SettingsPage.DOWNLOAD, "download.filename.bili.mixed", "bilibili mixed merged filename template")
     SettingsSearchItem("按站点分类保存", "按媒体提取站点创建子目录", "文件夹与下载", SettingsPage.DOWNLOAD, "download.subfolders", "site extractor subfolder"),
     SettingsSearchItem("按播放列表分类保存", "将播放列表内容放入独立子目录", "文件夹与下载", SettingsPage.DOWNLOAD, "download.subfolders", "playlist folder subdirectory"),
     SettingsSearchItem("按媒体类型分类保存", "按视频、音频等媒体类型拆分目录", "文件夹与下载", SettingsPage.DOWNLOAD, "download.subfolders", "media type directory"),
