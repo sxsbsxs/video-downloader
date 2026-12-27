@@ -511,13 +511,18 @@ fun DownloadQuickSheet(
                         if (selectedTab != customTabIndex && sheetSettings != null) {
                             Text(
                                 when {
-                                    isBili -> "B站附加内容"
-                                    selectedTab == 0 -> "音频处理"
-                                    else -> "视频处理"
+                                    isBili -> "默认附加内容"
+                                    selectedTab == 0 -> "默认音频处理"
+                                    else -> "默认视频处理"
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp)
+                            )
+                            Text(
+                                "更改会立即保存为后续下载的默认选项。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             FlowRowCompat {
                                 if (isBili) {
@@ -662,7 +667,7 @@ fun DownloadQuickSheet(
                     ) {
                         Icon(
                             Icons.Outlined.VisibilityOff,
-                            contentDescription = "切换无痕下载",
+                            contentDescription = "切换默认无痕下载",
                             modifier = Modifier.size(18.dp),
                             tint = if (sheetSettings?.incognito == true) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant
