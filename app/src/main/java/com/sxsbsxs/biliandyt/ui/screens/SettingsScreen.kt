@@ -502,7 +502,7 @@ fun SettingsScreen(
                                                                 modifier = Modifier.weight(1f)
                                                             )
                                                             Text(
-                                                                searchSliderValue(item.sliderKey).toString() + item.sliderUnit,
+                                                                sliderDraft.toInt().toString() + item.sliderUnit,
                                                                 style = MaterialTheme.typography.labelLarge,
                                                                 color = MaterialTheme.colorScheme.primary
                                                             )
