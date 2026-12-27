@@ -45,7 +45,7 @@ internal fun SettingsAccountsPage(
     val sectionRequester = remember { BringIntoViewRequester() }
     val sectionTarget = LocalSettingsSearchTarget.current
     LaunchedEffect(sectionTarget) {
-        if (sectionTarget == "network.accounts") {
+        if (sectionTarget == "network.cookie") {
             kotlinx.coroutines.delay(90)
             sectionRequester.bringIntoView()
         }
