@@ -68,6 +68,19 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, onConfirmDisableCertificateCheck: () -> Unit) {
         var proxyDraft by remember(youtubeSettings.proxy) { mutableStateOf(youtubeSettings.proxy) }
         var proxyError by remember { mutableStateOf<String?>(null) }
+        var requestValidationError by remember { mutableStateOf<String?>(null) }
+        var downloadDelayDraft by remember(youtubeSettings.downloadDelaySeconds) {
+            mutableFloatStateOf(youtubeSettings.downloadDelaySeconds.toFloat())
+        }
+        var retriesDraft by remember(youtubeSettings.retries) {
+            mutableFloatStateOf(youtubeSettings.retries.toFloat())
+        }
+        var fragmentRetriesDraft by remember(youtubeSettings.fragmentRetries) {
+            mutableFloatStateOf(youtubeSettings.fragmentRetries.toFloat())
+        }
+        var timeoutDraft by remember(youtubeSettings.socketTimeoutSeconds) {
+            mutableFloatStateOf(youtubeSettings.socketTimeoutSeconds.toFloat())
+        }
         SettingsGroup("请求身份与请求头", sectionId = "network.headers") {
             var customUserAgent by remember(youtubeSettings.customUserAgent) {
                 mutableStateOf(youtubeSettings.customUserAgent)
@@ -89,7 +102,7 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
             }
             OutlinedTextField(
                 value = refererDraft,
-                onValueChange = { refererDraft = it },
+                onValueChange = { refererDraft = it; requestValidationError = null },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Referer") },
                 placeholder = { Text("https://example.com/") },
@@ -101,7 +114,7 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
             }
             OutlinedTextField(
                 value = headersDraft,
-                onValueChange = { headersDraft = it },
+                onValueChange = { headersDraft = it; requestValidationError = null },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("附加请求头") },
                 placeholder = { Text("X-Requested-With: XMLHttpRequest\nAccept-Language: zh-CN") },
@@ -113,17 +126,27 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
             )
             Button(
                 onClick = {
-                    val normalizedReferer = YoutubeSettingsValidation.normalizeReferer(refererDraft)
-                    val normalizedHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(headersDraft)
-                    saveSettings(
-                        youtubeSettings.copy(
-                            customReferer = normalizedReferer,
-                            customRequestHeaders = normalizedHeaders
+                    runCatching {
+                        val normalizedReferer = YoutubeSettingsValidation.normalizeReferer(refererDraft)
+                        val normalizedHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(headersDraft)
+                        normalizedReferer to normalizedHeaders
+                    }.onSuccess { (normalizedReferer, normalizedHeaders) ->
+                        requestValidationError = null
+                        saveSettings(
+                            youtubeSettings.copy(
+                                customReferer = normalizedReferer,
+                                customRequestHeaders = normalizedHeaders
+                            )
                         )
-                    )
+                    }.onFailure {
+                        requestValidationError = it.message ?: "请求头格式无效"
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("保存请求头") }
+            requestValidationError?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             SettingsSwitchRow(
                 "启用 Geo-bypass",
                 "向 yt-dlp 请求绕过网站基于 IP 的地区限制；不保证目标网站接受。",
@@ -162,10 +185,13 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-            Text("下载间隔：${youtubeSettings.downloadDelaySeconds} 秒", style = MaterialTheme.typography.bodyMedium)
+            Text("下载间隔：${downloadDelayDraft.toInt()} 秒", style = MaterialTheme.typography.bodyMedium)
             Slider(
-                value = youtubeSettings.downloadDelaySeconds.toFloat(),
-                onValueChange = { saveSettings(youtubeSettings.copy(downloadDelaySeconds = it.toInt())) },
+                value = downloadDelayDraft,
+                onValueChange = { downloadDelayDraft = it },
+                onValueChangeFinished = {
+                    saveSettings(youtubeSettings.copy(downloadDelaySeconds = downloadDelayDraft.toInt().coerceIn(0, 60)))
+                },
                 valueRange = 0f..60f,
                 steps = 0
             )
@@ -174,18 +200,36 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text("请求重试：${youtubeSettings.retries} 次", style = MaterialTheme.typography.bodyMedium)
-            Slider(value = youtubeSettings.retries.toFloat(),
-                onValueChange = { saveSettings(youtubeSettings.copy(retries = it.toInt())) },
-                valueRange = 0f..100f, steps = 0)
-            Text("HLS/DASH 分片重试：${youtubeSettings.fragmentRetries} 次", style = MaterialTheme.typography.bodyMedium)
-            Slider(value = youtubeSettings.fragmentRetries.toFloat(),
-                onValueChange = { saveSettings(youtubeSettings.copy(fragmentRetries = it.toInt())) },
-                valueRange = 0f..100f, steps = 0)
-            Text("连接超时：${youtubeSettings.socketTimeoutSeconds} 秒", style = MaterialTheme.typography.bodyMedium)
-            Slider(value = youtubeSettings.socketTimeoutSeconds.toFloat(),
-                onValueChange = { saveSettings(youtubeSettings.copy(socketTimeoutSeconds = it.toInt())) },
-                valueRange = 5f..300f, steps = 0)
+            Text("请求重试：${retriesDraft.toInt()} 次", style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = retriesDraft,
+                onValueChange = { retriesDraft = it },
+                onValueChangeFinished = {
+                    saveSettings(youtubeSettings.copy(retries = retriesDraft.toInt().coerceIn(0, 100)))
+                },
+                valueRange = 0f..100f,
+                steps = 0
+            )
+            Text("HLS/DASH 分片重试：${fragmentRetriesDraft.toInt()} 次", style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = fragmentRetriesDraft,
+                onValueChange = { fragmentRetriesDraft = it },
+                onValueChangeFinished = {
+                    saveSettings(youtubeSettings.copy(fragmentRetries = fragmentRetriesDraft.toInt().coerceIn(0, 100)))
+                },
+                valueRange = 0f..100f,
+                steps = 0
+            )
+            Text("连接超时：${timeoutDraft.toInt()} 秒", style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = timeoutDraft,
+                onValueChange = { timeoutDraft = it },
+                onValueChangeFinished = {
+                    saveSettings(youtubeSettings.copy(socketTimeoutSeconds = timeoutDraft.toInt().coerceIn(5, 300)))
+                },
+                valueRange = 5f..300f,
+                steps = 0
+            )
             SettingsSwitchRow("优先使用 IPv4", "解析和下载时不尝试 IPv6；部分网络环境下可能更稳定。", youtubeSettings.forceIpv4) {
                 saveSettings(youtubeSettings.copy(forceIpv4 = it))
             }
