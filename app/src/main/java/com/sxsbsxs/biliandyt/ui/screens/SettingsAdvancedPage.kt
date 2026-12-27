@@ -65,7 +65,7 @@ import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
 @Composable
-internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onExportSettings: () -> Unit, onImportSettings: () -> Unit) {
+internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onDefaultQualityChange: (String) -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit) {
     var showResetConfirmation by remember { mutableStateOf(false) }
     var developerOptionsExpanded by remember { mutableStateOf(false) }
         SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
@@ -82,16 +82,17 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 Text("保存附加参数")
             }
             OutlinedButton(onClick = { showResetConfirmation = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("恢复全部设置为默认值")
+                Text("恢复下载与媒体设置默认值")
             }
             if (showResetConfirmation) {
                 AlertDialog(
                     onDismissRequest = { showResetConfirmation = false },
                     title = { Text("恢复默认设置？") },
-                    text = { Text("下载、网络与媒体偏好恢复默认，Cookie 与账号保留。") },
+                    text = { Text("默认画质、下载、网络与媒体偏好将恢复默认值。主题、通知、队列策略、保存目录、Cookie 和账号凭证不会改变。") },
                     confirmButton = {
                         TextButton(onClick = {
                             showResetConfirmation = false
+                            onDefaultQualityChange("1080P")
                             saveSettings(YoutubeDownloadSettings())
                         }) { Text("确认恢复") }
                     },
