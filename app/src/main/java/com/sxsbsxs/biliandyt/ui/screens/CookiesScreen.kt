@@ -79,11 +79,6 @@ fun CookiesScreen(
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回") }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text("Cookie 管理", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    profiles.size.toString() + " 个配置 · " + profiles.count { it.enabled } + " 个启用",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
@@ -136,6 +131,19 @@ fun CookiesScreen(
             )
         }
 
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, top = 9.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AssistChip(
+                onClick = { showNewSheet = true },
+                label = { Text("新建 Cookie") },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+            )
+        }
+
         if (profiles.isEmpty()) {
             Box(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
@@ -166,12 +174,6 @@ fun CookiesScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    Button(
-                        onClick = onBack,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    ) {
-                        Text("返回账号与授权")
-                    }
                     OutlinedButton(
                         onClick = onImportFile,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
@@ -180,30 +182,9 @@ fun CookiesScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("导入文件")
                     }
-                    TextButton(onClick = { showNewSheet = true }) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("手动新建 Cookie")
-                    }
                 }
             }
         } else {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalButton(
-                    onClick = onBack,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    Text("账号与授权")
-                }
-                IconButton(onClick = { showNewSheet = true }) {
-                    Icon(Icons.Outlined.Add, contentDescription = "新建 Cookie")
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
