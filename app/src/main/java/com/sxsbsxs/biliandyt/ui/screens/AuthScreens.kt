@@ -47,6 +47,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.sxsbsxs.biliandyt.security.BiliQrChallenge
@@ -75,6 +78,7 @@ fun BiliQrLoginScreen(
     var automaticRefreshCount by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var stepsExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     LaunchedEffect(reload) {
@@ -87,7 +91,7 @@ fun BiliQrLoginScreen(
         try {
             val next = withContext(Dispatchers.IO) { service.generate() }
             challenge = next
-            status = "请使用对应平台的官方手机客户端扫描二维码。"
+            status = "请使用官方手机客户端扫描二维码。"
             repeat(90) { attempt ->
                 delay(2_000)
                 remainingSeconds = (180 - (attempt + 1) * 2).coerceAtLeast(0)
@@ -95,9 +99,6 @@ fun BiliQrLoginScreen(
                     withContext(Dispatchers.IO) { service.poll(next) }
                 } catch (failure: Exception) {
                     if (failure is CancellationException) throw failure
-                    // A transient network failure is not proof that the QR token
-                    // expired. Keep the same challenge alive and retry on the next
-                    // polling interval instead of forcing the user to start over.
                     status = "网络暂时异常，正在继续检查登录状态…"
                     return@repeat
                 }
@@ -121,9 +122,6 @@ fun BiliQrLoginScreen(
                     }
                 }
             }
-            // The polling endpoint can return WAITING until its local retry
-            // budget is exhausted without ever emitting EXPIRED. Treat that
-            // terminal timeout exactly like an expired QR code and refresh once.
             if (automaticRefreshCount < 1) {
                 automaticRefreshCount++
                 status = "二维码等待超时，正在自动刷新…"
@@ -160,111 +158,157 @@ fun BiliQrLoginScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = (if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+            .padding(horizontal = if (embedded) 0.dp else 20.dp, vertical = if (embedded) 4.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (!embedded) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回") }
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("扫码登录", style = MaterialTheme.typography.titleLarge)
-                    Text("使用官方手机客户端确认授权", style = MaterialTheme.typography.bodySmall,
+                    Text("使用官方手机客户端确认授权",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        Surface(
-            Modifier.size(260.dp),
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
-            color = Color.White,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            if (qrBitmap != null) {
-                Image(
-                    bitmap = qrBitmap!!.asImageBitmap(),
-                    contentDescription = "授权二维码",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(12.dp)
-                )
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-        }
-        // BVD-style jump: the qrcode/generate `url` is Bilibili's official scan-confirm
-        // deep link. Opening it hands off to the installed Bilibili client's login
-        // confirmation page so a second device is not required.
-        if (challenge != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    Modifier.clickable {
-                        val opened = openBilibiliQrClient(context, challenge!!.url)
-                        if (!opened) {
-                            android.widget.Toast.makeText(
-                                context,
-                                "未检测到哔哩哔哩客户端，请安装后重试，或使用另一台设备扫码",
-                                android.widget.Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }.padding(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(if (embedded) 216.dp else 232.dp),
+                    shape = MaterialTheme.shapes.large,
+                    color = Color.White,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    Text("跳转二维码登录", color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Outlined.OpenInNew, contentDescription = null,
-                        modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                }
-                Text("本机装有哔哩哔哩客户端时直接拉起登录确认页，无需另一台设备扫码",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(status, style = MaterialTheme.typography.titleSmall)
-                if (!expired && challenge != null) {
-                    Text(
-                        "二维码剩余时间  ${remainingSeconds / 60}:${(remainingSeconds % 60).toString().padStart(2, '0')}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (remainingSeconds <= 30) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
-        }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text("登录步骤", style = MaterialTheme.typography.titleSmall)
-            listOf(
-                "打开手机客户端，进入扫一扫",
-                "扫描上方二维码并确认登录",
-                "授权成功后凭证将加密保存在本机"
-            ).forEachIndexed { index, label ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(Modifier.size(25.dp), shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text((index + 1).toString(), style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    if (qrBitmap != null) {
+                        Image(
+                            bitmap = qrBitmap!!.asImageBitmap(),
+                            contentDescription = "授权二维码",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize().padding(10.dp)
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
-                    Text(label, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    status,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                if (!expired && challenge != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Security,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                            tint = if (remainingSeconds <= 30) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "剩余 " + (remainingSeconds / 60) + ":" +
+                                (remainingSeconds % 60).toString().padStart(2, '0'),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (remainingSeconds <= 30) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                if (challenge != null) {
+                    TextButton(
+                        onClick = {
+                            val opened = openBilibiliQrClient(context, challenge!!.url)
+                            if (!opened) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "未检测到哔哩哔哩客户端，请安装后重试，或使用另一台设备扫码",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    ) {
+                        Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("在本机打开登录确认")
+                    }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        if (expired) PrimaryButton("重新生成二维码", { automaticRefreshCount = 0; reload++ }, Modifier.fillMaxWidth())
-        SecondaryButton("取消", onBack, Modifier.fillMaxWidth())
+
+        TextButton(
+            onClick = { stepsExpanded = !stepsExpanded },
+            modifier = Modifier.align(Alignment.Start),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+        ) {
+            Text(if (stepsExpanded) "收起登录步骤" else "查看登录步骤")
+        }
+        if (stepsExpanded) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                listOf(
+                    "打开手机客户端并进入扫一扫",
+                    "扫描上方二维码，在手机端确认授权",
+                    "授权成功后凭证会加密保存在本机"
+                ).forEachIndexed { index, label ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Surface(
+                            Modifier.size(23.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text((index + 1).toString(), style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
+                        Text(label, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) { Text("取消") }
+            if (expired) {
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { automaticRefreshCount = 0; reload++ }) { Text("重新生成") }
+            }
+        }
     }
 }
 
+/** Opens an official client's login/scan page without ever falling back to a browser. */
 /** Opens an official client's login/scan page without ever falling back to a browser. */
 internal fun openOfficialQrClient(
     context: android.content.Context,
@@ -310,13 +354,17 @@ fun YoutubeCookieLoginScreen(
     val scope = rememberCoroutineScope()
     var incognitoMode by remember { mutableStateOf(false) }
     var profileName by remember(initialProfile?.id) { mutableStateOf(initialProfile?.name ?: "主账号") }
-    var sourceUrl by remember(initialProfile?.id) { mutableStateOf(initialProfile?.sourceUrl ?: "https://www.youtube.com/") }
-    var pageStatus by remember { mutableStateOf("请在下方网页完成账号登录。") }
+    var sourceUrl by remember(initialProfile?.id) {
+        mutableStateOf(initialProfile?.sourceUrl ?: "https://www.youtube.com/")
+    }
+    var pageStatus by remember { mutableStateOf("请在网页中完成登录。") }
     var saveError by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
     var pendingCookieSave by remember { mutableStateOf(false) }
     var desktopMode by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var pageLoading by remember { mutableStateOf(true) }
+    var pageProgress by remember { mutableIntStateOf(0) }
     var loadedUrl by remember(initialProfile?.id) {
         mutableStateOf(initialProfile?.sourceUrl ?: "https://www.youtube.com/")
     }
@@ -328,39 +376,7 @@ fun YoutubeCookieLoginScreen(
         if (result.resultCode == Activity.RESULT_OK && !cookieText.isNullOrBlank()) {
             onSave(profileName.trim(), sourceUrl.trim(), cookieText, initialProfile?.id)
         } else {
-            result.data?.getStringExtra(YoutubeIncognitoCookieActivity.EXTRA_ERROR)?.let {
-                saveError = it
-            }
-        }
-    }
-    LaunchedEffect(incognitoMode) {
-        if (incognitoMode) {
-            webView?.stopLoading()
-            webView?.destroy()
-            webView = null
-        }
-    }
-    BackHandler(enabled = webView?.canGoBack() == true) {
-        webView?.goBack()
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            webView?.stopLoading()
-            webView?.destroy()
-            webView = null
-        }
-    }
-    LaunchedEffect(sourceUrl, incognitoMode) {
-        if (incognitoMode) return@LaunchedEffect
-        delay(700)
-        val normalized = runCatching {
-            YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl).toString()
-        }.getOrNull() ?: return@LaunchedEffect
-        if (loadedUrl != normalized && webView?.url != normalized) {
-            loadedUrl = normalized
-            webView?.loadUrl(normalized)
-            pageStatus = "正在打开输入的网站…"
-            saveError = null
+            result.data?.getStringExtra(YoutubeIncognitoCookieActivity.EXTRA_ERROR)?.let { saveError = it }
         }
     }
 
@@ -386,247 +402,356 @@ fun YoutubeCookieLoginScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, contentDescription = "返回") }
-            Text(if (initialProfile == null) "网页登录" else "更新 Cookie 配置", style = MaterialTheme.typography.titleLarge)
+    fun openSourceUrl() {
+        val normalized = runCatching {
+            YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl).toString()
+        }.getOrElse {
+            saveError = it.message ?: "网址无效，请输入完整网址或域名。"
+            return
         }
-        Text(
-            "在下方浏览器中完成网页账号登录，保存时会读取该网站的登录 Cookie。",
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        sourceUrl = normalized
+        loadedUrl = normalized
+        saveError = null
+        pageLoading = true
+        pageProgress = 0
+        pageStatus = "正在打开输入的网站…"
+        val browser = webView
+        if (browser != null) browser.post { browser.loadUrl(normalized) }
+    }
+
+    fun updateDesktopMode(enabled: Boolean) {
+        desktopMode = enabled
+        webView?.let { browser ->
+            browser.settings.apply {
+                userAgentString = if (enabled) {
+                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                } else {
+                    WebSettings.getDefaultUserAgent(context)
+                }
+                useWideViewPort = enabled
+                // Keep desktop text at normal CSS size in portrait instead of shrinking
+                // the entire desktop canvas to the phone width.
+                loadWithOverviewMode = false
+                textZoom = 100
+                builtInZoomControls = enabled
+                displayZoomControls = false
+            }
+            browser.reload()
+        }
+    }
+
+    fun launchIncognito() {
+        runCatching {
+            val normalized = YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl)
+            val intent = Intent(context, YoutubeIncognitoCookieActivity::class.java)
+                .putExtra(YoutubeIncognitoCookieActivity.EXTRA_URL, normalized.toString())
+                .putExtra(YoutubeIncognitoCookieActivity.EXTRA_DESKTOP, desktopMode)
+            incognitoLauncher.launch(intent)
+        }.onFailure { saveError = it.message ?: "无法启动无痕网页登录。" }
+    }
+
+    LaunchedEffect(incognitoMode) {
+        if (incognitoMode) {
+            webView?.stopLoading()
+            webView?.destroy()
+            webView = null
+            pageLoading = false
+            pageStatus = "无痕会话已准备就绪。"
+        } else {
+            pageLoading = true
+            pageStatus = "正在打开登录页面…"
+        }
+    }
+
+    BackHandler(enabled = webView?.canGoBack() == true) {
+        webView?.goBack()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webView?.stopLoading()
+            webView?.destroy()
+            webView = null
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+            }
+            Text(
+                if (initialProfile == null) "网页登录" else "更新 Cookie 配置",
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = {
+                    if (incognitoMode) {
+                        pageStatus = "请先退出无痕模式，再刷新普通网页登录页面。"
+                    } else {
+                        pageLoading = true
+                        pageStatus = "正在刷新网页…"
+                        webView?.reload()
+                    }
+                },
+                enabled = !incognitoMode
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "刷新网页")
+            }
+        }
+
         OutlinedTextField(
             value = profileName,
             onValueChange = { profileName = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             label = { Text("配置名称") },
             singleLine = true
         )
+
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
                 value = sourceUrl,
-                onValueChange = { sourceUrl = it },
+                onValueChange = { sourceUrl = it; saveError = null },
                 modifier = Modifier.weight(1f),
                 label = { Text("网站地址") },
-                singleLine = true
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { openSourceUrl() })
             )
-            IconButton(onClick = {
-                runCatching { YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl) }
-                    .onSuccess { uri ->
-                        val normalized = uri.toString()
-                        sourceUrl = normalized
-                        loadedUrl = normalized
-                        webView?.loadUrl(normalized)
-                        pageStatus = "正在打开网站…"
-                        saveError = null
-                    }.onFailure { saveError = it.message ?: "网址无效。" }
-            }) {
+            IconButton(onClick = { openSourceUrl() }) {
                 Icon(Icons.Outlined.OpenInNew, contentDescription = "打开网址")
             }
         }
+
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
-                selected = !desktopMode,
-                onClick = {
-                    desktopMode = false
-                    webView?.let { browser ->
-                        browser.settings.apply {
-                            userAgentString = WebSettings.getDefaultUserAgent(context)
-                            useWideViewPort = false
-                            loadWithOverviewMode = false
-                        }
-                        browser.reload()
-                    }
-                },
-                label = { Text("移动模式") }
-            )
-            FilterChip(
-                selected = desktopMode,
-                onClick = {
-                    desktopMode = true
-                    webView?.let { browser ->
-                        browser.settings.apply {
-                            userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-                            useWideViewPort = true
-                            loadWithOverviewMode = true
-                        }
-                        browser.reload()
-                    }
-                },
-                label = { Text("桌面模式") }
-            )
-            OutlinedButton(onClick = { webView?.reload() }) {
-                Icon(Icons.Outlined.Refresh, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text("刷新")
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
+                SegmentedButton(
+                    selected = !desktopMode,
+                    onClick = { if (desktopMode) updateDesktopMode(false) },
+                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                    label = { Text("移动") }
+                )
+                SegmentedButton(
+                    selected = desktopMode,
+                    onClick = { if (!desktopMode) updateDesktopMode(true) },
+                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                    label = { Text("桌面") }
+                )
             }
         }
+
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("无痕登录", style = MaterialTheme.typography.titleSmall)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("无痕登录", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    if (android.os.Build.VERSION.SDK_INT >= 28)
-                        "使用独立 WebView 进程，不读取或清除普通登录 Cookie"
-                    else
-                        "当前 Android 版本不支持安全的独立 WebView 数据目录",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "独立 WebView 会话，不读取普通浏览器 Cookie",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Switch(
                 checked = incognitoMode,
                 enabled = android.os.Build.VERSION.SDK_INT >= 28,
-                onCheckedChange = { enabled ->
-                    incognitoMode = enabled
-                    saveError = null
-                    pageStatus = if (enabled) "无痕模式已启用，点击下方按钮开始独立网页登录。" else "请在下方网页完成账号登录。"
-                }
+                onCheckedChange = { incognitoMode = it; saveError = null }
             )
         }
-        if (!incognitoMode) {
-            AndroidView(
-                factory = { viewContext ->
-                    WebView(viewContext).apply {
-                        webView = this
-                        settings.apply {
-                            javaScriptEnabled = true
-                            javaScriptCanOpenWindowsAutomatically = true
-                            domStorageEnabled = true
-                            databaseEnabled = true
-                            setGeolocationEnabled(true)
-                            allowFileAccess = false
-                            allowContentAccess = false
-                            if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
-                            if (desktopMode) {
-                                userAgentString = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-                                useWideViewPort = true
-                                loadWithOverviewMode = true
-                            }
-                        }
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                        webChromeClient = WebChromeClient()
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                                super.onPageStarted(view, url, favicon)
-                                pageStatus = "正在加载网页…"
-                            }
-    
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                super.onPageFinished(view, url)
-                                loadedUrl = url ?: loadedUrl
-                                pageStatus = view?.title?.takeIf { it.isNotBlank() }
-                                    ?.let { "已加载：$it" } ?: "网页已加载。完成登录后保存 Cookie。"
-                                CookieManager.getInstance().flush()
-                                if (pendingCookieSave && url?.contains("youtube.com/robots.txt", ignoreCase = true) == true) {
-                                    pendingCookieSave = false
-                                    saveCurrentCookies()
-                                }
-                            }
-                        }
-                        loadUrl(loadedUrl)
+
+        Text(
+            pageStatus,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (saveError != null) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Surface(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            if (!incognitoMode) {
+                Column(Modifier.fillMaxSize()) {
+                    if (pageLoading) {
+                        LinearProgressIndicator(
+                            progress = { (pageProgress / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(3.dp)
+                        )
                     }
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            )
-    
-        } else {
-            Surface(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
+                    AndroidView(
+                        factory = { viewContext ->
+                            WebView(viewContext).apply {
+                                webView = this
+                                settings.apply {
+                                    javaScriptEnabled = true
+                                    javaScriptCanOpenWindowsAutomatically = true
+                                    domStorageEnabled = true
+                                    databaseEnabled = true
+                                    setGeolocationEnabled(true)
+                                    allowFileAccess = false
+                                    allowContentAccess = false
+                                    if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
+                                    userAgentString = if (desktopMode) {
+                                        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                                    } else {
+                                        WebSettings.getDefaultUserAgent(context)
+                                    }
+                                    useWideViewPort = desktopMode
+                                    loadWithOverviewMode = false
+                                    textZoom = 100
+                                    builtInZoomControls = desktopMode
+                                    displayZoomControls = false
+                                }
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                webChromeClient = object : WebChromeClient() {
+                                    override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                        pageProgress = newProgress
+                                        pageLoading = newProgress < 100
+                                    }
+                                }
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(
+                                        view: WebView?,
+                                        url: String?,
+                                        favicon: android.graphics.Bitmap?
+                                    ) {
+                                        super.onPageStarted(view, url, favicon)
+                                        pageLoading = true
+                                        pageProgress = 0
+                                        pageStatus = "正在加载网页…"
+                                    }
+
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        super.onPageFinished(view, url)
+                                        loadedUrl = url ?: loadedUrl
+                                        pageLoading = false
+                                        pageProgress = 100
+                                        pageStatus = view?.title?.takeIf { it.isNotBlank() }
+                                            ?.let { "已加载：" + it } ?: "网页已加载，完成登录后可保存 Cookie。"
+                                        CookieManager.getInstance().flush()
+                                        if (
+                                            pendingCookieSave &&
+                                            url?.contains("youtube.com/robots.txt", ignoreCase = true) == true
+                                        ) {
+                                            pendingCookieSave = false
+                                            saveCurrentCookies()
+                                        }
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: android.webkit.WebResourceRequest?,
+                                        failure: android.webkit.WebResourceError?
+                                    ) {
+                                        super.onReceivedError(view, request, failure)
+                                        if (request?.isForMainFrame == true) {
+                                            pageLoading = false
+                                            pageStatus = "网页加载失败：" + (failure?.description ?: "网络错误")
+                                        }
+                                    }
+                                }
+                                loadUrl(loadedUrl)
+                            }
+                        },
+                        update = { view -> webView = view },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    Modifier.fillMaxSize().padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         Icons.Outlined.Security,
                         contentDescription = null,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(36.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
                     Text("独立无痕登录", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(6.dp))
                     Text(
-                        "登录页面将在单独的 Android 进程和 Cookie 数据目录中打开。普通 WebView 的登录状态不会被读取或修改。",
+                        "登录页面将在独立进程和 Cookie 数据目录中打开。普通 WebView 的登录状态不会被读取或修改。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Button(onClick = { launchIncognito() }, modifier = Modifier.padding(top = 12.dp)) {
+                        Text("打开无痕登录")
+                    }
                 }
             }
         }
-        Surface(
+
+        Row(
             Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 3.dp
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
         ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                pageStatus,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             saveError?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(
+                    it,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("取消") }
-                Button(
-                    enabled = !isSaving && profileName.isNotBlank(),
-                    onClick = {
-                        if (incognitoMode) {
-                            runCatching {
-                                val normalized = YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl)
-                                val intent = Intent(context, YoutubeIncognitoCookieActivity::class.java)
-                                    .putExtra(YoutubeIncognitoCookieActivity.EXTRA_URL, normalized.toString())
-                                    .putExtra(YoutubeIncognitoCookieActivity.EXTRA_DESKTOP, desktopMode)
-                                incognitoLauncher.launch(intent)
-                            }.onFailure { saveError = it.message ?: "无法启动无痕网页登录。" }
-                        } else {
-                            runCatching {
-                                YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl)
-                            }.onSuccess { normalized ->
+            TextButton(onClick = onBack) { Text("取消") }
+            Button(
+                enabled = !isSaving && profileName.isNotBlank(),
+                onClick = {
+                    if (incognitoMode) {
+                        launchIncognito()
+                    } else {
+                        runCatching { YoutubeWebViewCookieExporter.normalizeTargetUrl(sourceUrl) }
+                            .onSuccess { normalized ->
                                 if (normalized.host.endsWith("youtube.com", ignoreCase = true) &&
                                     !loadedUrl.contains("robots.txt", ignoreCase = true)
                                 ) {
                                     pendingCookieSave = true
                                     pageStatus = "正在刷新网页登录会话…"
+                                    pageLoading = true
                                     webView?.loadUrl("https://www.youtube.com/robots.txt")
                                 } else {
                                     saveCurrentCookies()
                                 }
-                            }.onFailure { saveError = it.message ?: "网址无效。" }
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (isSaving) "正在读取…" else if (incognitoMode) "开始无痕登录并保存 Cookie" else "保存 Cookie 配置")
+                            }
+                            .onFailure { saveError = it.message ?: "网址无效。" }
+                    }
                 }
+            ) {
+                Text(
+                    if (isSaving) "正在读取…" else if (incognitoMode) "开始无痕登录并保存 Cookie"
+                    else "保存 Cookie 配置"
+                )
             }
-        }
         }
     }
 }
