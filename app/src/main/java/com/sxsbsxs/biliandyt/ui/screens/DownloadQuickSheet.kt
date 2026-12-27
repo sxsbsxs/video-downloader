@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
 import com.sxsbsxs.biliandyt.data.settings.YoutubeDownloadSettings
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.sxsbsxs.biliandyt.domain.media.MediaKind
 import com.sxsbsxs.biliandyt.domain.media.MediaMetadata
 import com.sxsbsxs.biliandyt.engine.LinkInputParser

@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.nestedScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -71,6 +71,7 @@ import com.sxsbsxs.biliandyt.security.YoutubeCookieProfileStore
 import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -262,8 +263,10 @@ fun SettingsScreen(
     }
     BackHandler { leaveOrUp() }
 
-    val scrollBehavior = remember(page == null) {
+    val scrollBehavior = if (page == null) {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    } else {
+        TopAppBarDefaults.pinnedScrollBehavior()
     }
 
     Column(
