@@ -842,11 +842,16 @@ internal fun AppContent(
                             val links = runCatching { LinkInputParser.extractUrls(input) }
                                 .getOrDefault(emptyList())
                             proceedWithDuplicateCheck(input) {
-                                if (quickDownload && links.isNotEmpty()) {
-                                    quickEnqueue(input)
-                                } else {
-                                    pendingInput = input
-                                    subPage = SubPage.FORMATS
+                                when {
+                                    quickDownload && links.isNotEmpty() -> quickEnqueue(input)
+                                    links.size == 1 -> {
+                                        quickShareInitialTab = 1
+                                        quickShareUrl = links.single()
+                                    }
+                                    else -> {
+                                        pendingInput = input
+                                        subPage = SubPage.FORMATS
+                                    }
                                 }
                             }
                         },
