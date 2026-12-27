@@ -160,34 +160,43 @@ fun DownloadsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 18.dp, end = 18.dp, top = 12.dp,
-                bottom = if (selectionMode) 104.dp else 24.dp
+                start = 16.dp, end = 16.dp, top = 8.dp,
+                bottom = if (selectionMode) 104.dp else 20.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (selectionMode) {
                         Text(
-                            if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
+                            "已选 ${selectedIds.size} 项",
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleMedium
                         )
-                        if (selectionMode) {
-                            TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全选") }
-                            TextButton(onClick = { exitSelection() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("取消") }
-                        } else if (visible.isNotEmpty()) {
+                        TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }) { Text("全选") }
+                        TextButton(onClick = { exitSelection() }) { Text("取消") }
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                        if (visible.isNotEmpty()) {
                             DockAction("选择") { selectionMode = true }
                         }
-                    }
-                    if (!selectionMode && (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)) {
-                        if (canPause) {
-                            InkQuietButton(text = "全部暂停", onClick = onPauseAll, icon = Icons.Outlined.Pause, modifier = Modifier.fillMaxWidth())
-                        } else if (canResume) {
-                            InkQuietButton(text = "全部继续", onClick = onResumeAll, icon = Icons.Outlined.PlayArrow, modifier = Modifier.fillMaxWidth())
+                        if (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED) {
+                            if (canPause) {
+                                TextButton(onClick = onPauseAll) {
+                                    Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("全部暂停")
+                                }
+                            } else if (canResume) {
+                                TextButton(onClick = onResumeAll) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("全部继续")
+                                }
+                            }
                         }
                     }
                 }
@@ -196,9 +205,9 @@ fun DownloadsScreen(
                 TextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
                     singleLine = true,
-                    placeholder = { Text("搜索任务") },
+                    placeholder = { Text("搜索下载") },
                     leadingIcon = {
                         Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                     },
@@ -207,7 +216,7 @@ fun DownloadsScreen(
                             Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(28.dp),
                     textStyle = MaterialTheme.typography.bodyMedium,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -221,110 +230,68 @@ fun DownloadsScreen(
                 )
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DownloadSection.entries.toList().chunked(3).forEach { group ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            group.forEach { tab ->
-                                val count = when (tab) {
-                                    DownloadSection.ACTIVE -> active.size
-                                    DownloadSection.QUEUED -> queued.size
-                                    DownloadSection.COMPLETED -> completed.size
-                                    DownloadSection.FAILED -> failed.size
-                                    DownloadSection.CANCELLED -> cancelled.size
-                                }
-                                LibraryTabPill(
-                                    label = tab.label,
-                                    count = count,
-                                    selected = section == tab,
-                                    onClick = { section = tab }
-                                )
-                            }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    items(DownloadSection.entries.toList()) { tab ->
+                        val count = when (tab) {
+                            DownloadSection.ACTIVE -> active.size
+                            DownloadSection.QUEUED -> queued.size
+                            DownloadSection.COMPLETED -> completed.size
+                            DownloadSection.FAILED -> failed.size
+                            DownloadSection.CANCELLED -> cancelled.size
                         }
+                        LibraryTabPill(
+                            label = tab.label,
+                            count = count,
+                            selected = section == tab,
+                            onClick = { section = tab }
+                        )
                     }
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Text("排序", modifier = Modifier.width(38.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("time" to "最近更新", "title" to "标题", "size" to "大小").forEach { (value, label) ->
                         FilterChip(
-                            selected = sortBy == "time",
-                            onClick = { sortBy = "time" },
-                            label = { Text("最近更新") },
-                            leadingIcon = if (sortBy == "time") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                            shape = RoundedCornerShape(12.dp),
+                            selected = sortBy == value,
+                            onClick = { sortBy = value },
+                            label = { Text(label) },
+                            shape = RoundedCornerShape(11.dp),
+                            modifier = Modifier.height(38.dp),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            border = null
-                        )
-                        FilterChip(
-                            selected = sortBy == "title",
-                            onClick = { sortBy = "title" },
-                            label = { Text("标题") },
-                            leadingIcon = if (sortBy == "title") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            border = null
-                        )
-                        FilterChip(
-                            selected = sortBy == "size",
-                            onClick = { sortBy = "size" },
-                            label = { Text("大小") },
-                            leadingIcon = if (sortBy == "size") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             border = null
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Text("类型", modifier = Modifier.width(38.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
-                            val selected = typeFilter == value
-                            FilterChip(
-                                selected = selected,
-                                onClick = { typeFilter = value },
-                                label = { Text(label) },
-                                leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                border = null
-                            )
-                        }
+                    HorizontalDivider(
+                        modifier = Modifier.height(22.dp).width(1.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                    listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
+                        FilterChip(
+                            selected = typeFilter == value,
+                            onClick = { typeFilter = value },
+                            label = { Text(label) },
+                            shape = RoundedCornerShape(11.dp),
+                            modifier = Modifier.height(38.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
                     }
                 }
             }
