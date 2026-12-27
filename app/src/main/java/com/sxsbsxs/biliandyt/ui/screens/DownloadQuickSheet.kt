@@ -33,8 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
-import coil.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
 import com.sxsbsxs.biliandyt.domain.media.MediaKind
 import com.sxsbsxs.biliandyt.domain.media.MediaMetadata
@@ -236,83 +234,37 @@ fun DownloadQuickSheet(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val coverUrl = media?.thumbnailUrl ?: biliInfo?.coverUrl
-            val headerTitle = when {
-                links.size > 1 -> "批量下载 · ${links.size} 个链接"
-                media != null -> media!!.title
-                biliInfo != null -> biliInfo!!.title
-                probing -> "正在读取媒体信息…"
-                else -> "准备下载"
-            }
-            val headerMeta = scheduleLabel?.let { "定时 · $it" }
-                ?: when {
-                    media != null -> listOfNotNull(
-                        media!!.uploader,
-                        media!!.durationSeconds?.let(::durationText)
-                    ).filter { it.isNotBlank() }.joinToString(" · ")
-                    biliInfo != null -> biliInfo!!.uploader ?: "哔哩哔哩"
-                    probeError != null -> probeError.orEmpty()
-                    else -> "选择格式后下载到本机"
-                }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (singleUrl != null) {
-                    Box(
-                        Modifier.size(88.dp, 62.dp).clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (!coverUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = coverUrl,
-                                contentDescription = headerTitle,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Icon(
-                                Icons.Outlined.Download,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text("下载", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        text = headerTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = headerMeta,
-                        style = MaterialTheme.typography.labelSmall,
+                        scheduleLabel?.let { "定时 · $it" } ?: "调整下载",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (probeError != null) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Box {
                     Surface(
                         onClick = { scheduleMenuExpanded = true },
                         modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (scheduleLabel != null) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (scheduleLabel != null) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Outlined.Schedule,
                                 contentDescription = "定时下载",
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(21.dp)
                             )
                         }
                     }
@@ -336,18 +288,11 @@ fun DownloadQuickSheet(
                     enabled = !(selectedTab == customTabIndex && singleUrl == null),
                     modifier = Modifier.height(48.dp),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp)
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(
-                        when {
-                            singleUrl != null && selectedTab == customTabIndex -> "运行"
-                            links.size > 1 -> "加入队列"
-                            else -> if (scheduleDelay != null) "定时下载" else "下载"
-                        },
-                        maxLines = 1
-                    )
+                    Text(if (selectedTab == customTabIndex && singleUrl != null) "运行" else "下载", maxLines = 1)
                 }
             }
 
