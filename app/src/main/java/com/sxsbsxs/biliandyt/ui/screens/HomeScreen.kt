@@ -16,6 +16,8 @@ import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
@@ -55,6 +57,7 @@ fun HomeScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var inputMenuExpanded by remember { mutableStateOf(false) }
 
     val pasteFromClipboard = {
         val latest = runCatching { clipboard.getText()?.text }.getOrNull().orEmpty()
@@ -120,17 +123,49 @@ fun HomeScreen(
                         onValueChange = onUrlChange,
                         modifier = Modifier.weight(1f).height(56.dp),
                         placeholder = { Text("粘贴视频或音频链接", maxLines = 1) },
-                        leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
-                            if (url.isNotBlank()) {
-                                IconButton(onClick = { onUrlChange("") }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "清空链接")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (url.isNotBlank()) {
+                                    IconButton(onClick = { onUrlChange("") }) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "清空链接")
+                                    }
+                                }
+                                Box {
+                                    IconButton(onClick = { inputMenuExpanded = true }) {
+                                        Icon(Icons.Outlined.MoreVert, contentDescription = "链接操作")
+                                    }
+                                    DropdownMenu(
+                                        expanded = inputMenuExpanded,
+                                        onDismissRequest = { inputMenuExpanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("粘贴链接") },
+                                            leadingIcon = { Icon(Icons.Outlined.ContentPaste, contentDescription = null) },
+                                            onClick = { inputMenuExpanded = false; pasteFromClipboard() }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("导入文本文件") },
+                                            leadingIcon = { Icon(Icons.Outlined.FileOpen, contentDescription = null) },
+                                            onClick = {
+                                                inputMenuExpanded = false
+                                                importTextLauncher.launch(arrayOf("text/plain", "*/*"))
+                                            }
+                                        )
+                                        HorizontalDivider()
+                                        DropdownMenuItem(
+                                            enabled = links.isNotEmpty(),
+                                            text = { Text(if (links.size > 1) "解析全部链接并选择格式" else "解析并选择格式") },
+                                            leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                                            onClick = { inputMenuExpanded = false; onAdd() }
+                                        )
+                                    }
                                 }
                             }
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        shape = RoundedCornerShape(30.dp),
+                        shape = RoundedCornerShape(28.dp),
                         textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -155,54 +190,6 @@ fun HomeScreen(
                         )
                     ) {
                         Icon(Icons.Outlined.Download, contentDescription = "解析并下载")
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = pasteFromClipboard,
-                        modifier = Modifier.weight(1f).height(44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp)
-                    ) {
-                        Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("粘贴链接")
-                    }
-                    OutlinedButton(
-                        onClick = { importTextLauncher.launch(arrayOf("text/plain", "*/*")) },
-                        modifier = Modifier.weight(1f).height(44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp)
-                    ) {
-                        Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("导入文本")
-                    }
-                }
-                if (clipboardUrl != null) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Row(
-                            Modifier.padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Outlined.ContentPaste, contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("剪贴板检测到链接", style = MaterialTheme.typography.labelLarge)
-                                Text(hostOf(clipboardUrl), style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis)
-                            }
-                            TextButton(onClick = { onUrlChange(clipboardUrl) }) { Text("填入") }
-                        }
                     }
                 }
             }
