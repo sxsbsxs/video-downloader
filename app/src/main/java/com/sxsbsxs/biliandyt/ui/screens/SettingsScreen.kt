@@ -301,22 +301,11 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (page == null) {
-                val themeLabel = when (themeMode) {
-                    AppThemeMode.SYSTEM -> "跟随系统"
-                    AppThemeMode.LIGHT -> "浅色"
-                    AppThemeMode.DARK -> "深色"
-                    AppThemeMode.OLED -> "纯黑 OLED"
-                }
-                SettingsHeroCard(
-                    defaultQuality = defaultQuality,
-                    themeLabel = themeLabel,
-                    accountSummary = if (biliCookieSaved || youtubeCookieSaved) "已配置" else "未配置"
-                )
                 TextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("搜索设置项") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    placeholder = { Text("搜索设置") },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
@@ -326,7 +315,7 @@ fun SettingsScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(30.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
