@@ -639,15 +639,23 @@ internal fun SettingsProcessingPage(
                     writeSubtitles = if (it) true else youtubeSettings.writeSubtitles
                 ))
             }
-            if (youtubeSettings.burnSubtitles) {
-                Text("FFmpeg 编码预设", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    listOf("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow").forEach { preset ->
-                        FilterChip(selected = youtubeSettings.burnSubtitlePreset == preset,
-                            onClick = { saveSettings(youtubeSettings.copy(burnSubtitlePreset = preset)) },
-                            label = { Text(preset) })
-                    }
+            Text("FFmpeg 编码预设", style = MaterialTheme.typography.titleSmall)
+            FlowRowCompat {
+                listOf("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow").forEach { preset ->
+                    FilterChip(
+                        selected = youtubeSettings.burnSubtitlePreset == preset,
+                        enabled = youtubeSettings.burnSubtitles,
+                        onClick = { saveSettings(youtubeSettings.copy(burnSubtitlePreset = preset)) },
+                        label = { Text(preset) }
+                    )
                 }
+            }
+            if (!youtubeSettings.burnSubtitles) {
+                Text(
+                    "开启字幕烧录后可选择 FFmpeg 编码预设。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     
