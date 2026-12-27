@@ -93,5 +93,5 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("yt-dlp 运行时更新", "查看版本并安全更新 yt-dlp 与 EJS", "更新与关于", SettingsPage.UPDATING, "updates.ytdlp", "ytdlp runtime ejs version"),
     SettingsSearchItem("FFmpeg 与 ffprobe 状态", "检测当前 ABI APK 中的媒体处理运行时", "更新与关于", SettingsPage.UPDATING, "updates.about", "ffmpeg ffprobe mux merge runtime"),
     SettingsSearchItem("组件与开源许可", "查看内置组件、版本与第三方许可证", "更新与关于", SettingsPage.UPDATING, "updates.about", "about license ffmpeg quickjs"),
-    SettingsSearchItem("权限与系统设置", "通知权限、电池优化和安装授权入口", "更新与关于", SettingsPage.APPEARANCE, "general.notifications", "permission battery notifications system")
+    SettingsSearchItem("安装来源权限", "管理从本应用安装更新包的 Android 系统授权", "更新与关于", SettingsPage.UPDATING, "updates.app", "permission install unknown apps apk source")
 )
