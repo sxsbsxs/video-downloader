@@ -74,6 +74,8 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("设置备份与恢复", "导出或导入设置 JSON；不含 Cookie 和令牌", "高级", SettingsPage.ADVANCED, "advanced.backup", "backup restore export import json"),
     SettingsSearchItem("YouTube Player Client", "配置 YouTube 播放器客户端偏好", "高级", SettingsPage.ADVANCED, "advanced.player", "player client youtube extractor"),
     SettingsSearchItem("播放列表解析策略", "控制扁平播放列表与完整信息抓取", "高级", SettingsPage.ADVANCED, "advanced.player", "playlist flat playlist full metadata"),
+    SettingsSearchItem("Extractor 参数", "设置 YouTube / yt-dlp 提取器专用参数", "高级", SettingsPage.ADVANCED, "advanced.player", "extractor arguments player client youtube ytdlp"),
+    SettingsSearchItem("格式排序表达式", "设置 yt-dlp 全局格式排序表达式", "高级", SettingsPage.ADVANCED, "advanced.player", "format sort expression ytdlp"),
     SettingsSearchItem("aria2c 与 Go 下载器", "两种直链下载器的互斥配置", "高级", SettingsPage.ADVANCED, "advanced.downloaders", "aria2 go downloader multi connection"),
     SettingsSearchItem("PO Token 与网页验证", "自动获取策略和按网址匹配配置", "高级", SettingsPage.ADVANCED, "advanced.token.provider", "po token botguard webview"),
     SettingsSearchItem("PO Token 网址匹配规则", "按视频网址匹配 Player Client 和 Token", "高级", SettingsPage.ADVANCED, "advanced.token.profiles", "po token url regex profiles"),
