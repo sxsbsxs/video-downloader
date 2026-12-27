@@ -273,9 +273,9 @@ fun DownloadsScreen(
                             border = null
                         )
                     }
-                    HorizontalDivider(
-                        modifier = Modifier.height(22.dp).width(1.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant
+                    Box(
+                        Modifier.padding(horizontal = 3.dp).width(1.dp).height(22.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant)
                     )
                     listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
                         FilterChip(
