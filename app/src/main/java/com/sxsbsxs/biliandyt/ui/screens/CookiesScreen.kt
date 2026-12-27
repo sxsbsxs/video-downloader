@@ -391,7 +391,7 @@ private fun NewCookieSheetContent(
                     }
 
                     if (content.isBlank()) {
-                        contentError = "请粘贴 Netscape Cookie 内容，或通过上方入口登录 / 导入文件。"
+                        contentError = "请粘贴有效的 Netscape Cookie 内容；如需从文件或剪贴板导入，请先关闭此弹窗并返回 Cookie 列表。"
                         return@Button
                     }
                     val parsedCookies = NetscapeCookieCodec.parse(content)
