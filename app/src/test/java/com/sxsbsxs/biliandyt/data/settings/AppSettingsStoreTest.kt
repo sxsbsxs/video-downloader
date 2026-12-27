@@ -144,6 +144,41 @@ class AppSettingsStoreTest {
     }
 
     @Test
+    fun strictRequestIdentityEditorsRejectInvalidValuesInsteadOfSilentlyClearingThem() {
+        assertEquals(
+            "https://example.com/watch",
+            YoutubeSettingsValidation.validateRefererForEditor(" https://example.com/watch ")
+        )
+        assertEquals("", YoutubeSettingsValidation.validateRefererForEditor(" "))
+        assertTrue(runCatching {
+            YoutubeSettingsValidation.validateRefererForEditor("ftp://example.com/video")
+        }.isFailure)
+        assertTrue(runCatching {
+            YoutubeSettingsValidation.validateRefererForEditor("https://user:pass@example.com/")
+        }.isFailure)
+        assertTrue(runCatching {
+            YoutubeSettingsValidation.validateRefererForEditor("https://example.com/\nX-Test: 1")
+        }.isFailure)
+
+        assertEquals(
+            "X-Client: downloader\nAccept-Language: zh-CN",
+            YoutubeSettingsValidation.validateRequestHeadersForEditor(
+                "X-Client: downloader\nAccept-Language: zh-CN"
+            )
+        )
+        assertEquals("", YoutubeSettingsValidation.validateRequestHeadersForEditor(""))
+        assertTrue(runCatching {
+            YoutubeSettingsValidation.validateRequestHeadersForEditor("Authorization: secret")
+        }.isFailure)
+        assertTrue(runCatching {
+            YoutubeSettingsValidation.validateRequestHeadersForEditor("Cookie: session")
+        }.isFailure)
+        assertTrue(runCatching {
+            YoutubeSettingsValidation.validateRequestHeadersForEditor("Not-A-Header")
+        }.isFailure)
+    }
+
+    @Test
     fun videoClipRangeAcceptsSecondsAndClockFormatsAndRejectsInvalidOrder() {
         assertEquals("90.5" to "00:02:00", YoutubeSettingsValidation.normalizeClipRange("90.5", "00:02:00"))
         assertEquals("" to "00:01:00", YoutubeSettingsValidation.normalizeClipRange("", "00:01:00"))
