@@ -201,9 +201,9 @@ internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveS
                 value = downloadDelayDraft,
                 onValueChange = { downloadDelayDraft = it },
                 onValueChangeFinished = {
-                    saveSettings(youtubeSettings.copy(downloadDelaySeconds = downloadDelayDraft.toInt().coerceIn(0, 60)))
+                    saveSettings(youtubeSettings.copy(downloadDelaySeconds = downloadDelayDraft.toInt().coerceIn(0, 300)))
                 },
-                valueRange = 0f..60f,
+                valueRange = 0f..300f,
                 steps = 0
             )
             Text(
