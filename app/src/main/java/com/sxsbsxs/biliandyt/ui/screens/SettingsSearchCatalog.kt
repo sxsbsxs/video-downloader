@@ -75,6 +75,7 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("aria2c 与 Go 下载器", "两种直链下载器的互斥配置", "运行时与高级", SettingsPage.ADVANCED, "advanced.downloaders", "aria2 go downloader multi connection"),
     SettingsSearchItem("PO Token 与网页验证", "自动获取策略和按网址匹配配置", "运行时与高级", SettingsPage.ADVANCED, "advanced.token", "po token botguard webview"),
     SettingsSearchItem("运行时与本机数据", "查看本机任务记录、凭证加密与日志说明", "运行时与高级", SettingsPage.ADVANCED, "advanced.data", "runtime diagnostics logs local storage"),
+    SettingsSearchItem("导出诊断日志", "导出按任务保存的脱敏日志，最多 8 MB", "运行时与高级", SettingsPage.ADVANCED, "advanced.logs", "export logs diagnostics debug share"),
 
     // Queue and history
     SettingsSearchItem("队列执行模式", "并行或顺序执行后续任务", "队列与历史", SettingsPage.QUEUE, "queue.execution", "queue parallel sequential"),
@@ -87,6 +88,7 @@ internal val settingsSearchCatalog = listOf(
     // Updates and about
     SettingsSearchItem("应用更新", "检查 GitHub Release 并校验 APK", "更新与关于", SettingsPage.UPDATING, "updates.app", "application update github release apk"),
     SettingsSearchItem("yt-dlp 运行时更新", "查看版本并安全更新 yt-dlp 与 EJS", "更新与关于", SettingsPage.UPDATING, "updates.ytdlp", "ytdlp runtime ejs version"),
+    SettingsSearchItem("FFmpeg 与 ffprobe 状态", "检测当前 ABI APK 中的媒体处理运行时", "更新与关于", SettingsPage.UPDATING, "updates.about", "ffmpeg ffprobe mux merge runtime"),
     SettingsSearchItem("组件与开源许可", "查看内置组件、版本与第三方许可证", "更新与关于", SettingsPage.UPDATING, "updates.about", "about license ffmpeg quickjs"),
     SettingsSearchItem("权限与系统设置", "通知权限、电池优化和安装授权入口", "更新与关于", SettingsPage.APPEARANCE, "general.notifications", "permission battery notifications system")
 )
