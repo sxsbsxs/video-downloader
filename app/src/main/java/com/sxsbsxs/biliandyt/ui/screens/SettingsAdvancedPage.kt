@@ -67,7 +67,13 @@ import com.sxsbsxs.biliandyt.ui.theme.*
 @Composable
 internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, transferMessage: String, taskCount: Int, onDefaultQualityChange: (String) -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit, onExportLogs: () -> Unit) {
     var showResetConfirmation by remember { mutableStateOf(false) }
-    var developerOptionsExpanded by remember { mutableStateOf(true) }
+    var developerOptionsExpanded by remember { mutableStateOf(false) }
+    val searchTarget = LocalSettingsSearchTarget.current
+    LaunchedEffect(searchTarget) {
+        if (searchTarget == "advanced.token.profiles" || searchTarget == "advanced.templates") {
+            developerOptionsExpanded = true
+        }
+    }
         SettingsGroup("附加 yt-dlp 参数与重置", sectionId = "advanced.args") {
             var extraDraft by remember(youtubeSettings.extraDownloadArgs) { mutableStateOf(youtubeSettings.extraDownloadArgs) }
             OutlinedTextField(
