@@ -786,8 +786,6 @@ internal fun AppContent(
                             message = "剪贴板 Cookie 已加密导入。"
                         }
                     },
-                    onWebLogin = { subPage = SubPage.YOUTUBE_LOGIN },
-                    onQrLogin = { authOrigin = SubPage.YOUTUBE_COOKIES; subPage = SubPage.BILI_LOGIN },
                     onSaveCustom = { name, sourceUrl, cookieText ->
                         val updated = withContext(Dispatchers.IO) {
                             youtubeCookieProfileStore.saveProfile(
