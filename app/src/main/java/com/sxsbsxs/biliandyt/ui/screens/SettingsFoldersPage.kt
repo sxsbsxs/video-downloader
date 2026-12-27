@@ -334,6 +334,16 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    "Bilibili 视频：${FileNameTemplate.render(sharedTemplate, previewContext, youtubeSettings.biliOutputContainer, youtubeSettings.maxFilenameLength)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Bilibili 混合输出：${FileNameTemplate.render(sharedTemplate, previewContext, youtubeSettings.biliOutputContainer, youtubeSettings.maxFilenameLength)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
                         SettingsGroup("子目录", sectionId = "download.subfolders") {
