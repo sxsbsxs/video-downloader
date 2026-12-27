@@ -189,36 +189,37 @@ internal fun SettingsProcessingPage(
             SettingsSwitchRow("默认下载弹幕", "下载视频弹幕，可保存原始 XML 或转换为 ASS 字幕。", youtubeSettings.biliDownloadDanmaku) {
                 saveSettings(youtubeSettings.copy(biliDownloadDanmaku = it))
             }
-            if (youtubeSettings.biliDownloadDanmaku) {
-                Text("弹幕文件格式", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    listOf("xml" to "原始 XML", "ass" to "ASS 字幕").forEach { (value, label) ->
-                        FilterChip(
-                            selected = youtubeSettings.biliDanmakuFormat == value,
-                            onClick = { saveSettings(youtubeSettings.copy(biliDanmakuFormat = value)) },
-                            label = { Text(label) }
-                        )
-                    }
+            Text("弹幕文件格式", style = MaterialTheme.typography.titleSmall)
+            FlowRowCompat {
+                listOf("xml" to "原始 XML", "ass" to "ASS 字幕").forEach { (value, label) ->
+                    FilterChip(
+                        selected = youtubeSettings.biliDanmakuFormat == value,
+                        onClick = { saveSettings(youtubeSettings.copy(biliDanmakuFormat = value)) },
+                        enabled = youtubeSettings.biliDownloadDanmaku,
+                        label = { Text(label) }
+                    )
                 }
-                if (youtubeSettings.biliDanmakuFormat == "ass") {
-                    SettingsSwitchRow("将弹幕烧录进视频", "重新编码视频并把弹幕画面写入成品；会增加封装时间和文件体积。", youtubeSettings.biliBurnDanmaku) {
-                        saveSettings(youtubeSettings.copy(biliBurnDanmaku = it))
-                    }
-                }
+            }
+            SettingsSwitchRow(
+                "将弹幕烧录进视频",
+                "需要启用弹幕下载并选择 ASS 格式；重新编码会增加处理时间。",
+                youtubeSettings.biliBurnDanmaku,
+                enabled = youtubeSettings.biliDownloadDanmaku && youtubeSettings.biliDanmakuFormat == "ass"
+            ) {
+                saveSettings(youtubeSettings.copy(biliBurnDanmaku = it))
             }
             SettingsSwitchRow("默认下载字幕", "下载源站提供的字幕，可保留 JSON 或转换为 SRT / ASS。", youtubeSettings.biliDownloadSubtitles) {
                 saveSettings(youtubeSettings.copy(biliDownloadSubtitles = it))
             }
-            if (youtubeSettings.biliDownloadSubtitles) {
-                Text("字幕文件格式", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    listOf("json" to "原始 JSON", "srt" to "SRT", "ass" to "ASS").forEach { (value, label) ->
-                        FilterChip(
-                            selected = youtubeSettings.biliSubtitleFormat == value,
-                            onClick = { saveSettings(youtubeSettings.copy(biliSubtitleFormat = value)) },
-                            label = { Text(label) }
-                        )
-                    }
+            Text("字幕文件格式", style = MaterialTheme.typography.titleSmall)
+            FlowRowCompat {
+                listOf("json" to "原始 JSON", "srt" to "SRT", "ass" to "ASS").forEach { (value, label) ->
+                    FilterChip(
+                        selected = youtubeSettings.biliSubtitleFormat == value,
+                        onClick = { saveSettings(youtubeSettings.copy(biliSubtitleFormat = value)) },
+                        enabled = youtubeSettings.biliDownloadSubtitles,
+                        label = { Text(label) }
+                    )
                 }
             }
 
@@ -274,27 +275,34 @@ internal fun SettingsProcessingPage(
                     )
                 }
             }
-            if (youtubeSettings.downloadMode == YoutubeDownloadSettings.AUDIO_ONLY) {
-                Text("音频格式", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    YoutubeDownloadSettings.audioFormats.forEach { value ->
-                        FilterChip(
-                            selected = youtubeSettings.audioFormat == value,
-                            onClick = { saveSettings(youtubeSettings.copy(audioFormat = value)) },
-                            label = { Text(value.uppercase()) }
-                        )
-                    }
+            val audioOnlyMode = youtubeSettings.downloadMode == YoutubeDownloadSettings.AUDIO_ONLY
+            Text("音频格式", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "仅音频模式时生效；切换下载模式不会清除已保存的音频偏好。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRowCompat {
+                YoutubeDownloadSettings.audioFormats.forEach { value ->
+                    FilterChip(
+                        selected = youtubeSettings.audioFormat == value,
+                        onClick = { saveSettings(youtubeSettings.copy(audioFormat = value)) },
+                        enabled = audioOnlyMode,
+                        label = { Text(value.uppercase()) }
+                    )
                 }
-                Text("音频码率", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    YoutubeDownloadSettings.audioQualities.forEach { value ->
-                        FilterChip(
-                            selected = youtubeSettings.audioQuality == value,
-                            onClick = { saveSettings(youtubeSettings.copy(audioQuality = value)) },
-                            label = { Text("${value}k") }
-                        )
-                    }
+            }
+            Text("音频码率", style = MaterialTheme.typography.titleSmall)
+            FlowRowCompat {
+                YoutubeDownloadSettings.audioQualities.forEach { value ->
+                    FilterChip(
+                        selected = youtubeSettings.audioQuality == value,
+                        onClick = { saveSettings(youtubeSettings.copy(audioQuality = value)) },
+                        enabled = audioOnlyMode,
+                        label = { Text("${value}k") }
+                    )
                 }
+            }
             }
         }
         SettingsGroup("格式偏好", sectionId = "processing.preferences") {
@@ -565,55 +573,67 @@ internal fun SettingsProcessingPage(
             SettingsSwitchRow("自动查找并嵌入歌词", "按曲名与作者匹配歌词，失败不中断下载。", youtubeSettings.lyricsEnabled) {
                 saveSettings(youtubeSettings.copy(lyricsEnabled = it))
             }
-            if (youtubeSettings.lyricsEnabled) {
-                Text("歌词精度", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    listOf("plain" to "纯文本", "line" to "逐行同步", "word" to "逐词同步").forEach { (value, label) ->
-                        FilterChip(selected = youtubeSettings.lyricsLevel == value,
-                            onClick = { saveSettings(youtubeSettings.copy(lyricsLevel = value)) },
-                            label = { Text(label) })
-                    }
+            Text("歌词同步精度", style = MaterialTheme.typography.titleSmall)
+            FlowRowCompat {
+                listOf("plain" to "纯文本", "line" to "逐行同步", "word" to "逐词同步").forEach { (value, label) ->
+                    FilterChip(
+                        selected = youtubeSettings.lyricsLevel == value,
+                        enabled = youtubeSettings.lyricsEnabled,
+                        onClick = { saveSettings(youtubeSettings.copy(lyricsLevel = value)) },
+                        label = { Text(label) }
+                    )
                 }
-                SettingsSwitchRow("嵌入歌词标签", "写入支持的 MP3、M4A、MP4、Opus、Ogg、FLAC 标签。", youtubeSettings.lyricsEmbed) {
-                    saveSettings(youtubeSettings.copy(lyricsEmbed = it))
-                }
-                SettingsSwitchRow("另存 LRC 文件", "有时间轴时在媒体文件旁生成 .lrc 文件。", youtubeSettings.lyricsSaveLrc) {
-                    saveSettings(youtubeSettings.copy(lyricsSaveLrc = it))
-                }
-                var providerOrder by remember(youtubeSettings.lyricsProviderOrder) {
-                    mutableStateOf(youtubeSettings.lyricsProviderOrder)
-                }
-                OutlinedTextField(
-                    value = providerOrder,
-                    onValueChange = { value ->
-                        providerOrder = value
-                        val normalized = YoutubeSettingsValidation.normalizeLyricsOrder(value)
-                        saveSettings(youtubeSettings.copy(lyricsProviderOrder = normalized))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("歌词来源优先顺序") },
-                    supportingText = {
-                        Text("用 | 分隔来源名称")
-                    },
-                    minLines = 2,
-                    maxLines = 3
-                )
             }
+            SettingsSwitchRow(
+                "嵌入歌词标签",
+                "写入支持的 MP3、M4A、MP4、Opus、Ogg、FLAC 标签。",
+                youtubeSettings.lyricsEmbed,
+                enabled = youtubeSettings.lyricsEnabled
+            ) {
+                saveSettings(youtubeSettings.copy(lyricsEmbed = it))
+            }
+            SettingsSwitchRow(
+                "另存 LRC 文件",
+                "有时间轴时在媒体文件旁生成 .lrc 文件。",
+                youtubeSettings.lyricsSaveLrc,
+                enabled = youtubeSettings.lyricsEnabled
+            ) {
+                saveSettings(youtubeSettings.copy(lyricsSaveLrc = it))
+            }
+            var providerOrder by remember(youtubeSettings.lyricsProviderOrder) {
+                mutableStateOf(youtubeSettings.lyricsProviderOrder)
+            }
+            OutlinedTextField(
+                value = providerOrder,
+                onValueChange = { value ->
+                    providerOrder = value
+                    val normalized = YoutubeSettingsValidation.normalizeLyricsOrder(value)
+                    saveSettings(youtubeSettings.copy(lyricsProviderOrder = normalized))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = youtubeSettings.lyricsEnabled,
+                label = { Text("歌词来源优先顺序") },
+                supportingText = { Text("用 | 分隔来源名称") },
+                minLines = 2,
+                maxLines = 3
+            )
             SettingsSwitchRow("字幕烧录进视频", "用 FFmpeg 烧录字幕，需重新编码。", youtubeSettings.burnSubtitles) {
                 saveSettings(youtubeSettings.copy(
                     burnSubtitles = it,
                     writeSubtitles = if (it) true else youtubeSettings.writeSubtitles
                 ))
             }
-            if (youtubeSettings.burnSubtitles) {
-                Text("FFmpeg 编码预设", style = MaterialTheme.typography.titleSmall)
-                FlowRowCompat {
-                    listOf("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow").forEach { preset ->
-                        FilterChip(selected = youtubeSettings.burnSubtitlePreset == preset,
-                            onClick = { saveSettings(youtubeSettings.copy(burnSubtitlePreset = preset)) },
-                            label = { Text(preset) })
-                    }
+            Text("FFmpeg 编码预设", style = MaterialTheme.typography.titleSmall)
+            FlowRowCompat {
+                listOf("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow").forEach { preset ->
+                    FilterChip(
+                        selected = youtubeSettings.burnSubtitlePreset == preset,
+                        enabled = youtubeSettings.burnSubtitles,
+                        onClick = { saveSettings(youtubeSettings.copy(burnSubtitlePreset = preset)) },
+                        label = { Text(preset) }
+                    )
                 }
+            }
             }
         }
     
