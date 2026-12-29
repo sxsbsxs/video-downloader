@@ -1,5 +1,9 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.MediaOverlayText
+import com.sxsbsxs.biliandyt.ui.theme.MediaOverlay
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -54,13 +58,13 @@ import com.sxsbsxs.biliandyt.ui.components.*
 internal fun DockAction(label: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(999.dp),
+        modifier = Modifier.heightIn(min = Dimens.d48),
+        shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Text(
             label,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = Dimens.d14, vertical = Dimens.d10),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -81,15 +85,15 @@ internal fun LibraryTabPill(
     val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
-        modifier = Modifier.height(48.dp),
-        shape = RoundedCornerShape(999.dp),
+        modifier = Modifier.height(Dimens.d48),
+        shape = PillShape,
         color = container,
         contentColor = content
     ) {
         Row(
-            Modifier.padding(horizontal = 15.dp),
+            Modifier.padding(horizontal = Dimens.d15),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d7)
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(
@@ -122,10 +126,10 @@ internal fun CompletedBannerCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+        border = if (selected) BorderStroke(Dimens.d2, MaterialTheme.colorScheme.primary) else null
     ) {
         Box(
-            Modifier.fillMaxWidth().height(156.dp)
+            Modifier.fillMaxWidth().height(Dimens.d156)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         ) {
             if (!task.coverUrl.isNullOrBlank()) {
@@ -137,19 +141,19 @@ internal fun CompletedBannerCard(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.78f))
+                        listOf(MediaOverlay.copy(alpha = 0.55f), MediaOverlay.copy(alpha = 0.2f), MediaOverlay.copy(alpha = 0.78f))
                     )
                 )
             )
             Text(
                 task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 12.dp, end = 46.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = Dimens.d14, top = Dimens.d12, end = Dimens.d46),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis
+                color = MediaOverlayText, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
-            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作", tint = Color.White)
+            Box(Modifier.align(Alignment.TopEnd).padding(Dimens.d4)) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(Dimens.d48)) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作", tint = MediaOverlayText)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("任务详情") }, onClick = { menu = false; onDetails() })
@@ -162,47 +166,47 @@ internal fun CompletedBannerCard(
                 }
             }
             Column(
-                Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                Modifier.align(Alignment.BottomStart).padding(horizontal = Dimens.d14, vertical = Dimens.d12),
+                verticalArrangement = Arrangement.spacedBy(Dimens.d3)
             ) {
                 val sourceLabel = when (task.sourceType) {
                     SourceType.BILIBILI -> "Bilibili"
                     SourceType.YOUTUBE -> "YouTube"
                     SourceType.OTHER -> "网页媒体"
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6)) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = Color.Black.copy(alpha = 0.28f)
+                        color = MediaOverlay.copy(alpha = 0.28f)
                     ) {
                         Text(
                             sourceLabel,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = Dimens.d8, vertical = Dimens.d3),
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
+                            color = MediaOverlayText
                         )
                     }
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = Color.White.copy(alpha = 0.18f)
+                        color = MediaOverlayText.copy(alpha = 0.18f)
                     ) {
                         Text(
                             "已完成",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = Dimens.d8, vertical = Dimens.d3),
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
+                            color = MediaOverlayText
                         )
                     }
                 }
                 Text(
                     listOfNotNull(task.uploader?.takeIf(String::isNotBlank), task.quality).joinToString("  ·  ")
                         .ifBlank { task.format.orEmpty() },
-                    style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.92f),
+                    style = MaterialTheme.typography.labelMedium, color = MediaOverlayText.copy(alpha = 0.92f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     detailTime(task.completedAt ?: task.updatedAt),
-                    style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f)
+                    style = MaterialTheme.typography.labelSmall, color = MediaOverlayText.copy(alpha = 0.78f)
                 )
             }
             if (canOpen) {
@@ -210,7 +214,7 @@ internal fun CompletedBannerCard(
                     onClick = onPlay,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp)
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Dimens.d12).size(Dimens.d48)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = "播放",
@@ -221,7 +225,7 @@ internal fun CompletedBannerCard(
             if (selectionMode) {
                 Checkbox(
                     checked = selected, onCheckedChange = null,
-                    modifier = Modifier.align(Alignment.Center).size(30.dp)
+                    modifier = Modifier.align(Alignment.Center).size(Dimens.d30)
                 )
             }
         }
@@ -230,7 +234,7 @@ internal fun CompletedBannerCard(
 
 @Composable
 internal fun TaskDetailLine(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SelectionContainer { Text(value, style = MaterialTheme.typography.bodyMedium) }
     }
