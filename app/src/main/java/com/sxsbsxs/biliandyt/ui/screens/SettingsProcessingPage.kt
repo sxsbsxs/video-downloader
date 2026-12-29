@@ -515,7 +515,7 @@ internal fun SettingsProcessingPage(
             Text("支持秒数、MM:SS、HH:MM:SS，留空为完整视频。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                 OutlinedTextField(
                     value = clipStart,
                     onValueChange = { value ->
