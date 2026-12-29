@@ -248,7 +248,7 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             youtubeSettings.splitOutputByMediaType
         ) { saveSettings(youtubeSettings.copy(splitOutputByMediaType = it)) }
                         }
-        SettingsGroup("临时文件管理", sectionId = "download.temporary") {
+        SettingsGroup("危险操作 · 临时文件管理", sectionId = "download.temporary", danger = true) {
             Text(
                 "清理失败任务残留与 7 天以上的无主分片，不影响已完成文件。",
                 style = MaterialTheme.typography.bodySmall,
@@ -256,7 +256,9 @@ internal fun SettingsFoldersPage(downloadTreeUri: String?, legacyDownloadDirecto
             )
             OutlinedButton(
                 onClick = onCleanupTemporaryFiles,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.d48),
+                border = BorderStroke(Dimens.d1, MaterialTheme.colorScheme.error),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) { Text("清理临时文件") }
         }
 }
