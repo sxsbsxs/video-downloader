@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.AppRadii
 import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
 import com.sxsbsxs.biliandyt.ui.theme.AppShapes
 import com.sxsbsxs.biliandyt.ui.theme.Dimens
@@ -344,7 +345,7 @@ fun FormatSelectionScreen(
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shadowElevation = Dimens.d14,
-                shape = RoundedCornerShape(topStart = Dimens.d28, topEnd = Dimens.d28)
+                shape = RoundedCornerShape(topStart = AppRadii.large, topEnd = AppRadii.large)
             ) {
                 Column(
                     Modifier.fillMaxWidth()
