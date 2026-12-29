@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -161,7 +162,7 @@ internal fun SettingsQueuePage(
         }
     }
 
-    SettingsGroup("历史记录管理", sectionId = "queue.cleanup") {
+    SettingsGroup("危险操作 · 历史记录管理", sectionId = "queue.cleanup", danger = true) {
         Text(
             "当前共有 " + taskCount + " 条任务记录。清理历史只删除任务记录，不会删除已经保存的视频或音频文件。",
             style = MaterialTheme.typography.bodySmall,
@@ -169,7 +170,9 @@ internal fun SettingsQueuePage(
         )
         OutlinedButton(
             onClick = { showClearHistory = true },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.d48),
+            border = BorderStroke(Dimens.d1, MaterialTheme.colorScheme.error),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
         ) {
             Text("清空终态任务记录")
         }
