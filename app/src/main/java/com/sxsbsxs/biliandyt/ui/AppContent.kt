@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui
 
+import com.sxsbsxs.biliandyt.ui.components.AppTopBar
 import android.webkit.CookieManager
 import android.widget.Toast
 import org.json.JSONObject
@@ -427,7 +428,7 @@ internal fun AppContent(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (subPage == SubPage.NONE) {
-                TopAppBar(
+                AppTopBar(
                     title = {
                         if (selectedTab == MainTab.HOME) {
                             Text("新建下载", style = MaterialTheme.typography.titleLarge)
