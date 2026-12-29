@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui
 
+import androidx.compose.runtime.produceState
 import com.sxsbsxs.biliandyt.ui.components.AppTopBar
 import android.webkit.CookieManager
 import android.widget.Toast
@@ -238,7 +239,23 @@ internal fun AppContent(
             }
         }
     }
-    val tasks by repository.observeTasks().collectAsState(initial = emptyList())
+    var taskLoadFailure by remember { mutableStateOf<String?>(null) }
+    var taskLoadRetry by remember { mutableIntStateOf(0) }
+    val taskSnapshot by produceState<List<DownloadTask>?>(initialValue = null, key1 = repository, key2 = taskLoadRetry) {
+        taskLoadFailure = null
+        try {
+            repository.observeTasks().collect { latest ->
+                value = latest
+                taskLoadFailure = null
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (value == null) taskLoadFailure = failure.message ?: "读取下载记录失败"
+        }
+    }
+    val tasks = taskSnapshot ?: emptyList()
+    val tasksLoading = taskSnapshot == null && taskLoadFailure == null
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val pending = tasks.count {
@@ -879,6 +896,9 @@ internal fun AppContent(
                     MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(
                         tasks = tasks,
                         initialSection = if (tab == MainTab.QUEUE) "QUEUED" else "ACTIVE",
+                        isLoading = tasksLoading,
+                        errorMessage = taskLoadFailure,
+                        onRetryLoad = { taskLoadFailure = null; taskLoadRetry += 1 },
                         onPause = { id -> runAction { manager.pause(id) } },
                         onResume = { id -> runAction { manager.resume(id) } },
                         onRetry = { id -> runAction { manager.retry(id) } },
