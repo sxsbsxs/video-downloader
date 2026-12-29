@@ -1,5 +1,11 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
+import com.sxsbsxs.biliandyt.ui.theme.Spacing
+import com.sxsbsxs.biliandyt.ui.components.QualityChip
+import com.sxsbsxs.biliandyt.ui.components.SectionCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -111,6 +117,7 @@ fun FormatSelectionScreen(
     var videoProbeAttempt by remember(probeUrl) { mutableIntStateOf(0) }
     var selectedSelector by remember(probeUrl, genericYtDlpUrl) { mutableStateOf<String?>(null) }
     var selectedHeight by remember(probeUrl, genericYtDlpUrl) { mutableStateOf<Int?>(null) }
+    var selectedCodec by remember(probeUrl, genericYtDlpUrl) { mutableStateOf("all") }
     var formatSort by remember(probeUrl, genericYtDlpUrl) { mutableStateOf("quality") }
     var formatSortExpanded by remember(probeUrl, genericYtDlpUrl) { mutableStateOf(false) }
 
@@ -269,9 +276,16 @@ fun FormatSelectionScreen(
     val resolutionOptions = remember(visibleChoices) {
         visibleChoices.mapNotNull { it.primaryFormat.height }.distinct().sortedDescending()
     }
-    val filteredChoices = remember(visibleChoices, selectedHeight, formatSort) {
-        val filtered = if (selectedHeight == null) visibleChoices
+    val codecOptions = remember(visibleChoices) {
+        visibleChoices.mapNotNull { (it.primaryFormat.videoCodec ?: it.primaryFormat.audioCodec)?.let(::shortCodec) }
+            .distinct().sorted()
+    }
+    val filteredChoices = remember(visibleChoices, selectedHeight, selectedCodec, formatSort) {
+        val byHeight = if (selectedHeight == null) visibleChoices
         else visibleChoices.filter { it.primaryFormat.height == selectedHeight }
+        val filtered = if (selectedCodec == "all") byHeight else byHeight.filter {
+            (it.primaryFormat.videoCodec ?: it.primaryFormat.audioCodec)?.let(::shortCodec) == selectedCodec
+        }
         when (formatSort) {
             "size" -> filtered.sortedByDescending { it.primaryFormat.fileSize ?: -1L }
             "container" -> filtered.sortedBy { it.primaryFormat.extension.lowercase() }
@@ -307,13 +321,13 @@ fun FormatSelectionScreen(
         topBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().heightIn(min = Dimens.d62).padding(horizontal = Dimens.d10, vertical = Dimens.d4),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
                     }
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(Dimens.d4))
                     Text(
                         when {
                             searchQuery != null -> "搜索结果"
@@ -329,12 +343,12 @@ fun FormatSelectionScreen(
         bottomBar = {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 14.dp,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                shadowElevation = Dimens.d14,
+                shape = RoundedCornerShape(topStart = Dimens.d28, topEnd = Dimens.d28)
             ) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)
+                        .padding(start = Dimens.d16, end = Dimens.d16, top = Dimens.d12, bottom = Dimens.d14)
                 ) {
                     when {
                         playlist != null -> PrimaryButton(
@@ -414,8 +428,8 @@ fun FormatSelectionScreen(
     ) { contentPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(contentPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(Dimens.d16),
+            verticalArrangement = Arrangement.spacedBy(Dimens.d16)
         ) {
         item {
             Surface(
@@ -423,7 +437,7 @@ fun FormatSelectionScreen(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(Dimens.d16), verticalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                     if (searchQuery != null) {
                         Text("媒体搜索", style = MaterialTheme.typography.titleMedium)
                         Text(searchQuery, style = MaterialTheme.typography.bodyLarge)
@@ -499,7 +513,7 @@ fun FormatSelectionScreen(
                         shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.padding(Dimens.d14), verticalArrangement = Arrangement.spacedBy(Dimens.d4)) {
                             Text("媒体合集/列表", style = MaterialTheme.typography.titleSmall)
                             Text(
                                 "合集请单独打开解析。",
@@ -528,9 +542,9 @@ fun FormatSelectionScreen(
 
         if (youtubeUrl != null && hasPlaylistId(youtubeUrl) && hasVideoId(youtubeUrl)) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                     Text("下载范围", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                         FilterChip(selected = youtubeScope == "VIDEO", onClick = { youtubeScope = "VIDEO" }, label = { Text("仅当前视频") })
                         FilterChip(selected = youtubeScope == "PLAYLIST", onClick = { youtubeScope = "PLAYLIST" }, label = { Text("整个播放列表") })
                     }
@@ -659,7 +673,7 @@ fun FormatSelectionScreen(
                         shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(Dimens.d14), verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
                             Text("本次下载附加内容", style = MaterialTheme.typography.titleMedium)
                             SettingsOptionRow("下载封面", "保存原视频封面图片。", downloadSettings.biliDownloadCover) {
                                 onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
@@ -671,7 +685,7 @@ fun FormatSelectionScreen(
                                 onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
                             }
                             Text("编码偏好", style = MaterialTheme.typography.labelLarge)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6)) {
                                 listOf("avc" to "H.264", "hevc" to "H.265", "av1" to "AV1", "any" to "自动").forEach { (key, label) ->
                                     FilterChip(selected = downloadSettings.preferredVideoCodec == key,
                                         onClick = { onDownloadSettingsChange(downloadSettings.copy(preferredVideoCodec = key)) },
@@ -733,15 +747,15 @@ fun FormatSelectionScreen(
                 item {
                     val isVideo = downloadSettings.downloadMode == YoutubeDownloadSettings.VIDEO
                     var showCutDialog by remember { mutableStateOf(false) }
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                                 Text("调整下载", style = MaterialTheme.typography.titleMedium)
                                 Text("Download · 调整本次输出选项", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d18)) {
                             listOf(
                                 YoutubeDownloadSettings.VIDEO to "视频",
                                 YoutubeDownloadSettings.AUDIO_ONLY to "音频"
@@ -751,7 +765,7 @@ fun FormatSelectionScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier.clickable {
                                         onDownloadSettingsChange(downloadSettings.copy(downloadMode = mode))
-                                    }.padding(vertical = 6.dp)
+                                    }.padding(vertical = Dimens.d6)
                                 ) {
                                     Text(
                                         label,
@@ -759,12 +773,12 @@ fun FormatSelectionScreen(
                                         color = if (selected) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Spacer(Modifier.height(5.dp))
+                                    Spacer(Modifier.height(Dimens.d5))
                                     Surface(
-                                        modifier = Modifier.width(24.dp).height(3.dp),
-                                        shape = RoundedCornerShape(3.dp),
+                                        modifier = Modifier.width(Dimens.d24).height(Dimens.d3),
+                                        shape = AppShapes.small,
                                         color = if (selected) MaterialTheme.colorScheme.primary
-                                        else androidx.compose.ui.graphics.Color.Transparent
+                                        else androidx.compose.ui.graphics.TransparentColor
                                     ) {}
                                 }
                             }
@@ -774,7 +788,7 @@ fun FormatSelectionScreen(
                             shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
                         ) {
-                            Column(Modifier.padding(12.dp)) {
+                            Column(Modifier.padding(Dimens.d12)) {
                                 FlowRowCompat {
                                     if (isVideo) {
                                         AdjustToggleChip("内嵌字幕", downloadSettings.embedSubtitles) {
@@ -816,14 +830,15 @@ fun FormatSelectionScreen(
                             }
                         }
                         if (isVideo) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("合并容器", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                YoutubeDownloadSettings.containers.forEach { container ->
-                                    FilterChip(
-                                        selected = downloadSettings.container == container,
-                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(container = container)) },
-                                        label = { Text(container.uppercase()) }
-                                    )
+                            SectionCard(title = "容器", supportingText = "选择视频与音轨合并后的封装格式") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6), verticalAlignment = Alignment.CenterVertically) {
+                                    YoutubeDownloadSettings.containers.forEach { container ->
+                                        FilterChip(
+                                            selected = downloadSettings.container == container,
+                                            onClick = { onDownloadSettingsChange(downloadSettings.copy(container = container)) },
+                                            label = { Text(container.uppercase()) }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -843,31 +858,31 @@ fun FormatSelectionScreen(
             }
             if (media != null) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
                         Text("画质与格式", style = MaterialTheme.typography.titleLarge)
                         Surface(
                             onClick = { selectedSelector = null },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
+                            shape = AppShapes.large,
                             color = if (selectedSelector == null) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerLow
                             },
                             border = if (selectedSelector == null) {
-                                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                                BorderStroke(Dimens.d2, MaterialTheme.colorScheme.primary)
                             } else null
                         ) {
                             Row(
-                                Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+                                Modifier.padding(horizontal = Dimens.d12, vertical = Dimens.d13),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(
                                     selected = selectedSelector == null,
                                     onClick = { selectedSelector = null }
                                 )
-                                Spacer(Modifier.width(9.dp))
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Spacer(Modifier.width(Dimens.d9))
+                                Column(verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
                                     Text("自动选择最佳画质", style = MaterialTheme.typography.titleSmall)
                                     Text(
                                         "自动匹配最佳视频与音轨",
@@ -878,9 +893,10 @@ fun FormatSelectionScreen(
                             }
                         }
                         if (resolutionOptions.size > 1 && downloadSettings.downloadMode == YoutubeDownloadSettings.VIDEO) {
+                            Text("分辨率", style = MaterialTheme.typography.titleSmall)
                             LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                contentPadding = PaddingValues(vertical = 2.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.d7),
+                                contentPadding = PaddingValues(vertical = Dimens.d2)
                             ) {
                                 item {
                                     FilterChip(
@@ -898,7 +914,20 @@ fun FormatSelectionScreen(
                                 }
                             }
                         }
+                        if (codecOptions.size > 1) {
+                            SectionCard(title = "编码", supportingText = "按编码类型筛选可用格式") {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
+                                    item {
+                                        QualityChip("全部", selectedCodec == "all") { selectedCodec = "all" }
+                                    }
+                                    items(codecOptions) { codec ->
+                                        QualityChip(codec, selectedCodec == codec) { selectedCodec = codec }
+                                    }
+                                }
+                            }
+                        }
                         if (filteredChoices.isNotEmpty()) {
+                            SectionCard(title = "可用格式", supportingText = "${filteredChoices.size} 种格式") {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -911,7 +940,7 @@ fun FormatSelectionScreen(
                                 Box {
                                     TextButton(
                                         onClick = { formatSortExpanded = true },
-                                        contentPadding = PaddingValues(horizontal = 8.dp)
+                                        contentPadding = PaddingValues(horizontal = Dimens.d8)
                                     ) {
                                         Text("排序：$formatSortLabel")
                                     }
@@ -945,6 +974,7 @@ fun FormatSelectionScreen(
                                     selectedSelector = choice.selector
                                 }
                             }
+                            }
                         } else {
                             Text(
                                 "没有可选格式，可直接使用自动模式。",
@@ -957,8 +987,8 @@ fun FormatSelectionScreen(
             }
         } else {
             item {
-                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(Modifier.fillMaxWidth(), shape = AppShapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Column(Modifier.padding(Dimens.d14), verticalArrangement = Arrangement.spacedBy(Dimens.d4)) {
                         Text("批量输入", style = MaterialTheme.typography.titleSmall)
                         Text("混合链接会分别识别来源并建立独立任务；单条链接会先读取实际可用格式。",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
