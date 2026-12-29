@@ -1,5 +1,8 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -111,11 +114,11 @@ internal fun SettingsAppearancePage(
                     label = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.d7)
                         ) {
                             Surface(
-                                modifier = Modifier.size(14.dp),
-                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier.size(Dimens.d14),
+                                shape = PillShape,
                                 color = swatch
                             ) {}
                             Text(label)
@@ -150,7 +153,7 @@ private fun AppearanceChoiceChip(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = AppShapes.medium,
         colors = colors,
         border = null,
         leadingIcon = if (selected) {
@@ -158,7 +161,7 @@ private fun AppearanceChoiceChip(
                 androidx.compose.material3.Icon(
                     Icons.Outlined.Check,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(Dimens.d18),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
