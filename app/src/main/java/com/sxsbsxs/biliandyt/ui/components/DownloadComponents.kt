@@ -1,5 +1,8 @@
 package com.sxsbsxs.biliandyt.ui.components
 
+import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
@@ -84,23 +87,23 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = interaction,
-        modifier = modifier.height(48.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier.height(Dimens.d48).graphicsLayer { scaleX = scale; scaleY = scale },
         shape = MaterialTheme.shapes.medium,
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp
+            defaultElevation = Dimens.d0, pressedElevation = Dimens.d0, disabledElevation = Dimens.d0
         ),
-        contentPadding = PaddingValues(horizontal = 24.dp),
+        contentPadding = PaddingValues(horizontal = Dimens.d24),
         colors = ButtonDefaults.buttonColors(
             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .10f),
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
         )
     ) {
         if (loading) {
-            CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
+            CircularProgressIndicator(Modifier.size(Dimens.d17), strokeWidth = Dimens.d2)
+            Spacer(Modifier.width(Dimens.d8))
         } else if (icon != null) {
             icon()
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Dimens.d8))
         }
         Text(if (loading) "处理中…" else text, style = MaterialTheme.typography.labelLarge)
     }
@@ -110,11 +113,11 @@ fun PrimaryButton(
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(Dimens.d48),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        contentPadding = PaddingValues(horizontal = 18.dp),
+        shape = AppShapes.medium,
+        border = BorderStroke(Dimens.d1, MaterialTheme.colorScheme.outlineVariant),
+        contentPadding = PaddingValues(horizontal = Dimens.d18),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = MaterialTheme.colorScheme.onSurface,
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
@@ -126,10 +129,10 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(Dimens.d48),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp)
+        shape = AppShapes.medium,
+        contentPadding = PaddingValues(horizontal = Dimens.d18)
     ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
@@ -137,10 +140,10 @@ fun TonalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(Dimens.d48),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+        shape = AppShapes.medium,
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = Dimens.d0, pressedElevation = Dimens.d0),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.error,
             contentColor = MaterialTheme.colorScheme.onError
@@ -150,7 +153,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 
 @Composable
 fun AppTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(onClick, modifier.heightIn(min = 40.dp), enabled = enabled) { Text(text) }
+    TextButton(onClick, modifier.heightIn(min = Dimens.d48), enabled = enabled) { Text(text) }
 }
 
 @Composable
@@ -171,7 +174,7 @@ fun AppIconButton(
     }
     IconButton(
         onClick,
-        modifier.size(if (compact) 40.dp else 48.dp)
+        modifier.size(if (compact) Dimens.d40 else Dimens.d48)
             .semantics { contentDescription = description }
     ) {
         if (icon != null) {
@@ -186,11 +189,11 @@ fun AppIconButton(
 fun AppFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
     FloatingActionButton(
         onClick,
-        modifier = modifier.size(56.dp),
+        modifier = modifier.size(Dimens.d56),
         shape = MaterialTheme.shapes.large,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
-        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp, pressedElevation = 2.dp)
+        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = Dimens.d4, pressedElevation = Dimens.d2)
     ) { Icon(Icons.Outlined.Add, contentDescription = "添加") }
 }
 
@@ -207,9 +210,9 @@ fun QualityChip(
         onClick = onClick,
         enabled = enabled,
         label = { Text(label, maxLines = 1) },
-        modifier = modifier.heightIn(min = 40.dp),
-        shape = RoundedCornerShape(999.dp),
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = modifier.heightIn(min = Dimens.d48),
+        shape = PillShape,
+        border = if (selected) BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary) else null,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -235,18 +238,18 @@ fun FormatSelectCard(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = AppShapes.large,
         color = container,
-        border = BorderStroke(if (selected) 1.5.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+        border = BorderStroke(if (selected) Dimens.d1_5 else Dimens.d1,
+            if (selected) MaterialTheme.colorScheme.primary else TransparentColor)
     ) {
         Row(
-            Modifier.padding(14.dp),
+            Modifier.padding(Dimens.d14),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
         ) {
             RadioButton(selected, onClick = onClick, enabled = enabled)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -255,7 +258,7 @@ fun FormatSelectCard(
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(
                         "需登录",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = Dimens.d8, vertical = Dimens.d4),
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalDownloadColors.current.warning
                     )
@@ -272,10 +275,10 @@ fun ProgressBarWithMeta(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.d6)) {
         LinearProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
+            modifier = Modifier.fillMaxWidth().height(Dimens.d6).clip(PillShape),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -349,31 +352,24 @@ fun DownloadQueueItem(
         else -> null
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().animateContentSize().then(
-            if (onClick != null || onLongClick != null) {
-                Modifier.combinedClickable(
-                    onClick = { onClick?.invoke() },
-                    onLongClick = onLongClick
-                )
-            } else Modifier
-        ),
-        shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-        shadowElevation = 0.dp
+    TaskCard(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        selected = selected,
+        containerColor = containerColor,
+        onClick = onClick,
+        onLongClick = onLongClick
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Column(Modifier.padding(horizontal = Dimens.d14, vertical = Dimens.d13), verticalArrangement = Arrangement.spacedBy(Dimens.d11)) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
             ) {
                 if (selectionMode) {
                     Checkbox(checked = selected, onCheckedChange = { onClick?.invoke() })
                 }
                 Box(
-                    Modifier.size(80.dp, 56.dp).clip(MaterialTheme.shapes.medium)
+                    Modifier.size(Dimens.d80, Dimens.d56).clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -389,11 +385,11 @@ fun DownloadQueueItem(
                             Icons.Outlined.Download,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(Dimens.d24)
                         )
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
                     Text(
                         task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
                         style = MaterialTheme.typography.titleMedium,
@@ -401,8 +397,8 @@ fun DownloadQueueItem(
                         overflow = TextOverflow.Ellipsis
                     )
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.d6),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.d5)
                     ) {
                         MetaPill(
                             sourceLabel,
@@ -411,12 +407,12 @@ fun DownloadQueueItem(
                         )
                         Surface(shape = MaterialTheme.shapes.small, color = statusColor.copy(alpha = 0.11f)) {
                             Row(
-                                Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                Modifier.padding(horizontal = Dimens.d8, vertical = Dimens.d4),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.d5)
                             ) {
                                 Box(
-                                    Modifier.size(6.dp).clip(RoundedCornerShape(999.dp))
+                                    Modifier.size(Dimens.d6).clip(PillShape)
                                         .background(statusColor)
                                 )
                                 Text(
@@ -447,7 +443,7 @@ fun DownloadQueueItem(
                 if (primaryAction != null) {
                     FilledTonalIconButton(
                         onClick = primaryAction,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(Dimens.d48),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.primary
@@ -462,7 +458,7 @@ fun DownloadQueueItem(
                 }
                 if (onDetails != null || onCancel != null || onDelete != null) {
                     Box {
-                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
+                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(Dimens.d48)) {
                             Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -485,11 +481,11 @@ fun DownloadQueueItem(
             if (isActive || task.progress > 0f) {
                 Column(
                     Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.d7)
                 ) {
                     LinearProgressIndicator(
                         progress = { animatedProgress },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
+                        modifier = Modifier.fillMaxWidth().height(Dimens.d6).clip(PillShape),
                         color = statusColor,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     )
@@ -514,11 +510,11 @@ fun DownloadQueueItem(
                 Surface(
                     color = semantic.errorContainer.copy(alpha = 0.72f),
                     shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, semantic.error.copy(alpha = 0.18f))
+                    border = BorderStroke(Dimens.d1, semantic.error.copy(alpha = 0.18f))
                 ) {
                     Text(
                         task.errorMessage.orEmpty(),
-                        Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = Dimens.d11, vertical = Dimens.d9),
                         color = semantic.error,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 3,
@@ -553,16 +549,16 @@ fun LoginBanner(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(Dimens.d1, MaterialTheme.colorScheme.outlineVariant),
         onClick = onClick
     ) {
         Row(
-            Modifier.padding(14.dp),
+            Modifier.padding(Dimens.d14),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
         ) {
             Surface(
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(Dimens.d40),
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
@@ -570,11 +566,11 @@ fun LoginBanner(
                     Icon(
                         Icons.Outlined.AccountCircle, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(Dimens.d22)
                     )
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(
                     description, style = MaterialTheme.typography.bodySmall,
@@ -592,12 +588,12 @@ fun ErrorBanner(message: String, action: String? = null, onAction: (() -> Unit)?
     Surface(
         color = colors.errorContainer.copy(alpha = 0.72f),
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, colors.error.copy(alpha = 0.18f)),
+        border = BorderStroke(Dimens.d1, colors.error.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.error, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
+        Row(Modifier.padding(Dimens.d12), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.error, modifier = Modifier.size(Dimens.d22))
+            Spacer(Modifier.width(Dimens.d10))
             Text(message, Modifier.weight(1f), color = colors.error, style = MaterialTheme.typography.bodySmall)
             if (action != null && onAction != null) AppTextButton(action, onAction)
         }
@@ -613,19 +609,19 @@ fun EmptyState(
     primaryAction: Boolean = false
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 24.dp),
+        Modifier.fillMaxWidth().padding(vertical = Dimens.d30, horizontal = Dimens.d24),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(Dimens.d10)
     ) {
         Surface(
-            modifier = Modifier.size(76.dp),
-            shape = RoundedCornerShape(26.dp),
+            modifier = Modifier.size(Dimens.d76),
+            shape = AppShapes.large,
             color = MaterialTheme.colorScheme.primaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     Icons.Outlined.Download, contentDescription = null,
-                    modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    modifier = Modifier.size(Dimens.d30), tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -638,9 +634,9 @@ fun EmptyState(
             )
         }
         if (action != null && onAction != null) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Dimens.d2))
             if (primaryAction) {
-                PrimaryButton(action, onAction, modifier = Modifier.widthIn(min = 176.dp))
+                PrimaryButton(action, onAction, modifier = Modifier.widthIn(min = Dimens.d176))
             } else {
                 SecondaryButton(action, onAction)
             }
@@ -657,20 +653,20 @@ fun SkeletonItem(modifier: Modifier = Modifier) {
         label = "skeleton-alpha"
     )
     Row(
-        modifier.fillMaxWidth().height(84.dp).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        modifier.fillMaxWidth().height(Dimens.d84).padding(Dimens.d12),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
     ) {
         Box(
-            Modifier.size(84.dp, 56.dp).alpha(alpha)
+            Modifier.size(Dimens.d84, Dimens.d56).alpha(alpha)
                 .background(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.shapes.medium)
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d9)) {
             Box(
-                Modifier.fillMaxWidth(.72f).height(14.dp).alpha(alpha)
+                Modifier.fillMaxWidth(.72f).height(Dimens.d14).alpha(alpha)
                     .background(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.shapes.small)
             )
             Box(
-                Modifier.fillMaxWidth(.42f).height(10.dp).alpha(alpha)
+                Modifier.fillMaxWidth(.42f).height(Dimens.d10).alpha(alpha)
                     .background(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.shapes.small)
             )
         }
