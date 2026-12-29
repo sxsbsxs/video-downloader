@@ -894,24 +894,25 @@ fun FormatSelectionScreen(
                             }
                         }
                         if (resolutionOptions.size > 1 && downloadSettings.downloadMode == YoutubeDownloadSettings.VIDEO) {
-                            Text("分辨率", style = MaterialTheme.typography.titleSmall)
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(Dimens.d7),
-                                contentPadding = PaddingValues(vertical = Dimens.d2)
-                            ) {
-                                item {
-                                    FilterChip(
-                                        selected = selectedHeight == null,
-                                        onClick = { selectedHeight = null },
-                                        label = { Text("全部") }
-                                    )
-                                }
-                                items(resolutionOptions) { height ->
-                                    FilterChip(
-                                        selected = selectedHeight == height,
-                                        onClick = { selectedHeight = height; selectedSelector = null },
-                                        label = { Text(height.toString() + "P") }
-                                    )
+                            SectionCard(title = "分辨率", supportingText = "筛选可用清晰度") {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.d7),
+                                    contentPadding = PaddingValues(vertical = Dimens.d2)
+                                ) {
+                                    item {
+                                        FilterChip(
+                                            selected = selectedHeight == null,
+                                            onClick = { selectedHeight = null },
+                                            label = { Text("全部") }
+                                        )
+                                    }
+                                    items(resolutionOptions) { height ->
+                                        FilterChip(
+                                            selected = selectedHeight == height,
+                                            onClick = { selectedHeight = height; selectedSelector = null },
+                                            label = { Text(height.toString() + "P") }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -919,10 +920,10 @@ fun FormatSelectionScreen(
                             SectionCard(title = "编码", supportingText = "按编码类型筛选可用格式") {
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                                     item {
-                                        QualityChip("全部", selectedCodec == "all") { selectedCodec = "all" }
+                                        QualityChip("全部", selectedCodec == "all", onClick = { selectedCodec = "all" })
                                     }
                                     items(codecOptions) { codec ->
-                                        QualityChip(codec, selectedCodec == codec) { selectedCodec = codec }
+                                        QualityChip(codec, selectedCodec == codec, onClick = { selectedCodec = codec })
                                     }
                                 }
                             }
