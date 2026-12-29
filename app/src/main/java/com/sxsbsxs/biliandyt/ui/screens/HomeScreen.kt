@@ -204,7 +204,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Button(
-                                onClick = { submitting = true; onAdd(); scope.launch { kotlinx.coroutines.delay(1_500); submitting = false } },
+                                onClick = { submitting = true; onAdd() },
                                 enabled = links.isNotEmpty(),
                                 modifier = Modifier.weight(1f).height(Dimens.d48),
                                 shape = MaterialTheme.shapes.medium,
