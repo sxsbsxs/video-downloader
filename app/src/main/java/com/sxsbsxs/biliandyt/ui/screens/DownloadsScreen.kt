@@ -1,5 +1,10 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
+import com.sxsbsxs.biliandyt.ui.components.SecondaryButton
+import com.sxsbsxs.biliandyt.ui.components.SectionCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -71,7 +76,10 @@ fun DownloadsScreen(
     onStartNow: (String) -> Unit = {},
     onOpenLog: (DownloadTask) -> Unit = {},
     onOpenExternal: (DownloadTask) -> Unit = {},
-    initialSection: String = "ACTIVE"
+    initialSection: String = "ACTIVE",
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRetryLoad: () -> Unit = {}
 ) {
     var section by remember(initialSection) {
         mutableStateOf(runCatching { DownloadSection.valueOf(initialSection) }.getOrDefault(DownloadSection.ACTIVE))
@@ -161,10 +169,10 @@ fun DownloadsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 18.dp, end = 18.dp, top = 12.dp,
-                bottom = if (selectionMode) 104.dp else 24.dp
+                start = Dimens.d18, end = Dimens.d18, top = Dimens.d12,
+                bottom = if (selectionMode) Dimens.d104 else Dimens.d24
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.d14)
         ) {
             item {
                 val bulkAction = when {
@@ -176,33 +184,41 @@ fun DownloadsScreen(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
+                        Text(
+                            if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        if (!selectionMode) {
+                            Text(
+                                "${active.size + queued.size} 个待处理 · ${completed.size} 个已完成",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     if (selectionMode) {
                         TextButton(
                             onClick = { selectedIds = visible.map { it.id }.toSet() },
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                            contentPadding = PaddingValues(horizontal = Dimens.d8)
                         ) { Text("全选") }
                         TextButton(
                             onClick = { exitSelection() },
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                            contentPadding = PaddingValues(horizontal = Dimens.d8)
                         ) { Text("取消") }
                     } else if (bulkAction != null &&
                         (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)
                     ) {
                         TextButton(
                             onClick = { if (canPause) onPauseAll() else onResumeAll() },
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                            contentPadding = PaddingValues(horizontal = Dimens.d8)
                         ) {
                             Icon(
                                 if (canPause) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(Dimens.d18)
                             )
-                            Spacer(Modifier.width(5.dp))
+                            Spacer(Modifier.width(Dimens.d5))
                             Text(bulkAction)
                         }
                     } else if (visible.isNotEmpty()) {
@@ -215,34 +231,34 @@ fun DownloadsScreen(
                 TextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(Dimens.d56),
                     singleLine = true,
                     placeholder = { Text("搜索任务") },
                     leadingIcon = {
-                        Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(Dimens.d20))
                     },
                     trailingIcon = {
                         if (query.isNotBlank()) IconButton(onClick = { query = "" }) {
                             Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = AppShapes.medium,
                     textStyle = MaterialTheme.typography.bodyMedium,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
+                        focusedIndicatorColor = TransparentColor,
+                        unfocusedIndicatorColor = TransparentColor,
+                        disabledIndicatorColor = TransparentColor,
                         cursorColor = MaterialTheme.colorScheme.primary
                     )
                 )
             }
             item {
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(end = 4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.d8),
+                    contentPadding = PaddingValues(end = Dimens.d4)
                 ) {
                     items(DownloadSection.entries.toList(), key = { it.name }) { tab ->
                         val count = when (tab) {
@@ -263,19 +279,19 @@ fun DownloadsScreen(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.d7)
                     ) {
-                        Text("排序", modifier = Modifier.width(38.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("排序", modifier = Modifier.width(Dimens.d38), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         FilterChip(
                             selected = sortBy == "time",
                             onClick = { sortBy = "time" },
                             label = { Text("最近更新") },
                             leadingIcon = if (sortBy == "time") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppShapes.medium,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -290,7 +306,7 @@ fun DownloadsScreen(
                             onClick = { sortBy = "title" },
                             label = { Text("标题") },
                             leadingIcon = if (sortBy == "title") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppShapes.medium,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -305,7 +321,7 @@ fun DownloadsScreen(
                             onClick = { sortBy = "size" },
                             label = { Text("大小") },
                             leadingIcon = if (sortBy == "size") { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = AppShapes.medium,
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -319,9 +335,9 @@ fun DownloadsScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.d7)
                     ) {
-                        Text("类型", modifier = Modifier.width(38.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("类型", modifier = Modifier.width(Dimens.d38), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         listOf("all" to "全部", "video" to "视频", "audio" to "音频").forEach { (value, label) ->
                             val selected = typeFilter == value
                             FilterChip(
@@ -329,7 +345,7 @@ fun DownloadsScreen(
                                 onClick = { typeFilter = value },
                                 label = { Text(label) },
                                 leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = AppShapes.medium,
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -343,7 +359,20 @@ fun DownloadsScreen(
                     }
                 }
             }
-            if (visible.isEmpty()) {
+            if (isLoading) {
+                item {
+                    Box(Modifier.fillMaxWidth().height(Dimens.d124), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (errorMessage != null) {
+                item {
+                    SectionCard(title = "无法读取下载记录") {
+                        Text(errorMessage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        SecondaryButton("重试", onRetryLoad)
+                    }
+                }
+            } else if (visible.isEmpty()) {
                 item {
                     Box(Modifier.fillParentMaxHeight(0.58f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when {
@@ -427,14 +456,14 @@ fun DownloadsScreen(
 
         if (selectionMode) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = Dimens.d12, vertical = Dimens.d8),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(26.dp),
-                shadowElevation = 8.dp
+                shape = AppShapes.large,
+                shadowElevation = Dimens.d8
             ) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = Dimens.d10, vertical = Dimens.d8),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (canBulkPause) TextButton(onClick = {
@@ -487,7 +516,7 @@ fun DownloadsScreen(
             onDismissRequest = { scheduleTarget = null },
             title = { Text("定时开始") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
                     Text(
                         target.title?.takeIf(String::isNotBlank) ?: target.sourceUrl,
                         style = MaterialTheme.typography.titleSmall,
@@ -514,7 +543,7 @@ fun DownloadsScreen(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                         OutlinedTextField(
                             value = scheduleDate,
                             onValueChange = { scheduleDate = it.take(10); scheduleError = null },
@@ -570,9 +599,9 @@ fun DownloadsScreen(
     tasks.firstOrNull { it.id == selectedTaskId }?.let { task ->
         ModalBottomSheet(onDismissRequest = { selectedTaskId = null }) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 660.dp).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                Modifier.fillMaxWidth().heightIn(max = Dimens.d660).verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dimens.d20, vertical = Dimens.d12),
+                verticalArrangement = Arrangement.spacedBy(Dimens.d12)
             ) {
                 Text("任务详情", style = MaterialTheme.typography.titleLarge)
                 Text(task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl, style = MaterialTheme.typography.titleMedium)
@@ -599,7 +628,7 @@ fun DownloadsScreen(
                 }
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.d8),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (task.status in setOf(DownloadStatus.QUEUED, DownloadStatus.PAUSED)) {
@@ -616,7 +645,7 @@ fun DownloadsScreen(
                 }
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.d8)
                 ) {
                     OutlinedButton(
                         onClick = { onOpenLog(task); selectedTaskId = null },
@@ -630,7 +659,7 @@ fun DownloadsScreen(
                         modifier = Modifier.weight(1f)
                     ) { Text("复制链接") }
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Dimens.d20))
             }
         }
     }
