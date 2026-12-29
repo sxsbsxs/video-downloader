@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.components.TaskCard
 import com.sxsbsxs.biliandyt.ui.theme.MediaOverlayText
 import com.sxsbsxs.biliandyt.ui.theme.MediaOverlay
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
@@ -122,16 +123,14 @@ internal fun CompletedBannerCard(
 ) {
     var menu by remember(task.id) { mutableStateOf(false) }
     val canOpen = !task.outputPath.isNullOrBlank()
-    Surface(
+    TaskCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) BorderStroke(Dimens.d2, MaterialTheme.colorScheme.primary) else null
+        selected = selected,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        onClick = onClick,
+        onLongClick = onLongClick
     ) {
-        Box(
-            Modifier.fillMaxWidth().height(Dimens.d156)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-        ) {
+        Box(Modifier.fillMaxWidth().height(Dimens.d156)) {
             if (!task.coverUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = task.coverUrl, contentDescription = task.title,
