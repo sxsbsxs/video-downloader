@@ -79,7 +79,7 @@ internal fun LibraryTabPill(
     val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         onClick = onClick,
-        modifier = Modifier.height(42.dp),
+        modifier = Modifier.height(48.dp),
         shape = RoundedCornerShape(999.dp),
         color = container,
         contentColor = content
@@ -118,7 +118,7 @@ internal fun CompletedBannerCard(
     val canOpen = !task.outputPath.isNullOrBlank()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
