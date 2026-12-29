@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.components.TaskCard
 import com.sxsbsxs.biliandyt.ui.theme.AppShapes
 import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import com.sxsbsxs.biliandyt.ui.components.StatusTone
@@ -42,8 +43,11 @@ internal fun MediaThumbnail(coverUrl: String?, title: String, size: Modifier = M
 
 @Composable
 internal fun RecentMediaCard(task: DownloadTask, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.width(Dimens.d268),
-        shape = AppShapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    TaskCard(
+        modifier = Modifier.width(Dimens.d268),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        onClick = onClick
+    ) {
         Row(modifier = Modifier.padding(Dimens.d12), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.d12)) {
             MediaThumbnail(task.coverUrl, task.title ?: task.sourceUrl, Modifier.size(Dimens.d84, Dimens.d62))
