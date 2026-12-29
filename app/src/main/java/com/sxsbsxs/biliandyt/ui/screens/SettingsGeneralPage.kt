@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -119,10 +120,10 @@ internal fun SettingsGeneralPage(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d8),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                 Text(
                     if (notificationsEnabled) "系统通知已允许" else "系统通知未允许",
                     style = MaterialTheme.typography.bodyMedium
@@ -163,10 +164,10 @@ internal fun SettingsGeneralPage(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d8),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                 Text(
                     if (batteryOptimizationIgnored) "电池优化已豁免" else "电池优化可能限制后台下载",
                     style = MaterialTheme.typography.bodyMedium
@@ -206,12 +207,12 @@ private fun IconWithLabel(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d5)
     ) {
         androidx.compose.material3.Icon(
             icon,
             contentDescription = null,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(Dimens.d16)
         )
         Text(label)
     }
