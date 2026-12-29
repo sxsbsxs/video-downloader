@@ -1,5 +1,10 @@
 package com.sxsbsxs.biliandyt.ui
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
+import com.sxsbsxs.biliandyt.ui.components.AppNavigationItem
+import com.sxsbsxs.biliandyt.ui.components.BottomNavBar
 import android.webkit.CookieManager
 import android.widget.Toast
 import org.json.JSONObject
@@ -233,7 +238,7 @@ fun AppRoot(
                 onDismissRequest = { if (!installingYtDlpUpdate) showYtDlpUpdateDialog = false },
                 title = { Text("yt-dlp 有可用更新") },
                 text = {
-                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Dimens.d8)) {
                         Text("发现 yt-dlp $version，当前已安装版本为 ${YtDlpRuntimeUpdater.currentVersion(context)}。")
                         Text("应用只会检查版本，不会静默替换。更新时会校验 wheel 与 EJS，并保留旧版用于失败回滚；安装后需重启应用生效。")
                         ytDlpUpdateMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -281,7 +286,7 @@ fun AppRoot(
                 onDismissRequest = { showUpdateDialog = false },
                 title = { Text("发现应用更新") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                         Text("新版本：${release.tag} · 当前版本：${com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME}")
                         if (release.notes.isNotBlank()) Text(release.notes.take(900), style = MaterialTheme.typography.bodySmall)
                     }
@@ -333,7 +338,6 @@ fun AppRoot(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StudioBottomDock(
     selectedTab: MainTab,
@@ -341,76 +345,16 @@ internal fun StudioBottomDock(
     bottomInset: Dp,
     onSelect: (MainTab) -> Unit
 ) {
-    // Lift the dock above the system navigation bar (gesture pill or three-button
-    // bar) and add an extra breathing gap so it is never covered.
-    val dockBottom = bottomInset + 12.dp
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 6.dp
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp)
-                .padding(bottom = dockBottom),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf(MainTab.HOME, MainTab.DOWNLOADS).forEach { tab ->
-                val selected = selectedTab == tab ||
-                    (tab == MainTab.DOWNLOADS && selectedTab == MainTab.QUEUE) ||
-                    (tab == MainTab.HOME && selectedTab == MainTab.MORE)
-                val container by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    label = "dock-tab-color"
-                )
-                val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant
-                Surface(
-                    onClick = { onSelect(tab) },
-                    modifier = Modifier.weight(1f).height(56.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    color = container,
-                    contentColor = content
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (tab == MainTab.DOWNLOADS && pending > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                                        Text(pending.coerceAtMost(99).toString())
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    tab.icon,
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(21.dp),
-                                    tint = content
-                                )
-                            }
-                        } else {
-                            Icon(
-                                tab.icon,
-                                contentDescription = tab.label,
-                                modifier = Modifier.size(21.dp),
-                                tint = content
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            tab.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = content
-                        )
-                    }
-                }
-            }
+    BottomNavBar(
+        items = listOf(
+            AppNavigationItem("home", "首页", Icons.Outlined.Home),
+            AppNavigationItem("downloads", "下载", Icons.Outlined.Download)
+        ),
+        selectedKey = if (selectedTab == MainTab.DOWNLOADS || selectedTab == MainTab.QUEUE) "downloads" else "home",
+        pendingCounts = mapOf("downloads" to pending),
+        bottomInset = bottomInset,
+        onSelect = { key ->
+            onSelect(if (key == "downloads") MainTab.DOWNLOADS else MainTab.HOME)
         }
-    }
+    )
 }
