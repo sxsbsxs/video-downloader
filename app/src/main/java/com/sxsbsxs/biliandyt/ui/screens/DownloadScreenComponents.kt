@@ -45,6 +45,7 @@ import java.util.Date
 import java.util.Locale
 import com.sxsbsxs.biliandyt.data.model.DownloadStatus
 import com.sxsbsxs.biliandyt.data.model.DownloadTask
+import com.sxsbsxs.biliandyt.data.model.SourceType
 import com.sxsbsxs.biliandyt.ui.components.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +54,7 @@ import com.sxsbsxs.biliandyt.ui.components.*
 internal fun DockAction(label: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(999.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
@@ -146,7 +148,7 @@ internal fun CompletedBannerCard(
                 color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作", tint = Color.White)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -159,7 +161,39 @@ internal fun CompletedBannerCard(
                     DropdownMenuItem(text = { Text("文件管理") }, onClick = { menu = false; onManage() })
                 }
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Column(
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                val sourceLabel = when (task.sourceType) {
+                    SourceType.BILIBILI -> "Bilibili"
+                    SourceType.YOUTUBE -> "YouTube"
+                    SourceType.OTHER -> "网页媒体"
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = Color.Black.copy(alpha = 0.28f)
+                    ) {
+                        Text(
+                            sourceLabel,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = Color.White.copy(alpha = 0.18f)
+                    ) {
+                        Text(
+                            "已完成",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                    }
+                }
                 Text(
                     listOfNotNull(task.uploader?.takeIf(String::isNotBlank), task.quality).joinToString("  ·  ")
                         .ifBlank { task.format.orEmpty() },
@@ -176,7 +210,7 @@ internal fun CompletedBannerCard(
                     onClick = onPlay,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(46.dp)
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = "播放",
