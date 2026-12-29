@@ -1,5 +1,9 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
+import com.sxsbsxs.biliandyt.ui.components.StatusTone
+import com.sxsbsxs.biliandyt.ui.components.StatusBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -25,36 +29,40 @@ import java.net.URI
 internal fun MediaThumbnail(coverUrl: String?, title: String, size: Modifier = Modifier) {
     if (!coverUrl.isNullOrBlank()) {
         AsyncImage(model = coverUrl, contentDescription = title,
-            modifier = size.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = size.clip(AppShapes.medium).background(MaterialTheme.colorScheme.surfaceVariant),
             contentScale = ContentScale.Crop)
     } else {
-        Box(modifier = size.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        Box(modifier = size.clip(AppShapes.medium).background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Download, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(Dimens.d22))
         }
     }
 }
 
 @Composable
 internal fun RecentMediaCard(task: DownloadTask, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.width(268.dp),
-        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MediaThumbnail(task.coverUrl, task.title ?: task.sourceUrl, Modifier.size(84.dp, 62.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Surface(onClick = onClick, modifier = Modifier.width(Dimens.d268),
+        shape = AppShapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(modifier = Modifier.padding(Dimens.d12), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)) {
+            MediaThumbnail(task.coverUrl, task.title ?: task.sourceUrl, Modifier.size(Dimens.d84, Dimens.d62))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
                 Text(task.title?.takeIf { it.isNotBlank() } ?: task.sourceUrl,
                     style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOfNotNull(task.uploader?.takeIf { it.isNotBlank() },
                     task.quality?.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { "本地任务" },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(recentStatusColor(task.status)))
-                    Text(recentStatusText(task), style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                StatusBadge(
+                    recentStatusText(task),
+                    when (task.status) {
+                        DownloadStatus.COMPLETED -> StatusTone.SUCCESS
+                        DownloadStatus.FAILED -> StatusTone.ERROR
+                        DownloadStatus.PAUSED, DownloadStatus.CANCELLED -> StatusTone.WARNING
+                        else -> StatusTone.INFO
+                    }
+                )
             }
         }
     }
