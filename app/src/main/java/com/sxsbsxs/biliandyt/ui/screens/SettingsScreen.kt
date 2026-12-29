@@ -105,7 +105,7 @@ fun SettingsScreen(
     onQueueConstraintsChanged: () -> Unit = {},
     openUpdateOnStart: Boolean = false,
     openAccountsOnStart: Boolean = false,
-    bottomSystemInset: androidx.compose.ui.unit.Dp = 0.dp
+    bottomSystemInset: androidx.compose.ui.unit.Dp = Dimens.d0
 ) {
     var page by remember(openUpdateOnStart, openAccountsOnStart) {
         mutableStateOf<SettingsPage?>(
@@ -430,16 +430,16 @@ fun SettingsScreen(
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
                 .verticalScroll(settingsScrollState)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = bottomSystemInset + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = Dimens.d16)
+                .padding(bottom = bottomSystemInset + Dimens.d16),
+            verticalArrangement = Arrangement.spacedBy(Dimens.d12)
         ) {
             if (page == null) {
                 CompositionLocalProvider(LocalSettingsSearchTarget provides focusTarget) {
                     TextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier.fillMaxWidth().height(Dimens.d56),
                         placeholder = { Text("搜索设置") },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
@@ -450,14 +450,14 @@ fun SettingsScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
+                        shape = AppShapes.large,
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
+                            focusedIndicatorColor = TransparentColor,
+                            unfocusedIndicatorColor = TransparentColor,
+                            disabledIndicatorColor = TransparentColor
                         )
                     )
 
@@ -474,7 +474,7 @@ fun SettingsScreen(
                         if (filteredSettings.isEmpty()) {
                             Text(
                                 "没有找到匹配的设置项。",
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.d28),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -491,7 +491,7 @@ fun SettingsScreen(
                                         }
                                         Row(
                                             modifier = Modifier.fillMaxWidth()
-                                                .clip(RoundedCornerShape(4.dp))
+                                                .clip(AppShapes.small)
                                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                 .then(
                                                     if (!isDirectSwitch && !isDirectSlider) {
@@ -516,12 +516,12 @@ fun SettingsScreen(
                                                         }
                                                     } else Modifier
                                                 )
-                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                .padding(horizontal = Dimens.d12, vertical = Dimens.d10),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
                                         ) {
                                             if (!isDirectSlider) {
-                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                                                     Text(item.title, style = MaterialTheme.typography.bodyMedium)
                                                     Text(
                                                         item.description,
@@ -574,7 +574,7 @@ fun SettingsScreen(
                                                     Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                                                     contentDescription = "打开",
                                                     tint = MaterialTheme.colorScheme.outline,
-                                                    modifier = Modifier.size(20.dp)
+                                                    modifier = Modifier.size(Dimens.d20)
                                                 )
                                             }
                                         }
@@ -592,7 +592,7 @@ fun SettingsScreen(
                             SettingsPage.QUEUE,
                             SettingsPage.UPDATING
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        SettingsGroup("设置类别", sectionId = "root.categories") {
                             rootPages.forEachIndexed { index, entry ->
                                 SettingsEntry(
                                     page = entry,
@@ -637,7 +637,7 @@ fun SettingsScreen(
                             if (transferMessage != "尚未导入或导出") {
                                 Text(
                                     transferMessage,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.d12, vertical = Dimens.d6),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -750,7 +750,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Dimens.d20))
         }
         pendingCookieBackup?.let { backup ->
             AlertDialog(
@@ -808,8 +808,8 @@ fun SettingsScreen(
                 title = { Text("第三方组件许可文本") },
                 text = {
                     Column(
-                        Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Modifier.heightIn(max = Dimens.d480).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.d10)
                     ) {
                         FlowRowCompat {
                             thirdPartyLicenseChoices.forEach { (asset, label) ->
