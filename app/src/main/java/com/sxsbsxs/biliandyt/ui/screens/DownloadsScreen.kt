@@ -166,32 +166,50 @@ fun DownloadsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                val bulkAction = when {
+                    canPause -> "全部暂停"
+                    canResume -> "全部继续"
+                    else -> null
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    if (selectionMode) {
+                        TextButton(
+                            onClick = { selectedIds = visible.map { it.id }.toSet() },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) { Text("全选") }
+                        TextButton(
+                            onClick = { exitSelection() },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) { Text("取消") }
+                    } else if (bulkAction != null &&
+                        (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)
                     ) {
-                        Text(
-                            if (selectionMode) "已选 ${selectedIds.size} 项" else "下载",
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        if (selectionMode) {
-                            TextButton(onClick = { selectedIds = visible.map { it.id }.toSet() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("全选") }
-                            TextButton(onClick = { exitSelection() }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("取消") }
-                        } else if (visible.isNotEmpty()) {
-                            DockAction("选择") { selectionMode = true }
+                        TextButton(
+                            onClick = { if (canPause) onPauseAll() else onResumeAll() },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Icon(
+                                if (canPause) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(bulkAction)
                         }
-                    }
-                    if (!selectionMode && (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)) {
-                        if (canPause) {
-                            InkQuietButton(text = "全部暂停", onClick = onPauseAll, icon = Icons.Outlined.Pause, modifier = Modifier.fillMaxWidth())
-                        } else if (canResume) {
-                            InkQuietButton(text = "全部继续", onClick = onResumeAll, icon = Icons.Outlined.PlayArrow, modifier = Modifier.fillMaxWidth())
-                        }
+                    } else if (visible.isNotEmpty()) {
+                        DockAction("选择") { selectionMode = true }
                     }
                 }
             }
+
             item {
                 TextField(
                     value = query,
@@ -221,32 +239,28 @@ fun DownloadsScreen(
                 )
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DownloadSection.entries.toList().chunked(3).forEach { group ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            group.forEach { tab ->
-                                val count = when (tab) {
-                                    DownloadSection.ACTIVE -> active.size
-                                    DownloadSection.QUEUED -> queued.size
-                                    DownloadSection.COMPLETED -> completed.size
-                                    DownloadSection.FAILED -> failed.size
-                                    DownloadSection.CANCELLED -> cancelled.size
-                                }
-                                LibraryTabPill(
-                                    label = tab.label,
-                                    count = count,
-                                    selected = section == tab,
-                                    onClick = { section = tab }
-                                )
-                            }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    items(DownloadSection.entries.toList(), key = { it.name }) { tab ->
+                        val count = when (tab) {
+                            DownloadSection.ACTIVE -> active.size
+                            DownloadSection.QUEUED -> queued.size
+                            DownloadSection.COMPLETED -> completed.size
+                            DownloadSection.FAILED -> failed.size
+                            DownloadSection.CANCELLED -> cancelled.size
                         }
+                        LibraryTabPill(
+                            label = tab.label,
+                            count = count,
+                            selected = section == tab,
+                            onClick = { section = tab }
+                        )
                     }
                 }
             }
+
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(
