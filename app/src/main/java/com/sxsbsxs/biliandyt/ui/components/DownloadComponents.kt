@@ -174,7 +174,7 @@ fun AppIconButton(
     }
     IconButton(
         onClick,
-        modifier.size(if (compact) Dimens.d40 else Dimens.d48)
+        modifier.size(Dimens.d48)
             .semantics { contentDescription = description }
     ) {
         if (icon != null) {
