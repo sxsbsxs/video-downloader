@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.components
 
+import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -143,7 +144,7 @@ fun BottomNavBar(
             items.forEach { item ->
                 val selected = item.key == selectedKey
                 val background by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else TransparentColor,
                     label = "navigation-item-background"
                 )
                 val foreground = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
