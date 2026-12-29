@@ -1,5 +1,11 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
+import com.sxsbsxs.biliandyt.ui.theme.Spacing
+import com.sxsbsxs.biliandyt.ui.theme.AppRadii
+import com.sxsbsxs.biliandyt.ui.components.SectionCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
@@ -55,21 +61,21 @@ internal fun SettingsEntry(
     val shape = settingsSegmentShape(first, last)
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = Dimens.d64)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = Dimens.d16, vertical = Dimens.d8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d14)
     ) {
         Icon(
             page.icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(Dimens.d24)
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
             Text(page.title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 summary,
@@ -83,7 +89,7 @@ internal fun SettingsEntry(
             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(Dimens.d20)
         )
     }
 }
@@ -110,27 +116,27 @@ internal fun SettingsRootActionRow(
     Row(
         Modifier.fillMaxWidth()
             .bringIntoViewRequester(requester)
-            .heightIn(min = 64.dp)
+            .heightIn(min = Dimens.d64)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (focused) Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .then(if (focused) Modifier.border(BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary), shape) else Modifier)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = Dimens.d16, vertical = Dimens.d8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d14)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(Dimens.d24))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(Dimens.d20))
     }
 }
 
 private fun settingsSegmentShape(first: Boolean, last: Boolean): RoundedCornerShape {
-    val outer = 20.dp
-    val inner = 4.dp
+    val outer = AppRadii.large
+    val inner = AppRadii.small
     return RoundedCornerShape(
         topStart = if (first) outer else inner,
         topEnd = if (first) outer else inner,
@@ -144,7 +150,7 @@ internal fun SettingsSectionTitle(title: String) {
         title,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp)
+        modifier = Modifier.padding(start = Dimens.d16, top = Dimens.d10, bottom = Dimens.d2)
     )
 }
 
@@ -163,32 +169,21 @@ internal fun SettingsGroup(
             requester.bringIntoView()
         }
     }
-    Column(
+    SectionCard(
         modifier = Modifier.then(
             if (sectionId != null) Modifier.bringIntoViewRequester(requester) else Modifier
         ),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        title = title,
+        borderColor = if (focused) MaterialTheme.colorScheme.primary else null
     ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, end = 6.dp)
-        )
-        Surface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = if (focused) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(3.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                content = content
-            )
-        }
+            verticalArrangement = Arrangement.spacedBy(Spacing.tight),
+            content = content
+        )
     }
 }
+
 @Composable
 internal fun SettingsSwitchRow(
     title: String,
@@ -205,20 +200,20 @@ internal fun SettingsSwitchRow(
             requester.bringIntoView()
         }
     }
-    val shape = RoundedCornerShape(4.dp)
+    val shape = AppShapes.small
     Row(
         Modifier.fillMaxWidth()
             .bringIntoViewRequester(requester)
-            .heightIn(min = 48.dp)
+            .heightIn(min = Dimens.d48)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (focused) Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .then(if (focused) Modifier.border(BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary), shape) else Modifier)
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = Dimens.d12, vertical = Dimens.d8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             if (detail.isNotBlank()) {
                 Text(
@@ -251,25 +246,25 @@ internal fun SettingsSwitchRow(
 @Composable
 internal fun AccountStatusRow(label: String, value: String, connected: Boolean) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = Dimens.d48).padding(horizontal = Dimens.d6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
     ) {
         Box(
-            Modifier.size(8.dp).clip(RoundedCornerShape(999.dp)).background(
+            Modifier.size(Dimens.d8).clip(PillShape).background(
                 if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
             )
         )
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.weight(1f))
         Surface(
-            shape = RoundedCornerShape(999.dp),
+            shape = PillShape,
             color = if (connected) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             Text(
                 value,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = Dimens.d10, vertical = Dimens.d4),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (connected) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -290,15 +285,15 @@ internal fun InfoRow(title: String, value: String) {
             requester.bringIntoView()
         }
     }
-    val shape = RoundedCornerShape(4.dp)
+    val shape = AppShapes.small
     Column(
         modifier = Modifier.fillMaxWidth()
             .bringIntoViewRequester(requester)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (focused) Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary), shape) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .then(if (focused) Modifier.border(BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .padding(horizontal = Dimens.d12, vertical = Dimens.d8),
+        verticalArrangement = Arrangement.spacedBy(Dimens.d3)
     ) {
         Text(title, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -308,8 +303,8 @@ internal fun InfoRow(title: String, value: String) {
 @Composable
 internal fun FlowRowCompat(content: @Composable FlowRowScope.() -> Unit) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d8),
+        verticalArrangement = Arrangement.spacedBy(Dimens.d8),
         content = content
     )
 }
