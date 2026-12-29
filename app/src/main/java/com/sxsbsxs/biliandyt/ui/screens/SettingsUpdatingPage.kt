@@ -97,7 +97,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
                 state.checkingAppUpdate = false
             }
         }, modifier = Modifier.fillMaxWidth()) {
-            if (state.checkingAppUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("检查应用更新")
+            if (state.checkingAppUpdate) CircularProgressIndicator(Modifier.size(Dimens.d16), strokeWidth = Dimens.d2) else Text("检查应用更新")
         }
         Text(state.appUpdateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.latestAppRelease?.let { release ->
@@ -128,7 +128,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (state.installingAppUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        if (state.installingAppUpdate) CircularProgressIndicator(Modifier.size(Dimens.d16), strokeWidth = Dimens.d2)
                         else Text("下载并安装新版本")
                     }
                 } else {
@@ -154,7 +154,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
                 state.checkingYtDlpUpdate = false
             }
         }, modifier = Modifier.fillMaxWidth()) {
-            if (state.checkingYtDlpUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("检查 yt-dlp 更新")
+            if (state.checkingYtDlpUpdate) CircularProgressIndicator(Modifier.size(Dimens.d16), strokeWidth = Dimens.d2) else Text("检查 yt-dlp 更新")
         }
         OutlinedButton(
             enabled = !state.installingYtDlpUpdate,
@@ -178,7 +178,7 @@ internal fun SettingsUpdatingPage(state: SettingsUpdateState) {
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (state.installingYtDlpUpdate) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            if (state.installingYtDlpUpdate) CircularProgressIndicator(Modifier.size(Dimens.d16), strokeWidth = Dimens.d2)
             else Text("下载并安装 yt-dlp 更新")
         }
         Text(state.ytDlpUpdateMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
