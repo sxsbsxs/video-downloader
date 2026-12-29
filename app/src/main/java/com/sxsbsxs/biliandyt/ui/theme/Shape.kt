@@ -4,11 +4,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
+/** Three app-wide corner radii: small for controls, medium for fields, large for cards. */
+object AppRadii {
+    val small = 8.dp
+    val medium = 16.dp
+    val large = 24.dp
+}
+
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    extraSmall = RoundedCornerShape(AppRadii.small),
+    small = RoundedCornerShape(AppRadii.small),
+    medium = RoundedCornerShape(AppRadii.medium),
+    large = RoundedCornerShape(AppRadii.large),
+    extraLarge = RoundedCornerShape(AppRadii.large)
 )
-val PillShape = RoundedCornerShape(999.dp)
+
+val PillShape = RoundedCornerShape(percent = 50)

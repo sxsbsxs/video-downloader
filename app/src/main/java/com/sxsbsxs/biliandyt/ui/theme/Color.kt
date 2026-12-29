@@ -65,13 +65,13 @@ val SurfaceContainerDark = Color(0xFF1C252F)
 val SurfaceContainerHighDark = Color(0xFF26323E)
 val SurfaceContainerHighestDark = Color(0xFF303D4A)
 
-val SuccessLight = Color(0xFF1E7A52)
+val SuccessLight = Color(0xFF176B47)
 val SuccessContainerLight = Color(0xFFD3F2E1)
 val WarningLight = Color(0xFF935B00)
 val WarningContainerLight = Color(0xFFFFE3BA)
 val InfoLight = PrimaryLight
 val InfoContainerLight = PrimaryContainerLight
-val SuccessDark = Color(0xFF7FD8AC)
+val SuccessDark = Color(0xFF86DDB3)
 val SuccessContainerDark = Color(0xFF11402E)
 val WarningDark = Color(0xFFFFC278)
 val WarningContainerDark = Color(0xFF55370A)
@@ -120,3 +120,22 @@ val BrandCyan = PrimaryLight
 val BilibiliPink = Color(0xFFFB7299)
 val BilibiliBlue = Color(0xFF00AEEC)
 val YouTubeRed = Color(0xFFFF0033)
+
+
+// Shared non-semantic media and overlay roles. Use these instead of screen-local Color literals.
+val TransparentColor = Color.Transparent
+val PaletteBlack = Color(0xFF000000)
+val PaletteWhite = Color(0xFFFFFFFF)
+val MediaOverlay = Color(0xFF000000)
+val MediaOverlayText = Color(0xFFFFFFFF)
+val InverseSurfaceLight = Color(0xFF2B2D31)
+val InverseOnSurfaceLight = Color(0xFFF4F2EC)
+val InverseSurfaceDark = Color(0xFFE9E5DC)
+val InverseOnSurfaceDark = Color(0xFF1B1C1F)
+val AccentOnPrimaryContainerLight = Color(0xFF001D36)
+val AccentOnPrimaryContainerDark = Color(0xFFEAF5FF)
+val OledSurfaceContainer = Color(0xFF111923)
+val OledSurfaceContainerLow = Color(0xFF0A1017)
+val OledSurfaceContainerLowest = PaletteBlack
+val OledSurfaceContainerHigh = Color(0xFF1B2631)
+val OledSurfaceContainerHighest = Color(0xFF253441)
