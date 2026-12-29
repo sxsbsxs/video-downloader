@@ -14,6 +14,7 @@ import com.sxsbsxs.biliandyt.security.BiliQrLoginService
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -839,7 +840,8 @@ internal fun AppContent(
                     }
                 }
 
-                SubPage.NONE -> when (selectedTab) {
+                SubPage.NONE -> Crossfade(targetState = selectedTab, label = "main-tab-transition") { tab ->
+                    when (tab) {
                     MainTab.HOME -> HomeScreen(
                         url = url,
                         onUrlChange = { url = it },
@@ -875,7 +877,7 @@ internal fun AppContent(
 
                     MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(
                         tasks = tasks,
-                        initialSection = if (selectedTab == MainTab.QUEUE) "QUEUED" else "ACTIVE",
+                        initialSection = if (tab == MainTab.QUEUE) "QUEUED" else "ACTIVE",
                         onPause = { id -> runAction { manager.pause(id) } },
                         onResume = { id -> runAction { manager.resume(id) } },
                         onRetry = { id -> runAction { manager.retry(id) } },
@@ -932,6 +934,7 @@ internal fun AppContent(
                         onOpenObserveSources = { subPage = SubPage.OBSERVE_SOURCES },
                         onOpenOnboarding = { subPage = SubPage.ONBOARDING }
                     )
+                    }
                 }
             }
         }
