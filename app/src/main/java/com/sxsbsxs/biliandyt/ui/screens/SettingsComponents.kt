@@ -158,6 +158,7 @@ internal fun SettingsSectionTitle(title: String) {
 internal fun SettingsGroup(
     title: String,
     sectionId: String? = null,
+    danger: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val searchTarget = LocalSettingsSearchTarget.current
@@ -174,7 +175,7 @@ internal fun SettingsGroup(
             if (sectionId != null) Modifier.bringIntoViewRequester(requester) else Modifier
         ),
         title = title,
-        borderColor = if (focused) MaterialTheme.colorScheme.primary else null
+        borderColor = if (danger) MaterialTheme.colorScheme.error else if (focused) MaterialTheme.colorScheme.primary else null
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
