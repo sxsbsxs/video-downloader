@@ -48,7 +48,6 @@ import com.sxsbsxs.biliandyt.storage.FileNameContext
 import com.sxsbsxs.biliandyt.storage.FileNameTemplate
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.sxsbsxs.biliandyt.data.settings.YoutubeCommandTemplate
@@ -93,12 +92,12 @@ internal fun SettingsDownloadPage(youtubeSettings: YoutubeDownloadSettings, save
             )
         }
         SettingsGroup("通用下载行为", sectionId = "download.behavior") {
-            Text("B站原生下载重试次数", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("B站原生下载重试次数", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Dimens.d4))
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6)) {
                 listOf(0, 1, 3, 5).forEach { times ->
                     FilterChip(selected = youtubeSettings.biliRetryCount == times,
                         onClick = { saveSettings(youtubeSettings.copy(biliRetryCount = times)) },
-                        label = { Text("${times}次", fontSize = 12.sp) })
+                        label = { Text("${times}次", style = MaterialTheme.typography.labelSmall) })
                 }
             }
     
