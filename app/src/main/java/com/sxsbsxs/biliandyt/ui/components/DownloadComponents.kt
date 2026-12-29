@@ -1,6 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -319,6 +320,16 @@ fun DownloadQueueItem(
     val formatLabel = task.format?.let { value ->
         if (value.startsWith("audio:")) "音频 · " + value.removePrefix("audio:") else value.uppercase()
     }
+    val sourceLabel = when (task.sourceType) {
+        SourceType.BILIBILI -> "Bilibili"
+        SourceType.YOUTUBE -> "YouTube"
+        SourceType.OTHER -> "网页媒体"
+    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = (task.progress / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 280),
+        label = "download-task-progress"
+    )
     val progressMeta = buildString {
         if (task.totalBytes != null && task.totalBytes > 0L) {
             append(formatBytes(task.downloadedBytes)); append(" / "); append(formatBytes(task.totalBytes))
@@ -339,7 +350,7 @@ fun DownloadQueueItem(
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth().then(
+        modifier = Modifier.fillMaxWidth().animateContentSize().then(
             if (onClick != null || onLongClick != null) {
                 Modifier.combinedClickable(
                     onClick = { onClick?.invoke() },
@@ -347,10 +358,10 @@ fun DownloadQueueItem(
                 )
             } else Modifier
         ),
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         color = containerColor,
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        shadowElevation = if (selected) 0.dp else 1.dp
+        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        shadowElevation = 0.dp
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(
@@ -362,7 +373,7 @@ fun DownloadQueueItem(
                     Checkbox(checked = selected, onCheckedChange = { onClick?.invoke() })
                 }
                 Box(
-                    Modifier.size(102.dp, 64.dp).clip(RoundedCornerShape(18.dp))
+                    Modifier.size(88.dp, 56.dp).clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -393,6 +404,11 @@ fun DownloadQueueItem(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
+                        MetaPill(
+                            sourceLabel,
+                            container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            content = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Surface(shape = MaterialTheme.shapes.small, color = statusColor.copy(alpha = 0.11f)) {
                             Row(
                                 Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -470,35 +486,30 @@ fun DownloadQueueItem(
                 }
             }
             if (isActive || task.progress > 0f) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { (task.progress / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
-                            color = statusColor,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    LinearProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
+                        color = statusColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (task.status == DownloadStatus.MERGING) "正在合并媒体" else "${task.progress.toInt()}%",
+                            style = ProgressNumberStyle,
+                            color = statusColor
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (task.status == DownloadStatus.MERGING) "正在合并媒体" else "${task.progress.toInt()}%",
-                                style = ProgressNumberStyle,
-                                color = statusColor
-                            )
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                progressMeta.ifBlank { statusText(task.status) },
-                                style = ProgressNumberStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            progressMeta.ifBlank { statusText(task.status) },
+                            style = ProgressNumberStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
