@@ -84,8 +84,8 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = interaction,
-        modifier = modifier.height(56.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.height(48.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+        shape = MaterialTheme.shapes.medium,
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp
         ),
@@ -283,7 +283,7 @@ fun ProgressBarWithMeta(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun DownloadQueueItem(
     task: DownloadTask,
@@ -373,7 +373,7 @@ fun DownloadQueueItem(
                     Checkbox(checked = selected, onCheckedChange = { onClick?.invoke() })
                 }
                 Box(
-                    Modifier.size(88.dp, 56.dp).clip(MaterialTheme.shapes.medium)
+                    Modifier.size(80.dp, 56.dp).clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
@@ -400,9 +400,9 @@ fun DownloadQueueItem(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         MetaPill(
                             sourceLabel,
@@ -427,14 +427,11 @@ fun DownloadQueueItem(
                             }
                         }
                         task.scheduledAt?.takeIf { task.status == DownloadStatus.QUEUED }?.let { scheduled ->
-                            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
-                                Text(
-                                    "定时 " + SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(scheduled)),
-                                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
+                            MetaPill(
+                                "定时 " + SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(scheduled)),
+                                container = MaterialTheme.colorScheme.secondaryContainer,
+                                content = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
                         }
                         task.uploader?.takeIf(String::isNotBlank)?.let {
                             Text(
