@@ -79,7 +79,7 @@ internal fun SettingsAccountsPage(
         ) {
             FilledTonalButton(
                 onClick = onBiliLogin,
-                modifier = Modifier.heightIn(min = Dimens.d44)
+                modifier = Modifier.heightIn(min = Dimens.d48)
             ) {
                 Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(Dimens.d18))
                 Spacer(Modifier.width(Dimens.d6))
@@ -128,7 +128,7 @@ internal fun SettingsAccountsPage(
         FlowRowCompat {
             Button(
                 onClick = onYoutubeLogin,
-                modifier = Modifier.heightIn(min = Dimens.d44)
+                modifier = Modifier.heightIn(min = Dimens.d48)
             ) {
                 Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(Dimens.d18))
                 Spacer(Modifier.width(Dimens.d6))
@@ -136,13 +136,13 @@ internal fun SettingsAccountsPage(
             }
             FilledTonalButton(
                 onClick = onManageYoutubeCookies,
-                modifier = Modifier.heightIn(min = Dimens.d44)
+                modifier = Modifier.heightIn(min = Dimens.d48)
             ) {
                 Text("管理 Cookie")
             }
             OutlinedButton(
                 onClick = onImportYoutubeBackup,
-                modifier = Modifier.heightIn(min = Dimens.d44)
+                modifier = Modifier.heightIn(min = Dimens.d48)
             ) {
                 Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(Dimens.d18))
                 Spacer(Modifier.width(Dimens.d6))
