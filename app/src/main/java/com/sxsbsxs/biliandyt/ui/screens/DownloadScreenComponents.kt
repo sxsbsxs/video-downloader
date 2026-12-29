@@ -125,7 +125,7 @@ internal fun CompletedBannerCard(
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Box(
-            Modifier.fillMaxWidth().height(136.dp)
+            Modifier.fillMaxWidth().height(156.dp)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         ) {
             if (!task.coverUrl.isNullOrBlank()) {
