@@ -428,7 +428,7 @@ internal fun AdjustToggleChip(label: String, checked: Boolean, onChange: (Boolea
         shape = AppShapes.medium,
         color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         
-        modifier = Modifier.padding(end = Dimens.d7, bottom = Dimens.d7).clickable { onChange(!checked) }
+        modifier = Modifier.padding(end = Dimens.d7, bottom = Dimens.d7).heightIn(min = Dimens.d48).clickable { onChange(!checked) }
     ) {
         Row(
             Modifier.padding(horizontal = Dimens.d11, vertical = Dimens.d8),
@@ -456,7 +456,7 @@ internal fun AdjustActionChip(
         shape = AppShapes.medium,
         color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         
-        modifier = Modifier.padding(end = Dimens.d7, bottom = Dimens.d7).clickable(onClick = onClick)
+        modifier = Modifier.padding(end = Dimens.d7, bottom = Dimens.d7).heightIn(min = Dimens.d48).clickable(onClick = onClick)
     ) {
         Row(
             Modifier.padding(horizontal = Dimens.d11, vertical = Dimens.d8),
