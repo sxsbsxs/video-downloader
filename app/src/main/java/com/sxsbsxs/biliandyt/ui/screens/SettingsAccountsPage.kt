@@ -1,5 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.AppShapes
+import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -38,19 +40,19 @@ internal fun SettingsAccountsPage(
     SettingsGroup("扫码登录", sectionId = "network.accounts.qr") {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(4.dp))
+                .clip(AppShapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = Dimens.d12, vertical = Dimens.d10),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
         ) {
             Icon(
                 Icons.Outlined.QrCodeScanner,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(Dimens.d22)
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                 Text("平台扫码授权", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "通过平台官方客户端确认登录。",
@@ -71,45 +73,38 @@ internal fun SettingsAccountsPage(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = Dimens.d6, end = Dimens.d6, top = Dimens.d2),
             verticalAlignment = Alignment.CenterVertically
         ) {
             FilledTonalButton(
                 onClick = onBiliLogin,
-                modifier = Modifier.heightIn(min = 44.dp)
+                modifier = Modifier.heightIn(min = Dimens.d44)
             ) {
-                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(Dimens.d18))
+                Spacer(Modifier.width(Dimens.d6))
                 Text(if (biliCookieSaved) "管理授权" else "选择平台并扫码")
             }
             Spacer(Modifier.weight(1f))
-            if (biliCookieSaved) {
-                TextButton(
-                    onClick = { onClearAccount("bili") },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("退出")
-                }
-            }
+
         }
     }
 
     SettingsGroup("网页 Cookie", sectionId = "network.accounts.web") {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(4.dp))
+                .clip(AppShapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = Dimens.d12, vertical = Dimens.d10),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
         ) {
             Icon(
                 Icons.Outlined.Web,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(Dimens.d22)
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                 Text("网页登录", style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "在应用内浏览器登录，再加密保存网站 Cookie。",
@@ -132,48 +127,40 @@ internal fun SettingsAccountsPage(
         FlowRowCompat {
             Button(
                 onClick = onYoutubeLogin,
-                modifier = Modifier.heightIn(min = 44.dp)
+                modifier = Modifier.heightIn(min = Dimens.d44)
             ) {
-                Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(Dimens.d18))
+                Spacer(Modifier.width(Dimens.d6))
                 Text(if (youtubeCookieSaved) "更新登录" else "网页登录")
             }
             FilledTonalButton(
                 onClick = onManageYoutubeCookies,
-                modifier = Modifier.heightIn(min = 44.dp)
+                modifier = Modifier.heightIn(min = Dimens.d44)
             ) {
                 Text("管理 Cookie")
             }
             OutlinedButton(
                 onClick = onImportYoutubeBackup,
-                modifier = Modifier.heightIn(min = 44.dp)
+                modifier = Modifier.heightIn(min = Dimens.d44)
             ) {
-                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(Dimens.d18))
+                Spacer(Modifier.width(Dimens.d6))
                 Text("导入备份")
             }
-            if (youtubeCookieSaved) {
-                TextButton(
-                    onClick = { onClearAccount("youtube") },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.heightIn(min = 44.dp)
-                ) {
-                    Text("退出登录")
-                }
-            }
+
         }
         Row(
             modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(4.dp))
+                .clip(AppShapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = Dimens.d12, vertical = Dimens.d9),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d9)
         ) {
             Icon(
                 Icons.Outlined.Security,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(Dimens.d18),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
@@ -183,18 +170,43 @@ internal fun SettingsAccountsPage(
             )
         }
     }
+    if (biliCookieSaved || youtubeCookieSaved) {
+        SettingsGroup("危险操作 · 账号授权", sectionId = "network.accounts.danger", danger = true) {
+            Text(
+                "退出登录会清除本机保存的对应授权凭证，之后需要重新登录。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            if (biliCookieSaved) {
+                OutlinedButton(
+                    onClick = { onClearAccount("bili") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.d48),
+                    border = BorderStroke(Dimens.d1, MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("退出 B 站授权") }
+            }
+            if (youtubeCookieSaved) {
+                OutlinedButton(
+                    onClick = { onClearAccount("youtube") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.d48),
+                    border = BorderStroke(Dimens.d1, MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("退出网页登录") }
+            }
+        }
+    }
 }
 
 @Composable
 private fun AccountStatusBadge(label: String, active: Boolean) {
     Surface(
-        shape = RoundedCornerShape(100.dp),
+        shape = AppShapes.large,
         color = if (active) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Text(
             label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = Dimens.d10, vertical = Dimens.d5),
             style = MaterialTheme.typography.labelMedium,
             color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurfaceVariant
@@ -207,18 +219,18 @@ private fun AccountIdentityRow(name: String, avatar: String?, detail: String?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
     ) {
         if (!avatar.isNullOrBlank()) {
             AsyncImage(
                 model = avatar,
                 contentDescription = "账号头像",
-                modifier = Modifier.size(38.dp).clip(CircleShape),
+                modifier = Modifier.size(Dimens.d38).clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
         } else {
             Surface(
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(Dimens.d38),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest
             ) {
@@ -231,7 +243,7 @@ private fun AccountIdentityRow(name: String, avatar: String?, detail: String?) {
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.d1)) {
             Text(name, style = MaterialTheme.typography.titleSmall)
             if (!detail.isNullOrBlank()) {
                 Text(
