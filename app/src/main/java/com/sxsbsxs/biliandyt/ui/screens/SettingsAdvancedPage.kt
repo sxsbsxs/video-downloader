@@ -312,15 +312,15 @@ internal fun SettingsAdvancedPage(youtubeSettings: YoutubeDownloadSettings, save
                 youtubeSettings.playerClientProfiles.forEach { profile ->
                     Row(
                         modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(AppShapes.small)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .padding(horizontal = Dimens.d10, vertical = Dimens.d7),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.d6)
                     ) {
                         Column(
                             Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            verticalArrangement = Arrangement.spacedBy(Dimens.d2)
                         ) {
                             Text(profile.playerClient, style = MaterialTheme.typography.bodyMedium)
                             Text(
