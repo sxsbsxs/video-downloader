@@ -9,10 +9,10 @@ class LinkInputParserTest {
         val input = """
             视频一：https://bili2233.cn/C3HfHU1
             这是另一条 https://youtu.be/dQw4w9WgXcQ。
-            参考：https://example.com/watch?v=123
+            参考：https://vimeo.com/123456789
         """.trimIndent()
         assertEquals(
-            listOf("https://bili2233.cn/C3HfHU1", "https://youtu.be/dQw4w9WgXcQ", "https://example.com/watch?v=123"),
+            listOf("https://bili2233.cn/C3HfHU1", "https://youtu.be/dQw4w9WgXcQ", "https://vimeo.com/123456789"),
             LinkInputParser.extractUrls(input)
         )
     }
@@ -54,6 +54,22 @@ class LinkInputParserTest {
     @Test fun rejectsNonHttpSchemesAndMalformedTokens() {
         assertTrue(LinkInputParser.extractUrls("file:///sdcard/a.mp4 javascript:alert(1)").isEmpty())
     }
+
+    @Test fun rejectsOrdinaryDomainsFromClipboardText() {
+        val input = "https://api.spapi.cn/v1/route https://example.com/watch?v=123 api.spapi.cn/path"
+        assertTrue(LinkInputParser.extractUrls(input).isEmpty())
+    }
+
+    @Test fun rejectsLookalikeDomainsThatOnlyContainASupportedHostAsText() {
+        assertTrue(LinkInputParser.extractUrls("https://youtube.com.evil.example/watch?v=abc123").isEmpty())
+    }
+
+    @Test fun acceptsAnotherExplicitlySupportedMediaHost() {
+        assertEquals(
+            listOf("https://vimeo.com/123456789"),
+            LinkInputParser.extractUrls("媒体：https://vimeo.com/123456789")
+        )
+    }
     @Test fun keepsDistinctBilibiliPagesButDoesNotDuplicateBareId() {
         val bvid = "BV1xx411c7mD"
         val input = "https://www.bilibili.com/video/$bvid?p=1 https://www.bilibili.com/video/$bvid?p=2 $bvid"
@@ -67,7 +83,7 @@ class LinkInputParserTest {
     }
 
     @Test fun enforcesBatchLimit() {
-        val input = (1..101).joinToString(" ") { "https://example.com/watch/$it" }
+        val input = (1..101).joinToString(" ") { "https://b23.tv/watch/$it" }
         assertTrue(runCatching { LinkInputParser.extractUrls(input) }.exceptionOrNull() is IllegalArgumentException)
     }
 }

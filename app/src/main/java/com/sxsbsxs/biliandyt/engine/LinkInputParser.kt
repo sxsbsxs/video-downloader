@@ -7,7 +7,20 @@ import java.util.Locale
 /** Extracts every HTTP(S) media URL from pasted text and share messages. */
 object LinkInputParser {
     private val schemePattern = Regex("(?i)https?://")
-    private val bareHostPattern = Regex("""(?i)(?:(?:www|m|space)\.)?(?:bilibili\.com|b23\.tv|bili2233\.(?:cn|ch)|youtube\.com|youtu\.be)/[^\s<>()\[\]{}]+""")
+    private val supportedMediaDomains = listOf(
+        "youtube.com", "youtube-nocookie.com", "youtu.be",
+        "bilibili.com", "bilibili.tv", "b23.tv", "bili2233.cn", "bili2233.ch",
+        "vimeo.com", "dailymotion.com", "twitch.tv", "soundcloud.com", "bandcamp.com",
+        "mixcloud.com", "tiktok.com", "douyin.com", "instagram.com", "facebook.com",
+        "fb.watch", "twitter.com", "x.com", "reddit.com", "streamable.com",
+        "nicovideo.jp", "niconico.com", "rumble.com", "odysee.com", "ted.com",
+        "archive.org", "weibo.com", "douyu.com", "huya.com", "iqiyi.com",
+        "iq.com", "youku.com", "acfun.cn", "xigua.com", "kuaishou.com"
+    )
+    private val supportedMediaDomainPattern = supportedMediaDomains.joinToString("|") { Regex.escape(it) }
+    private val bareHostPattern = Regex(
+        """(?i)(?:[a-z0-9-]+\.)*(?:$supportedMediaDomainPattern)/[^\s<>()\[\]{}]+"""
+    )
     private val bvidPattern = Regex("""(?i)BV[0-9A-Za-z]{10}""")
     private val aidPattern = Regex("""(?i)\bav(\d+)\b""")
     private val trailingPunctuation = setOf(
@@ -85,9 +98,13 @@ object LinkInputParser {
         val uri = runCatching { URI(value) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return null
         if (scheme != "http" && scheme != "https") return null
-        if (uri.host.isNullOrBlank() || uri.userInfo != null) return null
+        val host = uri.host?.trimEnd('.')?.lowercase(Locale.ROOT) ?: return null
+        if (uri.userInfo != null || !isSupportedMediaHost(host)) return null
         return value
     }
+
+    private fun isSupportedMediaHost(host: String): Boolean =
+        supportedMediaDomains.any { domain -> host == domain || host.endsWith(".$domain") }
 
     private fun identity(url: String): String {
         val uri = runCatching { URI(url) }.getOrNull()

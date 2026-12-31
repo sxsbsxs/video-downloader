@@ -5,10 +5,13 @@ import java.net.URI
 
 /** Shared options keep playlist and single-media extraction on the same yt-dlp policy. */
 object YtDlpProbeOptions {
-    // yt-dlp 2026.12.12's TV forced-STS branch can call _extract_player_info(None)
-    // before its per-client retry handler. Exclude these clients from auto mode.
-    private val unsafePlayerClients = setOf("default", "tv", "tv_samsung", "tv_downgraded", "visionos")
-    private val safePlayerClientFallbacks = listOf("web_safari", "web", "android", "mweb", "ios")
+    // These legacy TV clients force an STS player URL before yt-dlp's per-client
+    // retry handler. tv_samsung does not use that path and is a current default.
+    // Keep yt-dlp's dynamic defaults instead of pinning a stale, SABR/low-res client list.
+    private val unsafePlayerClients = setOf("tv", "tv_downgraded", "tv_simply")
+    private val defaultPlayerClientArguments = listOf(
+        "tv_samsung", "default", "-tv", "-tv_downgraded", "-tv_simply"
+    )
 
     fun build(
         settings: YoutubeDownloadSettings,
@@ -65,14 +68,10 @@ object YtDlpProbeOptions {
 
         if (isYoutube) {
             val clients = linkedSetOf<String>()
-            if (settings.playerClient == "default" || settings.playerClient in unsafePlayerClients) {
-                clients += safePlayerClientFallbacks
-            } else {
-                // Keep a manually selected safe client first, then try the
-                // other supported clients without entering the broken TV path.
+            if (settings.playerClient != "default" && settings.playerClient !in unsafePlayerClients) {
                 clients += settings.playerClient
-                clients += safePlayerClientFallbacks
             }
+            clients += defaultPlayerClientArguments
             val poTokens = linkedSetOf<String>()
             settings.playerClientProfiles.filter { profile ->
                 profile.enabled && (
@@ -100,10 +99,17 @@ object YtDlpProbeOptions {
         if (isYoutube) {
             val requestedClients = youtube["player_client"] as? Iterable<*>
             if (requestedClients != null) {
-                val safeClients = requestedClients.mapNotNull { it?.toString() }
-                    .filterNot { it in unsafePlayerClients }
-                    .distinct()
-                youtube["player_client"] = safeClients.ifEmpty { safePlayerClientFallbacks }
+                val normalizedClients = linkedSetOf<String>()
+                requestedClients.mapNotNull { it?.toString() }
+                    .filter { it.startsWith("-") || it !in unsafePlayerClients }
+                    .forEach { normalizedClients += it }
+                defaultPlayerClientArguments.forEach { fallback ->
+                    val explicitlyExcluded =
+                        (fallback == "tv_samsung" && "-tv_samsung" in normalizedClients) ||
+                            (fallback == "default" && "-default" in normalizedClients)
+                    if (!explicitlyExcluded) normalizedClients += fallback
+                }
+                youtube["player_client"] = normalizedClients.toList()
             }
         }
         if (youtube.isNotEmpty()) output["youtube"] = youtube

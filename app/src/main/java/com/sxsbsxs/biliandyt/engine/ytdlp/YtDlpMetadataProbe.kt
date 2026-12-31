@@ -1,6 +1,7 @@
 package com.sxsbsxs.biliandyt.engine.ytdlp
 
 import android.content.Context
+import android.util.Log
 import com.chaquo.python.Python
 import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
 import com.sxsbsxs.biliandyt.domain.media.MediaChapter
@@ -94,7 +95,9 @@ class YtDlpMetadataProbe(
                 ?: throw IllegalStateException("yt-dlp 没有返回媒体信息")
             val safeInfo = ydl.callAttr("sanitize_info", rawInfo)
             val json = python.getModule("json").callAttr("dumps", safeInfo).toString()
-            parseInfo(JSONObject(json), url)
+            val info = JSONObject(json)
+            logRawYoutubeFormats(info, url)
+            parseInfo(info, url)
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             throw IllegalStateException(
@@ -136,6 +139,39 @@ class YtDlpMetadataProbe(
             onResult(result)
         }
         return results
+    }
+
+    /**
+     * Logs the extractor's raw format inventory before Kotlin format parsing.
+     * Stream URLs, request headers, cookies and PO Tokens are deliberately omitted.
+     */
+    private fun logRawYoutubeFormats(info: JSONObject, sourceUrl: String) {
+        if (!YtDlpProbeOptions.isYoutubeUrl(sourceUrl)) return
+        val formats = info.optJSONArray("formats")
+        val rows = buildList {
+            if (formats != null) {
+                for (index in 0 until formats.length()) {
+                    val format = formats.optJSONObject(index) ?: continue
+                    val id = format.optString("format_id").takeIf(String::isNotBlank) ?: "?"
+                    val extension = format.optString("ext").takeIf(String::isNotBlank) ?: "?"
+                    val height = format.optInt("height", 0).takeIf { it > 0 }?.let { "${it}p" } ?: "-"
+                    val fpsValue = format.optDouble("fps", Double.NaN)
+                    val fps = if (fpsValue.isFinite() && fpsValue > 0) "${fpsValue.toInt()}fps" else "-"
+                    val videoCodec = format.optString("vcodec").takeIf { it.isNotBlank() && it != "none" } ?: "-"
+                    val audioCodec = format.optString("acodec").takeIf { it.isNotBlank() && it != "none" } ?: "-"
+                    val protocol = format.optString("protocol").takeIf(String::isNotBlank) ?: "-"
+                    add("$id $extension $height $fps v=$videoCodec a=$audioCodec proto=$protocol")
+                }
+            }
+        }
+        Log.i("YtDlpMetadataProbe", "YouTube raw formats: videoId=${info.optString("id")} count=${rows.size}")
+        if (rows.isEmpty()) {
+            Log.i("YtDlpMetadataProbe", "YouTube raw formats: <empty>")
+        } else {
+            rows.chunked(8).forEachIndexed { index, chunk ->
+                Log.i("YtDlpMetadataProbe", "YouTube raw formats ${index + 1}/${(rows.size + 7) / 8}: ${chunk.joinToString(" | ")}")
+            }
+        }
     }
 
     private fun parseInfo(info: JSONObject, fallbackUrl: String): MediaMetadata {
