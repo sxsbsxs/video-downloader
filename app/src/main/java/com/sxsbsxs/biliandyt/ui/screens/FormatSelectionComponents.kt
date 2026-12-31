@@ -163,11 +163,7 @@ internal fun ProbeLoadingCard(title: String, detail: String? = null) {
             Modifier.padding(horizontal = Dimens.d16, vertical = Dimens.d14),
             verticalArrangement = Arrangement.spacedBy(Dimens.d8)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(Dimens.d20), strokeWidth = Dimens.d2)
-                Spacer(Modifier.width(Dimens.d10))
-                Text(title, style = MaterialTheme.typography.titleSmall)
-            }
+            Text(title, style = MaterialTheme.typography.titleSmall)
             LinearProgressIndicator(Modifier.fillMaxWidth())
             detail?.takeIf(String::isNotBlank)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
