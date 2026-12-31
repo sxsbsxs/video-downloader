@@ -208,7 +208,7 @@ fun DownloadsScreen(
                 TextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.weight(1f).height(Dimens.d52),
+                    modifier = Modifier.weight(1f).height(Dimens.d56),
                     singleLine = true,
                     placeholder = { Text("搜索任务") },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(Dimens.d20)) },
