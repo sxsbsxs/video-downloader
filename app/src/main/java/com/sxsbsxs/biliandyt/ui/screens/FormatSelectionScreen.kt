@@ -7,6 +7,7 @@ import com.sxsbsxs.biliandyt.ui.theme.Spacing
 import com.sxsbsxs.biliandyt.ui.components.QualityChip
 import com.sxsbsxs.biliandyt.ui.components.SectionCard
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -45,6 +46,7 @@ import com.sxsbsxs.biliandyt.ui.components.PrimaryButton
 import com.sxsbsxs.biliandyt.ui.theme.BiliAndYtTheme
 import java.net.URI
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FormatSelectionScreen(
     sourceText: String,
@@ -382,7 +384,7 @@ fun FormatSelectionScreen(
                             enabled = !probingBiliCollection && selectedBiliCollectionEntries.isNotEmpty()
                         )
                         biliVideoUrl != null -> PrimaryButton(
-                            "加入 " + selectedBiliPages.size + " 个分P" +
+                            if (probingBiliMedia) "正在读取媒体信息…" else "加入 " + selectedBiliPages.size + " 个分P" +
                                 (selectedBiliQuality?.let { " · " + it.label } ?: " · 自动画质"),
                             {
                                 val urls = biliMedia?.let { info ->
@@ -405,7 +407,9 @@ fun FormatSelectionScreen(
                             enabled = false
                         )
                         else -> PrimaryButton(
-                            if (probeUrl != null || genericVideoUrl != null) {
+                            if (probingVideo) {
+                                "加载中…"
+                            } else if (probeUrl != null || genericVideoUrl != null) {
                                 val formatLabel = if (selectedSelector == null) {
                                     "自动最佳画质"
                                 } else {
@@ -559,8 +563,7 @@ fun FormatSelectionScreen(
             item {
                 when {
                     probingPlaylist -> ProbeLoadingCard(
-                        if (searchQuery != null) "正在搜索媒体" else "正在展开播放列表",
-                        if (searchQuery != null) "正在读取结果…" else "正在读取列表…"
+                        if (searchQuery != null) "正在搜索媒体…" else "正在展开播放列表…"
                     )
                     playlistError != null -> ProbeErrorCard(
                         if (searchQuery != null) "媒体搜索失败" else "播放列表解析失败",
@@ -621,7 +624,7 @@ fun FormatSelectionScreen(
         } else if (biliCollectionUrl != null) {
             item {
                 when {
-                    probingBiliCollection -> ProbeLoadingCard("正在展开媒体列表", "正在读取列表…")
+                    probingBiliCollection -> ProbeLoadingCard("正在展开媒体列表…")
                     biliCollectionError != null -> ProbeErrorCard("列表解析失败", biliCollectionError.orEmpty()) {
                         biliCollection = null
                         selectedBiliCollectionAids = emptySet()
@@ -658,7 +661,7 @@ fun FormatSelectionScreen(
         } else if (biliVideoUrl != null) {
             item {
                 when {
-                    probingBiliMedia -> ProbeLoadingCard("正在读取媒体信息", "正在读取可用清晰度和媒体信息。")
+                    probingBiliMedia -> ProbeLoadingCard("正在读取媒体信息…")
                     biliMediaError != null -> ProbeErrorCard("媒体解析失败", biliMediaError.orEmpty()) {
                         biliMedia = null
                         selectedBiliPages = emptySet()
@@ -730,7 +733,7 @@ fun FormatSelectionScreen(
         } else if (probeUrl != null || genericVideoUrl != null) {
             item {
                 when {
-                    probingVideo -> ProbeLoadingCard("正在读取媒体信息", "正在识别媒体信息…")
+                    probingVideo -> ProbeLoadingCard("正在读取媒体信息…")
                     probeError != null -> ProbeErrorCard("视频信息读取失败", probeError.orEmpty()) {
                         media = null
                         selectedSelector = null
@@ -741,7 +744,18 @@ fun FormatSelectionScreen(
                             videoProbeAttempt += 1
                         }
                     }
-                    media != null -> YoutubeMediaSummary(media!!)
+                    media != null -> Unit
+                }
+            }
+            if (media != null) {
+                item { YoutubeMediaSummary(media!!) }
+                stickyHeader {
+                    YoutubeDownloadModeTabs(
+                        selectedMode = downloadSettings.downloadMode,
+                        onModeChange = { mode ->
+                            onDownloadSettingsChange(downloadSettings.copy(downloadMode = mode))
+                        }
+                    )
                 }
             }
             if (media != null) {
@@ -754,34 +768,6 @@ fun FormatSelectionScreen(
                                 Text("调整下载", style = MaterialTheme.typography.titleMedium)
                                 Text("下载设置 · 调整本次输出选项", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d18)) {
-                            listOf(
-                                YoutubeDownloadSettings.VIDEO to "视频",
-                                YoutubeDownloadSettings.AUDIO_ONLY to "音频"
-                            ).forEach { (mode, label) ->
-                                val selected = downloadSettings.downloadMode == mode
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.clickable {
-                                        onDownloadSettingsChange(downloadSettings.copy(downloadMode = mode))
-                                    }.padding(vertical = Dimens.d6)
-                                ) {
-                                    Text(
-                                        label,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(Modifier.height(Dimens.d5))
-                                    Surface(
-                                        modifier = Modifier.width(Dimens.d24).height(Dimens.d3),
-                                        shape = AppShapes.small,
-                                        color = if (selected) MaterialTheme.colorScheme.primary
-                                        else Color.Transparent
-                                    ) {}
-                                }
                             }
                         }
                         Surface(

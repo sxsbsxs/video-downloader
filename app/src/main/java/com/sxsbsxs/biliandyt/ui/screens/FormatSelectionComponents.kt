@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
@@ -152,21 +153,24 @@ internal fun buildBiliPageUrl(base: String, page: Int): String {
 }
 
 @Composable
-internal fun ProbeLoadingCard(title: String, detail: String) {
+internal fun ProbeLoadingCard(title: String, detail: String? = null) {
     Surface(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Row(
-            Modifier.padding(Dimens.d18),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
+        Column(
+            Modifier.padding(horizontal = Dimens.d16, vertical = Dimens.d14),
+            verticalArrangement = Arrangement.spacedBy(Dimens.d8)
         ) {
-            CircularProgressIndicator(Modifier.size(Dimens.d24), strokeWidth = Dimens.d2)
-            Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(Dimens.d20), strokeWidth = Dimens.d2)
+                Spacer(Modifier.width(Dimens.d10))
                 Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            detail?.takeIf(String::isNotBlank)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -423,6 +427,47 @@ internal fun MediaMetaTag(label: String) {
 }
 
 @Composable
+internal fun YoutubeDownloadModeTabs(
+    selectedMode: String,
+    onModeChange: (String) -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.d16, vertical = Dimens.d6),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.d8)
+        ) {
+            listOf(
+                YoutubeDownloadSettings.VIDEO to "视频",
+                YoutubeDownloadSettings.AUDIO_ONLY to "音频"
+            ).forEach { (mode, label) ->
+                val selected = selectedMode == mode
+                Surface(
+                    onClick = { onModeChange(mode) },
+                    modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
+                    shape = AppShapes.medium,
+                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        if (selected) Dimens.d1_5 else Dimens.d1,
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outlineVariant
+                    )
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun AdjustToggleChip(
     label: String,
     checked: Boolean,
@@ -432,22 +477,24 @@ internal fun AdjustToggleChip(
     Surface(
         shape = AppShapes.medium,
         color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.buttonHeight).clickable { onChange(!checked) }
+        modifier = modifier.fillMaxWidth().height(Dimens.buttonHeight).clickable { onChange(!checked) }
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.d6, vertical = Dimens.d8),
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.d5),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (checked) {
-                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(Dimens.d15),
-                    tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(Dimens.d4))
+            Box(Modifier.size(Dimens.d16), contentAlignment = Alignment.Center) {
+                if (checked) {
+                    Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(Dimens.d15),
+                        tint = MaterialTheme.colorScheme.primary)
+                }
             }
+            Spacer(Modifier.width(Dimens.d4))
             Text(
                 label,
-                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
                 color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -467,16 +514,17 @@ internal fun AdjustActionChip(
     Surface(
         shape = AppShapes.medium,
         color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.buttonHeight).clickable(onClick = onClick)
+        modifier = modifier.fillMaxWidth().height(Dimens.buttonHeight).clickable(onClick = onClick)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.d6, vertical = Dimens.d8),
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.d5),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(Dimens.d15), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(Dimens.d4))
-            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

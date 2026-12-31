@@ -95,14 +95,40 @@ private enum class SubPage {
 
 private data class DuplicatePrompt(val message: String, val onContinue: () -> Unit)
 
-private fun readRecentQueries(context: android.content.Context): List<String> =
-    context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-        .getString("recent_queries", null)
-        .orEmpty()
+private fun readRecentQueries(context: android.content.Context): List<RecentQueryItem> {
+    val preferences = context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+    val stored = preferences.getString("recent_queries_v2", null)
+    if (!stored.isNullOrBlank()) {
+        val decoded = runCatching {
+            val array = org.json.JSONArray(stored)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val value = item.optString("value").trim().takeIf(String::isNotBlank) ?: return@mapNotNull null
+                RecentQueryItem(value, item.optLong("updatedAtMillis", 0L).coerceAtLeast(0L))
+            }.distinctBy { it.value }.take(8)
+        }.getOrNull()
+        if (decoded != null) return decoded
+    }
+    return preferences.getString("recent_queries", null).orEmpty()
         .split('\n')
         .map(String::trim)
         .filter(String::isNotBlank)
+        .distinct()
         .take(8)
+        .map { RecentQueryItem(it, 0L) }
+}
+
+private fun persistRecentQueries(context: android.content.Context, items: List<RecentQueryItem>) {
+    val array = org.json.JSONArray()
+    items.take(8).forEach { item ->
+        array.put(JSONObject().put("value", item.value).put("updatedAtMillis", item.updatedAtMillis.coerceAtLeast(0L)))
+    }
+    context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+        .edit()
+        .putString("recent_queries_v2", array.toString())
+        .putString("recent_queries", items.take(8).joinToString("\n") { it.value })
+        .apply()
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -291,10 +317,18 @@ internal fun AppContent(
     fun recordQuery(input: String) {
         val trimmed = input.trim().replace(Regex("\\s+"), " ").take(160)
         if (trimmed.isBlank()) return
-        val updated = (listOf(trimmed) + recentQueries.filterNot { it == trimmed }).take(8)
+        val updated = (
+            listOf(RecentQueryItem(trimmed, System.currentTimeMillis())) +
+                recentQueries.filterNot { it.value == trimmed }
+            ).take(8)
         recentQueries = updated
-        context.getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-            .edit().putString("recent_queries", updated.joinToString("\n")).apply()
+        persistRecentQueries(context, updated)
+    }
+
+    fun deleteRecentQuery(value: String) {
+        val updated = recentQueries.filterNot { it.value == value }
+        recentQueries = updated
+        persistRecentQueries(context, updated)
     }
 
     fun duplicateTasksFor(input: String): List<DownloadTask> {
@@ -914,6 +948,7 @@ internal fun AppContent(
                         recentTasks = tasks,
                         onShowDownloads = { selectedTab = MainTab.DOWNLOADS },
                         recentQueries = recentQueries,
+                        onDeleteRecentQuery = { deleteRecentQuery(it) },
                         clipboardDetectionEnabled = generalPreferences.clipboardLinkDetection,
                     )
 

@@ -29,7 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -48,7 +47,8 @@ fun HomeScreen(
     onAdd: () -> Unit,
     recentTasks: List<DownloadTask>,
     onShowDownloads: () -> Unit,
-    recentQueries: List<String> = emptyList(),
+    recentQueries: List<RecentQueryItem> = emptyList(),
+    onDeleteRecentQuery: (String) -> Unit = {},
     clipboardDetectionEnabled: Boolean = true,
 ) {
     val clipboard = LocalClipboardManager.current
@@ -143,7 +143,7 @@ fun HomeScreen(
                         TextField(
                             value = url,
                             onValueChange = onUrlChange,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.d116),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
                             placeholder = {
                                 Text(
                                     "在这里粘贴视频或音频链接。支持多个链接、带文字的分享内容。",
@@ -154,22 +154,22 @@ fun HomeScreen(
                                 if (url.isNotBlank()) {
                                     Box(
                                         modifier = Modifier.fillMaxHeight().width(Dimens.d48),
-                                        contentAlignment = Alignment.Center
+                                        contentAlignment = Alignment.TopCenter
                                     ) {
                                         IconButton(
                                             onClick = { onUrlChange("") },
-                                            modifier = Modifier.size(Dimens.d48)
+                                            modifier = Modifier.size(Dimens.d48).offset(y = Dimens.d4)
                                         ) {
                                             Icon(Icons.Outlined.Close, contentDescription = "清空输入")
                                         }
                                     }
                                 }
                             },
-                            minLines = 3,
-                            maxLines = 5,
+                            minLines = 2,
+                            maxLines = 4,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             shape = MaterialTheme.shapes.medium,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                            textStyle = MaterialTheme.typography.bodyMedium,
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -260,22 +260,13 @@ fun HomeScreen(
             }
 
             if (recentQueries.isNotEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
-                        Text("最近输入", style = MaterialTheme.typography.titleMedium)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
-                            items(recentQueries.take(8)) { query ->
-                                Surface(onClick = { onUrlChange(query) },
-                                    shape = AppShapes.medium,
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                                    Text(query,
-                                        modifier = Modifier.widthIn(max = Dimens.d220).padding(horizontal = Dimens.d12, vertical = Dimens.d10),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                    }
+                item { Text("最近输入", style = MaterialTheme.typography.titleMedium) }
+                items(recentQueries.take(8), key = { it.value }) { recentQuery ->
+                    RecentQueryCard(
+                        item = recentQuery,
+                        onReuse = { onUrlChange(recentQuery.value) },
+                        onDelete = { onDeleteRecentQuery(recentQuery.value) }
+                    )
                 }
             }
 
