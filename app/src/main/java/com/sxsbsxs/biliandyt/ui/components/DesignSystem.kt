@@ -136,9 +136,9 @@ fun BottomNavBar(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = Dimens.d14, vertical = Spacing.compact)
+                .padding(horizontal = Dimens.d14, vertical = Spacing.tight)
                 .padding(bottom = bottomInset),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.compact),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.compact, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
@@ -150,13 +150,13 @@ fun BottomNavBar(
                 val foreground = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 Surface(
                     onClick = { onSelect(item.key) },
-                    modifier = Modifier.weight(1f).height(Dimens.d56),
+                    modifier = Modifier.height(Dimens.d48),
                     shape = PillShape,
                     color = background,
                     contentColor = foreground
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxHeight().padding(horizontal = Dimens.d14),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -172,7 +172,7 @@ fun BottomNavBar(
                         } else {
                             Icon(item.icon, contentDescription = item.label, tint = foreground)
                         }
-                        Spacer(Modifier.width(Spacing.compact))
+                        Spacer(Modifier.width(Spacing.tight))
                         Text(item.label, style = MaterialTheme.typography.titleSmall, color = foreground)
                     }
                 }

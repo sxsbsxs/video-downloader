@@ -24,8 +24,6 @@ import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,7 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.sxsbsxs.biliandyt.data.model.DownloadTask
 import com.sxsbsxs.biliandyt.engine.LinkInputParser
-import com.sxsbsxs.biliandyt.engine.bilibili.BiliLinkParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,8 +50,6 @@ fun HomeScreen(
     onShowDownloads: () -> Unit,
     recentQueries: List<String> = emptyList(),
     clipboardDetectionEnabled: Boolean = true,
-    onQuickVideo: (String) -> Unit = {},
-    onQuickAudio: (String) -> Unit = {}
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -96,10 +91,6 @@ fun HomeScreen(
     }
 
     val links = remember(url) { runCatching { LinkInputParser.extractUrls(url) }.getOrDefault(emptyList()) }
-    val singleLink = links.singleOrNull()
-    val singleIsBili = remember(singleLink) {
-        singleLink != null && runCatching { BiliLinkParser.isBilibiliUrl(singleLink) }.getOrDefault(false)
-    }
     var submitting by remember { mutableStateOf(false) }
     LaunchedEffect(url) { submitting = false }
     val inputFeedback = when {
@@ -115,11 +106,6 @@ fun HomeScreen(
         else -> StatusTone.SUCCESS
     }
     val recent = remember(recentTasks) { recentTasks.sortedByDescending { it.updatedAt }.take(6) }
-    val matchedTask = remember(singleLink, recentTasks) {
-        singleLink?.let { link ->
-            recentTasks.firstOrNull { it.sourceUrl == link || it.normalizedUrl == link }
-        }
-    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
@@ -148,19 +134,6 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (links.isNotEmpty()) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Text(
-                                        if (links.size == 1) "1 条链接" else "${links.size} 条链接",
-                                        modifier = Modifier.padding(horizontal = Dimens.d10, vertical = Dimens.d6),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("链接状态", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -179,8 +152,16 @@ fun HomeScreen(
                             },
                             trailingIcon = {
                                 if (url.isNotBlank()) {
-                                    IconButton(onClick = { onUrlChange("") }) {
-                                        Icon(Icons.Outlined.Close, contentDescription = "清空输入")
+                                    Box(
+                                        modifier = Modifier.fillMaxHeight().width(Dimens.d48),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        IconButton(
+                                            onClick = { onUrlChange("") },
+                                            modifier = Modifier.size(Dimens.d48)
+                                        ) {
+                                            Icon(Icons.Outlined.Close, contentDescription = "清空输入")
+                                        }
                                     }
                                 }
                             },
@@ -207,8 +188,8 @@ fun HomeScreen(
                             Button(
                                 onClick = { submitting = true; onAdd() },
                                 enabled = links.isNotEmpty(),
-                                modifier = Modifier.weight(1f).height(Dimens.d48),
-                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
+                                shape = AppShapes.medium,
                                 contentPadding = PaddingValues(horizontal = Dimens.d12)
                             ) {
                                 Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(Dimens.d18))
@@ -217,8 +198,8 @@ fun HomeScreen(
                             }
                             OutlinedButton(
                                 onClick = pasteFromClipboard,
-                                modifier = Modifier.height(Dimens.d48),
-                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
+                                shape = AppShapes.medium,
                                 contentPadding = PaddingValues(horizontal = Dimens.d14)
                             ) {
                                 Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(Dimens.d18))
@@ -228,12 +209,12 @@ fun HomeScreen(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             TextButton(
                                 onClick = { importTextLauncher.launch(arrayOf("text/plain", "*/*")) },
-                                modifier = Modifier.heightIn(min = Dimens.d48),
-                                contentPadding = PaddingValues(horizontal = Dimens.d8)
+                                modifier = Modifier.heightIn(min = Dimens.iconTouchTarget),
+                                contentPadding = PaddingValues(horizontal = Dimens.d12)
                             ) {
                                 Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(Dimens.d18))
                                 Spacer(Modifier.width(Dimens.d6))
@@ -275,61 +256,6 @@ fun HomeScreen(
                             }
                         }
                     }
-                }
-            }
-
-            if (singleLink != null) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Column(Modifier.padding(Dimens.d14), verticalArrangement = Arrangement.spacedBy(Dimens.d12)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
-                            ) {
-                                MediaThumbnail(
-                                    coverUrl = matchedTask?.coverUrl,
-                                    title = matchedTask?.title ?: singleLink,
-                                    size = Modifier.size(Dimens.d88, Dimens.d62)
-                                )
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
-                                    Text(matchedTask?.title?.takeIf { it.isNotBlank() } ?: "媒体链接已识别",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Text(listOfNotNull(matchedTask?.uploader?.takeIf { it.isNotBlank() }, hostOf(singleLink)).joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
-                                OutlinedButton(onClick = { onQuickVideo(singleLink) },
-                                    modifier = Modifier.weight(1f).height(Dimens.d48), shape = AppShapes.medium) {
-                                    Icon(Icons.Outlined.Videocam, contentDescription = null, modifier = Modifier.size(Dimens.d18))
-                                    Spacer(Modifier.width(Dimens.d7))
-                                    Text("视频格式")
-                                }
-                                if (!singleIsBili) {
-                                    OutlinedButton(onClick = { onQuickAudio(singleLink) },
-                                        modifier = Modifier.weight(1f).height(Dimens.d42), shape = AppShapes.medium) {
-                                        Icon(Icons.Outlined.MusicNote, contentDescription = null, modifier = Modifier.size(Dimens.d18))
-                                        Spacer(Modifier.width(Dimens.d7))
-                                        Text("仅音频")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (links.size > 1) {
-                item {
-                    Text("已检测到 ${links.size} 条链接，解析后可逐项选择格式。",
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.d2),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary)
                 }
             }
 

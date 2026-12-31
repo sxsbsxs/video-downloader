@@ -752,7 +752,7 @@ fun FormatSelectionScreen(
                         Row(verticalAlignment = Alignment.Bottom) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
                                 Text("调整下载", style = MaterialTheme.typography.titleMedium)
-                                Text("Download · 调整本次输出选项", style = MaterialTheme.typography.bodySmall,
+                                Text("下载设置 · 调整本次输出选项", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -790,42 +790,57 @@ fun FormatSelectionScreen(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
                         ) {
                             Column(Modifier.padding(Dimens.d12)) {
-                                FlowRowCompat {
-                                    if (isVideo) {
-                                        AdjustToggleChip("内嵌字幕", downloadSettings.embedSubtitles) {
+                                if (isVideo) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
+                                        AdjustToggleChip("内嵌字幕", downloadSettings.embedSubtitles, {
                                             onDownloadSettingsChange(downloadSettings.copy(embedSubtitles = it))
-                                        }
-                                        AdjustToggleChip("保存字幕", downloadSettings.writeSubtitles) {
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("保存字幕", downloadSettings.writeSubtitles, {
                                             onDownloadSettingsChange(downloadSettings.copy(writeSubtitles = it))
-                                        }
-                                        AdjustToggleChip("自动字幕", downloadSettings.writeAutoSubtitles) {
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("自动字幕", downloadSettings.writeAutoSubtitles, {
                                             onDownloadSettingsChange(downloadSettings.copy(writeAutoSubtitles = it))
-                                        }
-                                        AdjustToggleChip("SponsorBlock", downloadSettings.sponsorBlock) {
+                                        }, modifier = Modifier.weight(1f))
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
+                                        AdjustToggleChip("SponsorBlock", downloadSettings.sponsorBlock, {
                                             onDownloadSettingsChange(downloadSettings.copy(sponsorBlock = it))
-                                        }
-                                        AdjustToggleChip("按章节拆分", downloadSettings.splitByChapters) {
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("按章节拆分", downloadSettings.splitByChapters, {
                                             onDownloadSettingsChange(downloadSettings.copy(splitByChapters = it))
-                                        }
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("内嵌封面", downloadSettings.embedThumbnail, {
+                                            onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
+                                        }, modifier = Modifier.weight(1f))
                                     }
-                                    AdjustToggleChip("内嵌封面", downloadSettings.embedThumbnail) {
-                                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
-                                    }
-                                    AdjustToggleChip("保存封面图", downloadSettings.writeThumbnail) {
-                                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
-                                    }
-                                    AdjustToggleChip("元数据", downloadSettings.embedMetadata) {
-                                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
-                                    }
-                                    if (isVideo) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
+                                        AdjustToggleChip("保存封面图", downloadSettings.writeThumbnail, {
+                                            onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("元数据", downloadSettings.embedMetadata, {
+                                            onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
+                                        }, modifier = Modifier.weight(1f))
                                         val clipActive = downloadSettings.videoClipStart.isNotBlank() || downloadSettings.videoClipEnd.isNotBlank()
                                         AdjustActionChip(
                                             label = if (clipActive) "裁剪 ${downloadSettings.videoClipStart.ifBlank { "0" }}–${downloadSettings.videoClipEnd.ifBlank { "末" }}"
                                             else "裁剪片段",
                                             highlighted = clipActive,
                                             icon = Icons.Outlined.ContentCut,
-                                            onClick = { showCutDialog = true }
+                                            onClick = { showCutDialog = true },
+                                            modifier = Modifier.weight(1f)
                                         )
+                                    }
+                                } else {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
+                                        AdjustToggleChip("内嵌封面", downloadSettings.embedThumbnail, {
+                                            onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("保存封面图", downloadSettings.writeThumbnail, {
+                                            onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
+                                        }, modifier = Modifier.weight(1f))
+                                        AdjustToggleChip("元数据", downloadSettings.embedMetadata, {
+                                            onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
+                                        }, modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -834,10 +849,23 @@ fun FormatSelectionScreen(
                             SectionCard(title = "容器", supportingText = "选择视频与音轨合并后的封装格式") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6), verticalAlignment = Alignment.CenterVertically) {
                                     YoutubeDownloadSettings.containers.forEach { container ->
+                                        val selected = downloadSettings.container == container
                                         FilterChip(
-                                            selected = downloadSettings.container == container,
+                                            selected = selected,
                                             onClick = { onDownloadSettingsChange(downloadSettings.copy(container = container)) },
-                                            label = { Text(container.uppercase()) }
+                                            label = { Text(container.uppercase()) },
+                                            leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                            ),
+                                            border = BorderStroke(
+                                                if (selected) Dimens.d1_5 else Dimens.d1,
+                                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                            )
                                         )
                                     }
                                 }
@@ -860,7 +888,7 @@ fun FormatSelectionScreen(
             if (media != null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
-                        Text("画质与格式", style = MaterialTheme.typography.titleLarge)
+                        Text("画质与格式", style = MaterialTheme.typography.headlineSmall)
                         Surface(
                             onClick = { selectedSelector = null },
                             modifier = Modifier.fillMaxWidth(),
@@ -878,10 +906,24 @@ fun FormatSelectionScreen(
                                 Modifier.padding(horizontal = Dimens.d12, vertical = Dimens.d13),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
-                                    selected = selectedSelector == null,
-                                    onClick = { selectedSelector = null }
-                                )
+                                Surface(
+                                    modifier = Modifier.size(Dimens.d24),
+                                    shape = AppShapes.small,
+                                    color = if (selectedSelector == null) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    border = BorderStroke(
+                                        Dimens.d1,
+                                        if (selectedSelector == null) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                ) {
+                                    if (selectedSelector == null) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Outlined.Check, contentDescription = "自动最佳画质已选",
+                                                tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(Dimens.d16))
+                                        }
+                                    }
+                                }
                                 Spacer(Modifier.width(Dimens.d9))
                                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
                                     Text("自动选择最佳画质", style = MaterialTheme.typography.titleSmall)
@@ -935,7 +977,7 @@ fun FormatSelectionScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "手动选择 · ${filteredChoices.size} 种格式",
+                                    if (selectedSelector == null) "自动最佳" else "手动选择",
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.titleSmall
                                 )

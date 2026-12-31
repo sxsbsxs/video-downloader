@@ -215,7 +215,7 @@ internal fun AppContent(
                 .getBoolean("quick_download", false)
         )
     }
-    var homeActionsExpanded by remember { mutableStateOf(false) }
+    var topBarActionsExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(cookieVault, biliQrLoginService) {
         val savedCookie = withContext(Dispatchers.IO) {
             runCatching { cookieVault.read(CookieAccount.BILIBILI) }.getOrNull()
@@ -448,56 +448,89 @@ internal fun AppContent(
             if (subPage == SubPage.NONE) {
                 AppTopBar(
                     title = {
-                        if (selectedTab == MainTab.HOME) {
-                            Text("新建下载", style = MaterialTheme.typography.titleLarge)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { subPage = SubPage.SETTINGS }) {
-                            Icon(Icons.Outlined.Settings, contentDescription = "设置")
-                        }
+                        Text(
+                            when (selectedTab) {
+                                MainTab.HOME -> "首页"
+                                MainTab.DOWNLOADS -> "下载"
+                                MainTab.QUEUE -> "队列"
+                                MainTab.MORE -> "更多"
+                            },
+                            style = MaterialTheme.typography.titleLarge
+                        )
                     },
                     actions = {
-                        if (selectedTab == MainTab.HOME) {
-                            Box {
-                                IconButton(onClick = { homeActionsExpanded = true }) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "更多工具")
-                                }
-                                DropdownMenu(
-                                    expanded = homeActionsExpanded,
-                                    onDismissRequest = { homeActionsExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(if (quickDownload) "关闭快速下载" else "快速下载（跳过格式确认）")
-                                        },
-                                        onClick = {
-                                            homeActionsExpanded = false
-                                            quickDownload = !quickDownload
-                                            context.getSharedPreferences(
-                                                "home_prefs",
-                                                android.content.Context.MODE_PRIVATE
-                                            ).edit().putBoolean("quick_download", quickDownload).apply()
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("更多工具") },
-                                        onClick = {
-                                            homeActionsExpanded = false
-                                            selectedTab = MainTab.MORE
-                                        }
-                                    )
-                                    if (url.isNotBlank()) {
+                        Box {
+                            IconButton(onClick = { topBarActionsExpanded = true }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "更多选项")
+                            }
+                            DropdownMenu(
+                                expanded = topBarActionsExpanded,
+                                onDismissRequest = { topBarActionsExpanded = false }
+                            ) {
+                                when (selectedTab) {
+                                    MainTab.HOME -> {
                                         DropdownMenuItem(
-                                            text = { Text("清空输入") },
+                                            text = {
+                                                Text(if (quickDownload) "关闭快速下载" else "快速下载（跳过格式确认）")
+                                            },
                                             onClick = {
-                                                homeActionsExpanded = false
-                                                url = ""
+                                                topBarActionsExpanded = false
+                                                quickDownload = !quickDownload
+                                                context.getSharedPreferences(
+                                                    "home_prefs",
+                                                    android.content.Context.MODE_PRIVATE
+                                                ).edit().putBoolean("quick_download", quickDownload).apply()
+                                            }
+                                        )
+                                        if (url.isNotBlank()) {
+                                            DropdownMenuItem(
+                                                text = { Text("清空输入") },
+                                                onClick = {
+                                                    topBarActionsExpanded = false
+                                                    url = ""
+                                                }
+                                            )
+                                        }
+                                        DropdownMenuItem(
+                                            text = { Text("更多工具") },
+                                            onClick = {
+                                                topBarActionsExpanded = false
+                                                selectedTab = MainTab.MORE
+                                            }
+                                        )
+                                    }
+                                    MainTab.DOWNLOADS, MainTab.QUEUE ->
+                                        DropdownMenuItem(
+                                            text = { Text("更多工具") },
+                                            onClick = {
+                                                topBarActionsExpanded = false
+                                                selectedTab = MainTab.MORE
+                                            }
+                                        )
+                                    MainTab.MORE -> {
+                                        DropdownMenuItem(
+                                            text = { Text("首页") },
+                                            onClick = {
+                                                topBarActionsExpanded = false
+                                                selectedTab = MainTab.HOME
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("下载") },
+                                            onClick = {
+                                                topBarActionsExpanded = false
+                                                selectedTab = MainTab.DOWNLOADS
                                             }
                                         )
                                     }
                                 }
                             }
+                        }
+                        IconButton(onClick = {
+                            topBarActionsExpanded = false
+                            subPage = SubPage.SETTINGS
+                        }) {
+                            Icon(Icons.Outlined.Settings, contentDescription = "设置")
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -882,16 +915,6 @@ internal fun AppContent(
                         onShowDownloads = { selectedTab = MainTab.DOWNLOADS },
                         recentQueries = recentQueries,
                         clipboardDetectionEnabled = generalPreferences.clipboardLinkDetection,
-                        onQuickVideo = { link ->
-                            url = ""
-                            quickShareInitialTab = 1
-                            quickShareUrl = link
-                        },
-                        onQuickAudio = { link ->
-                            url = ""
-                            quickShareInitialTab = 0
-                            quickShareUrl = link
-                        },
                     )
 
                     MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(

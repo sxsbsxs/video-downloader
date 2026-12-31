@@ -423,15 +423,20 @@ internal fun MediaMetaTag(label: String) {
 }
 
 @Composable
-internal fun AdjustToggleChip(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun AdjustToggleChip(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         shape = AppShapes.medium,
         color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        
-        modifier = Modifier.padding(end = Dimens.d7, bottom = Dimens.d7).heightIn(min = Dimens.d48).clickable { onChange(!checked) }
+        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.buttonHeight).clickable { onChange(!checked) }
     ) {
         Row(
-            Modifier.padding(horizontal = Dimens.d11, vertical = Dimens.d8),
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.d6, vertical = Dimens.d8),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (checked) {
@@ -439,8 +444,14 @@ internal fun AdjustToggleChip(label: String, checked: Boolean, onChange: (Boolea
                     tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(Dimens.d4))
             }
-            Text(label, style = MaterialTheme.typography.labelMedium,
-                color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -450,21 +461,22 @@ internal fun AdjustActionChip(
     label: String,
     highlighted: Boolean,
     icon: ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = AppShapes.medium,
         color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        
-        modifier = Modifier.padding(end = Dimens.d7, bottom = Dimens.d7).heightIn(min = Dimens.d48).clickable(onClick = onClick)
+        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.buttonHeight).clickable(onClick = onClick)
     ) {
         Row(
-            Modifier.padding(horizontal = Dimens.d11, vertical = Dimens.d8),
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.d6, vertical = Dimens.d8),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(Dimens.d15), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(Dimens.d4))
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
