@@ -234,6 +234,49 @@ class DownloadRepositoryTest {
             return 1
         }
 
+        override suspend fun deleteOldHistory(cutoffMillis: Long, includeFailed: Boolean): Int {
+            val before = tasks.value
+            val retained = before.filterNot { task ->
+                task.isEligibleForHistory(includeFailed) &&
+                    (task.completedAt ?: task.updatedAt) < cutoffMillis
+            }
+            tasks.value = retained
+            return before.size - retained.size
+        }
+
+        override suspend fun trimHistory(maxItems: Int, includeFailed: Boolean): Int {
+            val before = tasks.value
+            val retainedHistoryIds = before.asSequence()
+                .filter { it.isEligibleForHistory(includeFailed) }
+                .sortedByDescending { it.completedAt ?: it.updatedAt }
+                .take(maxItems.coerceAtLeast(0))
+                .map { it.id }
+                .toSet()
+            val retained = before.filter { task ->
+                !task.isEligibleForHistory(includeFailed) || task.id in retainedHistoryIds
+            }
+            tasks.value = retained
+            return before.size - retained.size
+        }
+
+        override suspend fun clearTerminalHistory(): Int {
+            val before = tasks.value
+            val retained = before.filterNot {
+                it.status in setOf(
+                    DownloadStatus.COMPLETED,
+                    DownloadStatus.FAILED,
+                    DownloadStatus.CANCELLED
+                )
+            }
+            tasks.value = retained
+            return before.size - retained.size
+        }
+
+        private fun DownloadTask.isEligibleForHistory(includeFailed: Boolean): Boolean =
+            status == DownloadStatus.COMPLETED ||
+                status == DownloadStatus.CANCELLED ||
+                (includeFailed && status == DownloadStatus.FAILED)
+
         override suspend fun deleteById(id: String) {
             tasks.value = tasks.value.filterNot { it.id == id }
         }
