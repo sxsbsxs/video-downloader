@@ -1,7 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import com.sxsbsxs.biliandyt.ui.theme.AppRadii
-import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
 import com.sxsbsxs.biliandyt.ui.theme.AppShapes
 import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import com.sxsbsxs.biliandyt.ui.theme.Spacing
@@ -18,6 +17,7 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -779,7 +779,7 @@ fun FormatSelectionScreen(
                                         modifier = Modifier.width(Dimens.d24).height(Dimens.d3),
                                         shape = AppShapes.small,
                                         color = if (selected) MaterialTheme.colorScheme.primary
-                                        else androidx.compose.ui.graphics.TransparentColor
+                                        else Color.Transparent
                                     ) {}
                                 }
                             }

@@ -91,7 +91,7 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("重复任务处理策略", "选择覆盖现有文件或跳过已下载文件", "下载与存储", SettingsPage.DOWNLOAD, "download.archive", "duplicate task overwrite skip"),
     SettingsSearchItem("下载归档文件名", "自定义 yt-dlp 下载归档文件名", "下载与存储", SettingsPage.DOWNLOAD, "download.archive", "archive filename txt"),
     SettingsSearchItem("SponsorBlock 类别", "选择跳过广告、自我推广、片头片尾等类别", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.sponsor", "sponsorblock categories"),
-    SettingsSearchItem("SponsorBlock API 地址", "配置兼容的 SponsorBlock API 服务", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.sponsor", "sponsorblock api url")
+    SettingsSearchItem("SponsorBlock API 地址", "配置兼容的 SponsorBlock API 服务", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.sponsor", "sponsorblock api url"),
     SettingsSearchItem("B站弹幕格式", "选择 XML 或 ASS；需要先启用弹幕下载", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.metadata.attachments", "bilibili danmaku format xml ass"),
     SettingsSearchItem("B站字幕格式", "选择 JSON、SRT 或 ASS；需要先启用字幕下载", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.metadata.attachments", "bilibili subtitle format json srt ass"),
     SettingsSearchItem("音频格式选项", "仅音频模式下可修改输出格式", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.audio", "audio format mp3 m4a opus wav flac"),
@@ -109,7 +109,7 @@ internal val settingsSearchCatalog = listOf(
     SettingsSearchItem("嵌入歌词标签", "将匹配歌词写入支持的媒体标签", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.enhancements", "lyrics embed tags", switchKey = "lyricsEmbed"),
     SettingsSearchItem("另存 LRC 文件", "自动歌词开启后，有时间轴时生成独立 LRC 文件", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.enhancements", "lyrics lrc save", switchKey = "lyricsSaveLrc"),
     SettingsSearchItem("转换音频格式", "启用音频重封装或转码", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.audio", "audio convert transcode remux", switchKey = "convertAudioFormat"),
-    SettingsSearchItem("启用格式排序", "根据自定义排序表达式选择媒体格式", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.format.preference", "format sort preference", switchKey = "formatSortingEnabled")
+    SettingsSearchItem("启用格式排序", "根据自定义排序表达式选择媒体格式", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.format.preference", "format sort preference", switchKey = "formatSortingEnabled"),
     SettingsSearchItem("DeArrow 标题净化", "使用社区提交的标题替换原标题", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.enhancements", "dearrow title", switchKey = "deArrowEnabled"),
     SettingsSearchItem("自动查找并嵌入歌词", "按曲名与作者匹配歌词", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.enhancements", "lyrics lrc music", switchKey = "lyricsEnabled"),
     SettingsSearchItem("下载手动字幕", "下载网站提供的人工字幕", "默认格式与媒体处理", SettingsPage.PROCESSING, "processing.subtitles", "subtitle manual", switchKey = "writeSubtitles"),
