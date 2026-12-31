@@ -110,8 +110,8 @@ fun HomeScreen(
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Dimens.d16, end = Dimens.d16, top = Dimens.d12, bottom = Dimens.d28),
-            verticalArrangement = Arrangement.spacedBy(Dimens.d18)
+            contentPadding = PaddingValues(start = Dimens.d16, end = Dimens.d16, top = Dimens.d16, bottom = Dimens.d28),
+            verticalArrangement = Arrangement.spacedBy(Dimens.d24)
         ) {
             item {
                 SectionCard(modifier = Modifier.fillMaxWidth()) {
@@ -281,7 +281,7 @@ fun HomeScreen(
                     }
                 }
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.d10), contentPadding = PaddingValues(end = Dimens.d2)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.d10), contentPadding = PaddingValues(end = Dimens.d16)) {
                         items(recent, key = { it.id }) { task -> RecentMediaCard(task = task, onClick = onShowDownloads) }
                     }
                 }
