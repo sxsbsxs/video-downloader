@@ -91,9 +91,10 @@ internal fun DownloadSpeedTestScreen(
                 val primaryUrl = target.streamUrls.first()
 
                 if (sweepMode == 3) {
-                    suspend fun runPeakPoint(n: Int) {
-                        val statusPrefix = if (results.isEmpty()) "极速寻峰粗测" else "极速寻峰细测"
-                        statusText = "${statusPrefix}：测试 $n 连接（每点窗口完全一致）…"
+                    var testedCount = 0
+                    suspend fun runPoint(n: Int) {
+                        testedCount++
+                        statusText = "正在自动找最快并发：已测 $testedCount 个（当前测 $n 个连接）…"
                         val row = runCatching {
                             val bps = tester.measureConcurrentHttp(
                                 primaryUrl, target.headers, connections = n,
@@ -102,18 +103,19 @@ internal fun DownloadSpeedTestScreen(
                             )
                             SpeedTestRow(
                                 id = "conc-$n",
-                                title = "内置分段并发 · $n 连接",
-                                subtitle = "寻峰候选点 · 点「使用」应用 $n 并发",
+                                title = "并发 $n 个连接",
+                                subtitle = "点「使用」把下载并发数设为 $n",
                                 bytesPerSecond = bps,
                                 action = "builtin|$n"
                             )
                         }.getOrElse { failure ->
-                            SpeedTestRow("conc-$n", "内置分段并发 · $n 连接", "测试失败", 0L, "builtin|$n", failure.message?.take(90))
+                            if (failure is CancellationException) throw failure
+                            SpeedTestRow("conc-$n", "并发 $n 个连接", "测试失败", 0L, "builtin|$n", failure.message?.take(90))
                         }
                         if (results.none { it.id == row.id }) results = results + row
                     }
                     val coarse = listOf(1, 2, 4, 8, 16)
-                    coarse.forEach { runPeakPoint(it) }
+                    coarse.forEach { runPoint(it) }
                     val okCoarse = coarse.mapNotNull { c ->
                         results.firstOrNull { it.id == "conc-$c" && it.error == null }?.let { c to it.bytesPerSecond }
                     }
@@ -127,43 +129,44 @@ internal fun DownloadSpeedTestScreen(
                             if (mid in 1..32 && mid != bestC && mid !in coarse) neighbors.add(mid)
                         }
                     }
-                    neighbors.take(2).forEach { runPeakPoint(it) }
+                    neighbors.take(2).forEach { runPoint(it) }
                     val bestConc = results.filter { it.error == null }.maxByOrNull { it.bytesPerSecond }
-                    statusText = if (bestConc != null) "极速寻峰完成 · 最佳是 ${bestConc.title}，点右侧「使用」一键应用"
-                    else "寻峰完成，但未测到有效数据"
-                } else if (sweepMode != 0) {
-                    val levels = if (sweepMode == 1) (1..16).toList()
-                    else listOf(1, 2, 4, 8, 16, 32, 64, 128, 256)
-                    statusText = "正在测单流基线…"
-                    results = results + runCatching {
-                        val bps = tester.measureHttp(primaryUrl, target.headers, 2000L, warmupMs = 500L)
-                        SpeedTestRow("builtin", "内置单流（对照基线）", "不加分段的单连接速度", bps, "builtin")
-                    }.getOrElse { failure ->
-                        SpeedTestRow("builtin", "内置单流（对照基线）", "测速失败", 0L, "builtin", failure.message?.take(80))
+                    statusText = if (bestConc != null) "测完了 · 最快是 ${bestConc.title}，点它右边「使用」就能用上"
+                    else "测完了，但没测到有效数据"
+                } else if (sweepMode == 1 || sweepMode == 2) {
+                    val levels = if (sweepMode == 1) (1..16).toList() else (1..256).toList()
+                    val perItemCap = when {
+                        sweepMode == 2 && tester.isMeteredNetwork() -> 2L * 1024L * 1024L
+                        sweepMode == 2 -> 4L * 1024L * 1024L
+                        else -> tester.budgetBytes()
                     }
                     levels.forEachIndexed { idx, n ->
-                        statusText = "并发档位扫描 ${idx + 1}/${levels.size}：$n 连接（慢档自动快跳）…"
+                        statusText = "正在测 $n 个连接（第 ${idx + 1}/${levels.size} 个）…"
                         val bestSoFar = results.filter { it.error == null }.maxOfOrNull { it.bytesPerSecond } ?: 0L
                         results = results + runCatching {
                             val bps = tester.measureConcurrentHttp(
                                 primaryUrl, target.headers, connections = n,
-                                durationMs = 1400L, warmupMs = 500L, minSampleMs = 700L,
-                                bestBpsSoFar = bestSoFar
+                                durationMs = if (sweepMode == 1) 1100L else 700L,
+                                warmupMs = if (sweepMode == 1) 400L else 300L,
+                                minSampleMs = if (sweepMode == 1) 500L else 350L,
+                                bestBpsSoFar = bestSoFar,
+                                maxBytes = perItemCap
                             )
                             SpeedTestRow(
                                 id = "conc-$n",
-                                title = "内置分段并发 · $n 连接",
-                                subtitle = "Range 多连接并发 · 点「使用」应用 $n 并发",
+                                title = "并发 $n 个连接",
+                                subtitle = "点「使用」把下载并发数设为 $n",
                                 bytesPerSecond = bps,
                                 action = "builtin|$n"
                             )
                         }.getOrElse { failure ->
-                            SpeedTestRow("conc-$n", "内置分段并发 · $n 连接", "该档位测试失败", 0L, "builtin|$n", failure.message?.take(90))
+                            if (failure is CancellationException) throw failure
+                            SpeedTestRow("conc-$n", "并发 $n 个连接", "测试失败", 0L, "builtin|$n", failure.message?.take(90))
                         }
                     }
-                    val bestConc = results.filter { it.error == null && it.action.startsWith("builtin|") }.maxByOrNull { it.bytesPerSecond }
-                    statusText = if (bestConc != null) "扫描完成 · 最快是 ${bestConc.title}，点右侧「使用」一键设为默认下载方式"
-                    else "扫描完成，但未找到可用并发档位"
+                    val bestConc = results.filter { it.error == null }.maxByOrNull { it.bytesPerSecond }
+                    statusText = if (bestConc != null) "测完了 · 最快是 ${bestConc.title}，点它右边「使用」就能用上"
+                    else "测完了，但没测到有效数据"
                 } else {
                     statusText = "正在测备用链路速度…"
                     target.streamUrls.drop(1).take(2).forEachIndexed { index, linkUrl ->
@@ -279,14 +282,23 @@ internal fun DownloadSpeedTestScreen(
                             }
                         },
                         actions = {
-                            TextButton(
-                                onClick = { if (!testing) startTests() },
-                                enabled = !testing,
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (testing) "测速中" else "重测", maxLines = 1)
+                            if (testing) {
+                                TextButton(
+                                    onClick = {
+                                        testJob?.cancel()
+                                        statusText = "已停止，上面保留已经测出来的结果"
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) { Text("停止", maxLines = 1) }
+                            } else {
+                                TextButton(
+                                    onClick = { startTests() },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("重测", maxLines = 1)
+                                }
                             }
                         }
                     )
@@ -358,7 +370,7 @@ internal fun DownloadSpeedTestScreen(
                                     selected = sweepMode == 3,
                                     onClick = { if (!testing) sweepMode = 3 },
                                     enabled = !testing,
-                                    label = { Text("极速寻峰（约9秒）") }
+                                    label = { Text("自动找最快并发") }
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -372,7 +384,7 @@ internal fun DownloadSpeedTestScreen(
                                     selected = sweepMode == 2,
                                     onClick = { if (!testing) sweepMode = 2 },
                                     enabled = !testing,
-                                    label = { Text("1~256 档位全测") }
+                                    label = { Text("1~256 全测") }
                                 )
                             }
                         }
@@ -389,10 +401,10 @@ internal fun DownloadSpeedTestScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                if (sweepMode == 3) "极速寻峰：先粗测 1/2/4/8/16 五点定位最高区间，再在左右细测 2 个中点（最多 7 个点），每点统一 0.35 秒预热 + 0.9 秒采样，约 9 秒找出最佳并发数。"
-                                else if (sweepMode == 1) "并发 1~16：1 到 16 每个连接数全测一遍；统一 0.5 秒预热，慢档测满 0.7 秒若低于最快档 65% 自动快跳，前列档跑满窗口。"
-                                else if (sweepMode == 2) "并发 1~256 档位全测：测 1/2/4/8/16/32/64/128/256 共 9 个代表档，慢档自动快跳、最快档跑满窗口，通常十几秒出结果。"
-                                else "计时口径：统一 0.5 秒预热 + 2 秒采样，去掉重复的链路 1，各下载器串行测试互不抢带宽，最快排最上方。",
+                                if (sweepMode == 3) "自动找最快并发：挑几个关键并发数测一下（最多测 7 次），每次测的时长一样，大约 9 秒找出最快的连接数。"
+                                else if (sweepMode == 1) "1~16 全测：从 1 到 16 个连接，每个数字都测一遍，大约 20 秒测完。"
+                                else if (sweepMode == 2) "1~256 全测：从 1 到 256 个连接，256 个数字一个不落全测一遍。大概需要 3~5 分钟，明显慢的项会自动提前结束省时间，中途可以随时点右上角「停止」。"
+                                else "下载器对比：分别测内置、Aria2c、Go 三个下载器的速度，一个测完再测下一个，大约 10 秒出结果。",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
