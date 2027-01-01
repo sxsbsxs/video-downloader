@@ -199,6 +199,7 @@ fun DownloadQuickSheet(
     val selectedTreeUri by settingsStore.downloadTreeUri.collectAsState(initial = null)
     var dirMenuExpanded by remember { mutableStateOf(false) }
     var showSpeedTest by remember(input) { mutableStateOf(false) }
+    var speedApplyNote by remember(input) { mutableStateOf<String?>(null) }
     val treeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) {
             runCatching {
@@ -494,7 +495,7 @@ fun DownloadQuickSheet(
                                 TextButton(
                                     onClick = { showSpeedTest = true },
                                     modifier = Modifier.heightIn(min = 48.dp)
-                                ) { Text("测速对比", maxLines = 1) }
+                                ) { Text(if (speedApplyNote == null) "测速对比" else "重新测速", maxLines = 1) }
                             }
                             sheetSettings?.let { cur ->
                                 if (isBili) {
@@ -530,6 +531,18 @@ fun DownloadQuickSheet(
                                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                             ) { Text(label, maxLines = 1) }
                                         }
+                                    }
+                                }
+                            }
+                            speedApplyNote?.let { note ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                ) {
+                                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        Text("上面解析好的清晰度信息已保留，直接点下方下载即可，不会重新解析视频信息", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                     }
                                 }
                             }
@@ -823,6 +836,12 @@ fun DownloadQuickSheet(
                     }
                     val updated = if (connections != null) base.copy(maxConcurrentConnections = connections) else base
                     scope.launch { settingsStore.setYoutubeSettings(updated) }
+                    val modeLabel = when (baseMode) {
+                        "aria2c" -> "Aria2c 多线程"
+                        "go" -> "Go 下载器"
+                        else -> "内置下载"
+                    }
+                    speedApplyNote = "已按测速结果选好：$modeLabel" + (connections?.let { " · $it 个连接并发" } ?: "")
                 }
                 showSpeedTest = false
             },

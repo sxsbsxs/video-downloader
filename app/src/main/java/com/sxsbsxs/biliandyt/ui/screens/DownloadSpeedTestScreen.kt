@@ -53,19 +53,21 @@ internal fun DownloadSpeedTestScreen(
     }
     var testJob by remember { mutableStateOf<Job?>(null) }
     var sweepMode by remember { mutableStateOf(0) }
+    var runId by remember { mutableIntStateOf(0) }
 
-    fun startTests() {
-        if (testing) return
+    fun startTests(forceResolve: Boolean = false, modeToRun: Int = sweepMode) {
         val rawInput = manualUrl.trim().ifBlank { sourceUrl.trim() }
         if (rawInput.isBlank()) {
             statusText = "请先粘贴视频链接（B站/YouTube 等）或媒体文件直链，再点击「开始测速」。"
             return
         }
         testJob?.cancel()
+        val myRun = ++runId
+        sweepMode = modeToRun
         testJob = scope.launch {
             testing = true
             results = emptyList()
-            statusText = "正在解析媒体流地址…"
+            statusText = "正在准备媒体流地址（10 分钟内解析过的直接复用，不重复解析）…"
             try {
                 require(rawInput.startsWith("http://") || rawInput.startsWith("https://")) {
                     "链接必须以 http:// 或 https:// 开头"
@@ -77,9 +79,9 @@ internal fun DownloadSpeedTestScreen(
                     ext in setOf("mp4", "m4a", "m4s", "mp3", "webm", "mkv", "flv", "ts", "m3u8")
                 }
                 val target: SpeedTestTarget = if (isBiliLink) {
-                    tester.resolveTarget(rawInput, quality.ifBlank { null }, true)
+                    tester.resolveTargetCached(rawInput, quality.ifBlank { null }, true, forceResolve)
                 } else if (!isMediaDirect) {
-                    tester.resolveTarget(rawInput, quality.ifBlank { null }, false)
+                    tester.resolveTargetCached(rawInput, quality.ifBlank { null }, false, forceResolve)
                 } else {
                     SpeedTestTarget(
                         streamUrls = listOf(rawInput),
@@ -90,7 +92,7 @@ internal fun DownloadSpeedTestScreen(
                 targetLabel = target.label
                 val primaryUrl = target.streamUrls.first()
 
-                if (sweepMode == 3) {
+                if (modeToRun == 3) {
                     var testedCount = 0
                     suspend fun runPoint(n: Int) {
                         testedCount++
@@ -133,11 +135,11 @@ internal fun DownloadSpeedTestScreen(
                     val bestConc = results.filter { it.error == null }.maxByOrNull { it.bytesPerSecond }
                     statusText = if (bestConc != null) "测完了 · 最快是 ${bestConc.title}，点它右边「使用」就能用上"
                     else "测完了，但没测到有效数据"
-                } else if (sweepMode == 1 || sweepMode == 2) {
-                    val levels = if (sweepMode == 1) (1..16).toList() else (1..256).toList()
+                } else if (modeToRun == 1 || modeToRun == 2) {
+                    val levels = if (modeToRun == 1) (1..16).toList() else (1..256).toList()
                     val perItemCap = when {
-                        sweepMode == 2 && tester.isMeteredNetwork() -> 2L * 1024L * 1024L
-                        sweepMode == 2 -> 4L * 1024L * 1024L
+                        modeToRun == 2 && tester.isMeteredNetwork() -> 2L * 1024L * 1024L
+                        modeToRun == 2 -> 4L * 1024L * 1024L
                         else -> tester.budgetBytes()
                     }
                     var usedBytes = 0L
@@ -152,9 +154,9 @@ internal fun DownloadSpeedTestScreen(
                         results = results + runCatching {
                             val bps = tester.measureConcurrentHttp(
                                 primaryUrl, target.headers, connections = n,
-                                durationMs = if (sweepMode == 1) 1100L else 700L,
-                                warmupMs = if (sweepMode == 1) 400L else 300L,
-                                minSampleMs = if (sweepMode == 1) 500L else 350L,
+                                durationMs = if (modeToRun == 1) 1100L else 700L,
+                                warmupMs = if (modeToRun == 1) 400L else 300L,
+                                minSampleMs = if (modeToRun == 1) 500L else 350L,
                                 bestBpsSoFar = bestSoFar,
                                 maxBytes = perItemCap
                             )
@@ -255,7 +257,7 @@ internal fun DownloadSpeedTestScreen(
             } catch (failure: Exception) {
                 statusText = failure.message ?: "测速中断，请重试"
             } finally {
-                testing = false
+                if (runId == myRun) testing = false
             }
         }
     }
@@ -293,6 +295,7 @@ internal fun DownloadSpeedTestScreen(
                                 TextButton(
                                     onClick = {
                                         testJob?.cancel()
+                                        testing = false
                                         statusText = "已停止，上面保留已经测出来的结果"
                                     },
                                     modifier = Modifier.heightIn(min = 48.dp)
@@ -356,8 +359,8 @@ internal fun DownloadSpeedTestScreen(
                                 textStyle = MaterialTheme.typography.bodySmall
                             )
                             TextButton(
-                                onClick = { if (!testing) startTests() },
-                                enabled = !testing && (manualUrl.isNotBlank() || sourceUrl.isNotBlank()),
+                                onClick = { startTests() },
+                                enabled = manualUrl.isNotBlank() || sourceUrl.isNotBlank(),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) { Text("开始测速") }
                         }
@@ -365,32 +368,33 @@ internal fun DownloadSpeedTestScreen(
 
                     item(key = "sweep-modes") {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("测速模式（切换后点「开始测速」生效）", style = MaterialTheme.typography.labelMedium)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("测速模式（点一下直接测）", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { startTests(forceResolve = true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text("重新解析媒体流", maxLines = 1)
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
                                     selected = sweepMode == 0,
-                                    onClick = { if (!testing) sweepMode = 0 },
-                                    enabled = !testing,
+                                    onClick = { if (sweepMode != 0 || !testing) startTests(modeToRun = 0) },
                                     label = { Text("下载器对比") }
                                 )
                                 FilterChip(
                                     selected = sweepMode == 3,
-                                    onClick = { if (!testing) sweepMode = 3 },
-                                    enabled = !testing,
+                                    onClick = { if (sweepMode != 3 || !testing) startTests(modeToRun = 3) },
                                     label = { Text("自动找最快并发") }
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
                                     selected = sweepMode == 1,
-                                    onClick = { if (!testing) sweepMode = 1 },
-                                    enabled = !testing,
+                                    onClick = { if (sweepMode != 1 || !testing) startTests(modeToRun = 1) },
                                     label = { Text("1~16 全测") }
                                 )
                                 FilterChip(
                                     selected = sweepMode == 2,
-                                    onClick = { if (!testing) sweepMode = 2 },
-                                    enabled = !testing,
+                                    onClick = { if (sweepMode != 2 || !testing) startTests(modeToRun = 2) },
                                     label = { Text("1~256 全测") }
                                 )
                             }

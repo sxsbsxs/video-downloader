@@ -101,6 +101,21 @@ class DownloadSpeedTester(context: Context) {
         }
     }
 
+    suspend fun resolveTargetCached(
+        sourceUrl: String,
+        quality: String?,
+        isBili: Boolean,
+        forceRefresh: Boolean = false
+    ): SpeedTestTarget {
+        val key = "$sourceUrl|${quality.orEmpty()}|$isBili"
+        if (!forceRefresh) {
+            getCachedTarget(key)?.let { return it }
+        }
+        val resolved = resolveTarget(sourceUrl, quality, isBili)
+        putCachedTarget(key, resolved)
+        return resolved
+    }
+
     fun isMeteredNetwork(): Boolean {
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
         return runCatching { cm?.isActiveNetworkMetered ?: false }.getOrDefault(false)
@@ -384,10 +399,17 @@ class DownloadSpeedTester(context: Context) {
             var sampleStartMs = 0L
             var sampleBaseBytes = 0L
             val warmupNsMs = 600L
-            // gdl 并行分片先落盘到 .gdlXXX 临时文件，合并前主文件一直是 0，必须统计目录内所有数据文件
-            fun downloadedBytes(): Long = workDir.listFiles()?.sumOf { f ->
-                if (f.name == "run.log" || !f.isFile) 0L else bytesOnDisk(f, sparseOutput)
-            } ?: 0L
+            // 直接读取内核统计的本进程网络/文件读取字节（/proc/<pid>/io 的 rchar），不受稀疏文件跳跃影响
+            val pid = runCatching { Process::class.java.getMethod("pid").invoke(p) as Int }.getOrDefault(-1)
+            val rcharStart = if (pid > 0) readProcessRchar(pid) else -1L
+            fun downloadedBytes(): Long {
+                if (pid > 0 && rcharStart >= 0L) {
+                    val cur = readProcessRchar(pid)
+                    if (cur >= rcharStart) return cur - rcharStart
+                }
+                // 兜底：用统一口径的逻辑长度差，绝不与 st_blocks 混算
+                return (workDir.listFiles()?.filter { it.isFile && it.name != "run.log" }?.sumOf { it.length() } ?: 0L)
+            }
             while (true) {
                 currentCoroutineContext().ensureActive()
                 val nowMs = android.os.SystemClock.elapsedRealtime()
@@ -429,6 +451,13 @@ class DownloadSpeedTester(context: Context) {
             runCatching { workDir.deleteRecursively() }
         }
     }
+
+    private fun readProcessRchar(pid: Int): Long = runCatching {
+        File("/proc/$pid/io").useLines { lines ->
+            val line = lines.firstOrNull { it.startsWith("rchar:") } ?: return@useLines -1L
+            line.substringAfter(':').trim().toLongOrNull() ?: -1L
+        }
+    }.getOrDefault(-1L)
 
     /** Process.isAlive() 需要 API 26，用 exitValue() 抛异常判断存活以兼容 API 24。 */
     private fun isProcessAlive(p: Process): Boolean =
@@ -484,13 +513,15 @@ class DownloadSpeedTester(context: Context) {
         val n = connections.coerceIn(1, 256)
         val fileSize = probeTotalLength(url, headers)
         val total = java.util.concurrent.atomic.AtomicLong(0L)
+        val running = java.util.concurrent.atomic.AtomicBoolean(true)
+        val firstByteNs = java.util.concurrent.atomic.AtomicLong(0L)
+        val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
         val lock = Any()
         var sampleStartNs = 0L
         var sampleBaseBytes = 0L
         val calls = java.util.Collections.synchronizedList(mutableListOf<okhttp3.Call>())
-        val startWarmupNs = System.nanoTime()
-        val stopAtNs = startWarmupNs + (warmupMs + durationMs) * 1_000_000L
-        var endNs = stopAtNs
+        val launchNs = System.nanoTime()
+        var endNs = launchNs
 
         try {
             kotlinx.coroutines.coroutineScope {
@@ -506,51 +537,78 @@ class DownloadSpeedTester(context: Context) {
                     headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
                     val call = scanHttpClient.newCall(builder.build())
                     calls.add(call)
-                    runCatching {
+                    try {
                         val res = call.execute()
-                        if (!res.isSuccessful) { res.close(); return@launch }
+                        if (!res.isSuccessful) {
+                            if (running.get()) firstError.compareAndSet(null, "HTTP ${res.code}")
+                            res.close()
+                            return@launch
+                        }
                         val body = res.body ?: run { res.close(); return@launch }
                         body.byteStream().use { input ->
                             val buf = ByteArray(32 * 1024)
-                            while (System.nanoTime() < stopAtNs) {
+                            while (running.get()) {
                                 val read = input.read(buf)
                                 if (read <= 0) break
                                 val now = System.nanoTime()
+                                if (firstByteNs.get() == 0L) firstByteNs.compareAndSet(0L, now)
                                 val t = total.addAndGet(read.toLong())
                                 synchronized(lock) {
-                                    if (sampleStartNs == 0L && now - startWarmupNs >= warmupMs * 1_000_000L) {
+                                    val fb = firstByteNs.get()
+                                    if (sampleStartNs == 0L && fb > 0L && now - fb >= warmupMs * 1_000_000L) {
                                         sampleStartNs = now
                                         sampleBaseBytes = t
                                     }
                                 }
-                                if (t >= maxBytes) break
+                                if (t >= maxBytes) {
+                                    running.set(false)
+                                    break
+                                }
                             }
                         }
+                    } catch (e: Exception) {
+                        if (running.get() && e !is kotlinx.coroutines.CancellationException) {
+                            firstError.compareAndSet(null, e.message ?: e.javaClass.simpleName)
+                        }
+                    } finally {
+                        runCatching { call.cancel() }
                     }
-                    runCatching { call.cancel() }
                 }
             }
-            while (System.nanoTime() < stopAtNs) {
+            // 外层只负责控场：握手与等首字节不占用预热/采样时间，最多给 12 秒等首字节
+            while (true) {
                 currentCoroutineContext().ensureActive()
-                if (total.get() >= maxBytes) break
                 val now = System.nanoTime()
+                if (total.get() >= maxBytes) break
                 if (sampleStartNs > 0L) {
                     val elapsedSampleMs = (now - sampleStartNs) / 1_000_000L
                     if (elapsedSampleMs >= durationMs) break
-                    // 慢档提前淘汰：达到最低公平采样窗口后仍低于当前最快 65% 即停，不拖长时间
                     if (elapsedSampleMs >= minSampleMs && bestBpsSoFar > 0L) {
                         val curBps = computeRate((total.get() - sampleBaseBytes).coerceAtLeast(0L), elapsedSampleMs.coerceAtLeast(1L))
                         if (curBps < (bestBpsSoFar * 0.65).toLong()) break
                     }
+                } else if (firstByteNs.get() > 0L) {
+                    // 已有首字节但还没凑够预热时长，若一直慢等超过预热+5秒宽限也正常收尾
+                    val sinceFirstByteMs = (now - firstByteNs.get()) / 1_000_000L
+                    if (sinceFirstByteMs >= warmupMs + 5_000L) break
+                } else if (now - launchNs >= 12_000L) {
+                    break
                 }
+                if (now - launchNs >= 30_000L) break
                 delay(50L)
             }
             endNs = System.nanoTime()
+            running.set(false)
             calls.toList().forEach { runCatching { it.cancel() } }
             jobs.forEach { it.join() }
             }
         } finally {
+            running.set(false)
             calls.toList().forEach { runCatching { it.cancel() } }
+        }
+        lastConcurrentBytes = total.get()
+        if (total.get() <= 0L) {
+            throw IOException("并发 $n 个连接未拉到数据（${firstError.get() ?: "12 秒内未收到首字节，请检查代理或链路"}）")
         }
         val delta: Long
         val elapsedMs: Long
@@ -558,11 +616,11 @@ class DownloadSpeedTester(context: Context) {
             delta = (total.get() - sampleBaseBytes).coerceAtLeast(0L)
             elapsedMs = ((endNs - sampleStartNs) / 1_000_000L).coerceAtLeast(1L)
         } else {
+            // 首字节已收到但未及预热完就被预算/上限截停：按首字节后的实际传输时长算
+            val fbMs = if (firstByteNs.get() > 0L) (endNs - firstByteNs.get()) / 1_000_000L else durationMs
             delta = total.get()
-            elapsedMs = durationMs
+            elapsedMs = fbMs.coerceIn(100L, durationMs)
         }
-        lastConcurrentBytes = total.get()
-        if (delta <= 0L) throw IOException("并发 $n 连接未读取到数据（该源站可能不支持 Range 分段）")
         return computeRate(delta, elapsedMs)
     }
 
@@ -587,6 +645,24 @@ class DownloadSpeedTester(context: Context) {
     }
 
     private companion object {
+        private const val CACHE_TTL_MS = 10L * 60L * 1000L
+        private val resolvedCache = LinkedHashMap<String, Pair<Long, SpeedTestTarget>>()
+
+        @Synchronized
+        fun getCachedTarget(key: String): SpeedTestTarget? {
+            val entry = resolvedCache[key] ?: return null
+            if (System.currentTimeMillis() - entry.first > CACHE_TTL_MS) {
+                resolvedCache.remove(key)
+                return null
+            }
+            return entry.second
+        }
+
+        @Synchronized
+        fun putCachedTarget(key: String, target: SpeedTestTarget) {
+            if (resolvedCache.size >= 8) resolvedCache.remove(resolvedCache.keys.firstOrNull())
+            resolvedCache[key] = Pair(System.currentTimeMillis(), target)
+        }
         val PYTHON_EXTRACT = """
 import json
 import yt_dlp
