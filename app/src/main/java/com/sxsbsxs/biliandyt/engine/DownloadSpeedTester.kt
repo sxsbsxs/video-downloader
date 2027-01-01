@@ -181,9 +181,9 @@ class DownloadSpeedTester(context: Context) {
     suspend fun measureHttp(
         url: String,
         headers: Map<String, String>,
-        durationMs: Long = 2600L,
+        durationMs: Long = 2000L,
         maxBytes: Long = budgetBytes(),
-        warmupMs: Long = 700L
+        warmupMs: Long = 500L
     ): Long = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> if (v.isNotBlank()) builder.header(k, v) }
@@ -351,7 +351,7 @@ class DownloadSpeedTester(context: Context) {
             var firstDataMs = 0L
             var sampleStartMs = 0L
             var sampleBaseBytes = 0L
-            val warmupNsMs = 700L
+            val warmupNsMs = 600L
             // gdl 并行分片先落盘到 .gdlXXX 临时文件，合并前主文件一直是 0，必须统计目录内所有数据文件
             fun downloadedBytes(): Long = workDir.listFiles()?.sumOf { f ->
                 if (f.name == "run.log" || !f.isFile) 0L else bytesOnDisk(f, sparseOutput)
@@ -439,8 +439,10 @@ class DownloadSpeedTester(context: Context) {
         url: String,
         headers: Map<String, String>,
         connections: Int,
-        durationMs: Long = 2000L,
-        warmupMs: Long = 700L,
+        durationMs: Long = 1400L,
+        warmupMs: Long = 500L,
+        minSampleMs: Long = 700L,
+        bestBpsSoFar: Long = 0L,
         maxBytes: Long = budgetBytes()
     ): Long {
         val n = connections.coerceIn(1, 256)
@@ -490,7 +492,17 @@ class DownloadSpeedTester(context: Context) {
             while (System.nanoTime() < stopAtNs) {
                 currentCoroutineContext().ensureActive()
                 if (total.get() >= maxBytes) break
-                delay(60L)
+                val now = System.nanoTime()
+                if (sampleStartNs > 0L) {
+                    val elapsedSampleMs = (now - sampleStartNs) / 1_000_000L
+                    if (elapsedSampleMs >= durationMs) break
+                    // 慢档提前淘汰：达到最低公平采样窗口后仍低于当前最快 65% 即停，不拖长时间
+                    if (elapsedSampleMs >= minSampleMs && bestBpsSoFar > 0L) {
+                        val curBps = computeRate((total.get() - sampleBaseBytes).coerceAtLeast(0L), elapsedSampleMs.coerceAtLeast(1L))
+                        if (curBps < (bestBpsSoFar * 0.65).toLong()) break
+                    }
+                }
+                delay(50L)
             }
             endNs = System.nanoTime()
             calls.toList().forEach { runCatching { it.cancel() } }

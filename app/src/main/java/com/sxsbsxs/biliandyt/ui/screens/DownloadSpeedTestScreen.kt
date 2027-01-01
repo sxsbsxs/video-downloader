@@ -95,15 +95,20 @@ internal fun DownloadSpeedTestScreen(
                     else listOf(1, 2, 4, 8, 16, 32, 64, 128, 256)
                     statusText = "正在测单流基线…"
                     results = results + runCatching {
-                        val bps = tester.measureHttp(primaryUrl, target.headers, 2400L)
+                        val bps = tester.measureHttp(primaryUrl, target.headers, 2000L, warmupMs = 500L)
                         SpeedTestRow("builtin", "内置单流（对照基线）", "不加分段的单连接速度", bps, "builtin")
                     }.getOrElse { failure ->
                         SpeedTestRow("builtin", "内置单流（对照基线）", "测速失败", 0L, "builtin", failure.message?.take(80))
                     }
                     levels.forEachIndexed { idx, n ->
-                        statusText = "并发档位扫描 ${idx + 1}/${levels.size}：$n 连接（串行测，互不抢带宽）…"
+                        statusText = "并发档位扫描 ${idx + 1}/${levels.size}：$n 连接（慢档自动快跳）…"
+                        val bestSoFar = results.filter { it.error == null }.maxOfOrNull { it.bytesPerSecond } ?: 0L
                         results = results + runCatching {
-                            val bps = tester.measureConcurrentHttp(primaryUrl, target.headers, connections = n, durationMs = 2000L, warmupMs = 700L)
+                            val bps = tester.measureConcurrentHttp(
+                                primaryUrl, target.headers, connections = n,
+                                durationMs = 1400L, warmupMs = 500L, minSampleMs = 700L,
+                                bestBpsSoFar = bestSoFar
+                            )
                             SpeedTestRow(
                                 id = "conc-$n",
                                 title = "内置分段并发 · $n 连接",
@@ -119,14 +124,14 @@ internal fun DownloadSpeedTestScreen(
                     statusText = if (bestConc != null) "扫描完成 · 最快是 ${bestConc.title}，点右侧「使用」一键设为默认下载方式"
                     else "扫描完成，但未找到可用并发档位"
                 } else {
-                    statusText = "正在测链路速度（每项拉满流量预算即提前停）…"
-                    target.streamUrls.take(2).forEachIndexed { index, linkUrl ->
-                        val host = Uri.parse(linkUrl).host.orEmpty().ifBlank { "线路 ${index + 1}" }
+                    statusText = "正在测备用链路速度…"
+                    target.streamUrls.drop(1).take(2).forEachIndexed { index, linkUrl ->
+                        val host = Uri.parse(linkUrl).host.orEmpty().ifBlank { "备用线路 ${index + 1}" }
                         val row = try {
-                            val bps = tester.measureHttp(linkUrl, target.headers, 2600L)
+                            val bps = tester.measureHttp(linkUrl, target.headers, 2000L, warmupMs = 500L)
                             SpeedTestRow(
                                 id = "link-$index",
-                                title = "链路 ${index + 1} · $host",
+                                title = "备用链路 · $host",
                                 subtitle = "链速参考（选择后使用内置直连方式下载）",
                                 bytesPerSecond = bps,
                                 action = "builtin"
@@ -136,7 +141,7 @@ internal fun DownloadSpeedTestScreen(
                         } catch (failure: Exception) {
                             SpeedTestRow(
                                 id = "link-$index",
-                                title = "链路 ${index + 1} · $host",
+                                title = "备用链路 · $host",
                                 subtitle = "链速测试失败",
                                 bytesPerSecond = 0L,
                                 action = "builtin",
@@ -148,7 +153,7 @@ internal fun DownloadSpeedTestScreen(
 
                     statusText = "正在测下载器：内置原生…"
                     results = results + runCatching {
-                        val bps = tester.measureHttp(primaryUrl, target.headers, 2600L)
+                        val bps = tester.measureHttp(primaryUrl, target.headers, 2000L, warmupMs = 500L)
                         SpeedTestRow(
                             id = "builtin",
                             title = "内置原生下载器",
@@ -162,7 +167,7 @@ internal fun DownloadSpeedTestScreen(
 
                     statusText = "正在测下载器：Aria2c 8 线程…"
                     results = results + try {
-                        val bps = tester.measureAria2c(primaryUrl, target.headers, connections = 8, durationMs = 3200L)
+                        val bps = tester.measureAria2c(primaryUrl, target.headers, connections = 8, durationMs = 2600L)
                         SpeedTestRow(
                             id = "aria2c",
                             title = "Aria2c 多线程",
@@ -178,7 +183,7 @@ internal fun DownloadSpeedTestScreen(
 
                     statusText = "正在测下载器：Go 多线程加速…"
                     results = results + try {
-                        val bps = tester.measureGoDownloader(primaryUrl, target.headers, durationMs = 3200L)
+                        val bps = tester.measureGoDownloader(primaryUrl, target.headers, durationMs = 2600L)
                         SpeedTestRow(
                             id = "go",
                             title = "Go 多线程加速（gdl）",
@@ -335,9 +340,9 @@ internal fun DownloadSpeedTestScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                if (sweepMode == 1) "并发 1~16：1 到 16 每个连接数逐档全测一遍（共 16 档），每档统一 0.7 秒预热 + 2 秒采样，串行测不互抢带宽。"
-                                else if (sweepMode == 2) "并发 1~256 档位全测：按 1/2/4/8/16/32/64/128/256 共 9 个代表档测（256 个整数全跑要十几分钟且费流量），同样统一预热与窗口、串行测试。"
-                                else "计时口径：统一跳过前 0.7 秒预热，只计后续约 2.6 秒稳定吞吐；各下载器串行测试互不抢带宽，最快排最上方。",
+                                if (sweepMode == 1) "并发 1~16：1 到 16 每个连接数全测一遍；统一 0.5 秒预热，慢档测满 0.7 秒若低于最快档 65% 自动快跳，前列档跑满窗口。"
+                                else if (sweepMode == 2) "并发 1~256 档位全测：测 1/2/4/8/16/32/64/128/256 共 9 个代表档，慢档自动快跳、最快档跑满窗口，通常十几秒出结果。"
+                                else "计时口径：统一 0.5 秒预热 + 2 秒采样，去掉重复的链路 1，各下载器串行测试互不抢带宽，最快排最上方。",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
