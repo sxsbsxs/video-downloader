@@ -271,6 +271,31 @@ class BiliDownloadEngine(
         )
     }
 
+    internal suspend fun resolveForSpeedTest(
+        sourceUrl: String,
+        requestedQuality: String?
+    ): Triple<List<String>, Map<String, String>, String> = withContext(Dispatchers.IO) {
+        val settings = settingsStore.youtubeSettings.first()
+        val cleanUrl = extractVideoUrl(sourceUrl)
+        val video = resolveVideo(cleanUrl)
+        val playUrl = resolvePlayUrl(
+            video.aid, video.bvid, video.cid, requestedQuality,
+            settings.preferredVideoCodec, true, false
+        )
+        val urls = (playUrl.dashVideo?.urls ?: playUrl.segments.firstOrNull()?.urls)
+            .orEmpty().distinct().take(4)
+        val cookie = runCatching {
+            cookieVault.read(com.sxsbsxs.biliandyt.security.CookieAccount.BILIBILI).orEmpty()
+        }.getOrDefault("")
+        val headers = buildMap {
+            put("User-Agent", USER_AGENT)
+            put("Referer", video.referer)
+            put("Accept", "*/*")
+            if (cookie.isNotBlank()) put("Cookie", cookie)
+        }
+        Triple(urls, headers, video.title)
+    }
+
     private fun resolvePlayUrl(aid: Long, bvid: String, cid: Long, requestedQuality: String?, preferredCodec: String, autoRefresh: Boolean, audioOnly: Boolean = false): PlayUrl {
         val requestedQn = BiliQualityCatalog.fromSelection(requestedQuality)?.qn
             ?: requestedQuality?.filter(Char::isDigit)?.toIntOrNull()

@@ -198,6 +198,7 @@ fun DownloadQuickSheet(
 
     val selectedTreeUri by settingsStore.downloadTreeUri.collectAsState(initial = null)
     var dirMenuExpanded by remember { mutableStateOf(false) }
+    var showSpeedTest by remember(input) { mutableStateOf(false) }
     val treeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) {
             runCatching {
@@ -485,7 +486,16 @@ fun DownloadQuickSheet(
                     // 2) 下载器选择与分段并发连接数
                     item(key = "downloader") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("下载器", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("下载器", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                TextButton(
+                                    onClick = { showSpeedTest = true },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) { Text("测速对比", maxLines = 1) }
+                            }
                             sheetSettings?.let { cur ->
                                 if (isBili) {
                                     Surface(
@@ -794,5 +804,26 @@ fun DownloadQuickSheet(
                 }
             }
         }
+    }
+
+    if (showSpeedTest) {
+        DownloadSpeedTestScreen(
+            sourceUrl = singleUrl ?: input,
+            quality = if (isBili) (biliInfo?.qualities?.firstOrNull { it.qn == selectedBiliQn }?.label ?: defaultQuality)
+            else (effectiveItem?.quality ?: defaultQuality),
+            isBili = isBili,
+            onSelectDownloader = { mode ->
+                sheetSettings?.let { cur ->
+                    val updated = when (mode) {
+                        "aria2c" -> cur.copy(useAria2c = true, useGoDownloader = false)
+                        "go" -> cur.copy(useAria2c = false, useGoDownloader = true)
+                        else -> cur.copy(useAria2c = false, useGoDownloader = false)
+                    }
+                    scope.launch { settingsStore.setYoutubeSettings(updated) }
+                }
+                showSpeedTest = false
+            },
+            onClose = { showSpeedTest = false }
+        )
     }
 }

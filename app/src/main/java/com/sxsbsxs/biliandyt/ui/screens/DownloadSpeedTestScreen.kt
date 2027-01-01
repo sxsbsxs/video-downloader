@@ -1,0 +1,346 @@
+package com.sxsbsxs.biliandyt.ui.screens
+
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.sxsbsxs.biliandyt.engine.DownloadSpeedTester
+import com.sxsbsxs.biliandyt.engine.SpeedTestRow
+import com.sxsbsxs.biliandyt.engine.SpeedTestTarget
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+/**
+ * 全屏覆盖在解析弹窗上方的下载器/链路测速页：
+ * 不关闭底层解析弹窗，因此左上角返回时解析进度、所选清晰度与滚动位置原样保留。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DownloadSpeedTestScreen(
+    sourceUrl: String,
+    quality: String,
+    isBili: Boolean,
+    onSelectDownloader: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val tester = remember { DownloadSpeedTester(context) }
+    var results by remember { mutableStateOf<List<SpeedTestRow>>(emptyList()) }
+    var testing by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("准备开始测速") }
+    var targetLabel by remember { mutableStateOf("") }
+    var manualUrl by remember { mutableStateOf("") }
+    var testJob by remember { mutableStateOf<Job?>(null) }
+
+    fun startTests() {
+        if (testing) return
+        testJob?.cancel()
+        testJob = scope.launch {
+            testing = true
+            results = emptyList()
+            statusText = "正在解析媒体流地址…"
+            try {
+                val manual = manualUrl.trim()
+                val target: SpeedTestTarget = if (manual.isNotEmpty()) {
+                    require(manual.startsWith("http://") || manual.startsWith("https://")) {
+                        "测试直链必须以 http:// 或 https:// 开头"
+                    }
+                    SpeedTestTarget(
+                        streamUrls = listOf(manual),
+                        headers = mapOf("User-Agent" to "Mozilla/5.0"),
+                        label = "自定义直链"
+                    )
+                } else {
+                    tester.resolveTarget(sourceUrl, quality.ifBlank { null }, isBili)
+                }
+                targetLabel = target.label
+                val primaryUrl = target.streamUrls.first()
+                statusText = "正在测链路速度（内置直连，约 4.5 秒/条）…"
+
+                target.streamUrls.take(4).forEachIndexed { index, linkUrl ->
+                    val host = Uri.parse(linkUrl).host.orEmpty().ifBlank { "线路 ${index + 1}" }
+                    val row = try {
+                        val bps = tester.measureHttp(linkUrl, target.headers, 4500L)
+                        SpeedTestRow(
+                            id = "link-$index",
+                            title = "链路 ${index + 1} · $host",
+                            subtitle = "链速参考（选择后使用内置直连方式下载）",
+                            bytesPerSecond = bps,
+                            action = "builtin"
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        SpeedTestRow(
+                            id = "link-$index",
+                            title = "链路 ${index + 1} · $host",
+                            subtitle = "链速测试失败",
+                            bytesPerSecond = 0L,
+                            action = "builtin",
+                            error = failure.message?.take(80) ?: "连接失败"
+                        )
+                    }
+                    results = results + row
+                }
+
+                statusText = "正在测下载器：内置原生（约 5 秒）…"
+                results = results + runCatching {
+                    val bps = tester.measureHttp(primaryUrl, target.headers, 5000L)
+                    SpeedTestRow(
+                        id = "builtin",
+                        title = "内置原生下载器",
+                        subtitle = "App 自带单流直连 · 稳定兼容",
+                        bytesPerSecond = bps,
+                        action = "builtin"
+                    )
+                }.getOrElse { failure ->
+                    SpeedTestRow("builtin", "内置原生下载器", "测速失败", 0L, "builtin", failure.message?.take(80))
+                }
+
+                statusText = "正在测下载器：Aria2c 8 线程（约 6 秒）…"
+                results = results + try {
+                    val bps = tester.measureAria2c(primaryUrl, target.headers, connections = 8, durationMs = 6000L)
+                    SpeedTestRow(
+                        id = "aria2c",
+                        title = "Aria2c 多线程",
+                        subtitle = "8 连接并发分段下载 · 独立二进制运行",
+                        bytesPerSecond = bps,
+                        action = "aria2c"
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    SpeedTestRow("aria2c", "Aria2c 多线程", "本机运行失败", 0L, "aria2c", failure.message?.take(100))
+                }
+
+                statusText = "正在测下载器：Go 多线程加速（约 6 秒）…"
+                results = results + try {
+                    val bps = tester.measureGoDownloader(primaryUrl, target.headers, durationMs = 6000L)
+                    SpeedTestRow(
+                        id = "go",
+                        title = "Go 多线程加速（gdl）",
+                        subtitle = "App 内置 Go 下载器 · 分块并发拉流",
+                        bytesPerSecond = bps,
+                        action = "go"
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    SpeedTestRow("go", "Go 多线程加速（gdl）", "本机运行失败", 0L, "go", failure.message?.take(100))
+                }
+
+                statusText = "测速完成 · 已按速度从高到低排序，点击任意一项即可使用"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                statusText = failure.message ?: "测速中断，请重试"
+            } finally {
+                testing = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { startTests() }
+    BackHandler { onClose() }
+    DisposableEffect(Unit) {
+        onDispose { testJob?.cancel() }
+    }
+
+    val sortedResults = results.sortedWith(
+        compareByDescending<SpeedTestRow> { it.error == null }.thenByDescending { it.bytesPerSecond }
+    )
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.surface,
+                topBar = {
+                    TopAppBar(
+                        title = { Text("下载器与链路测速", style = MaterialTheme.typography.titleMedium, maxLines = 1) },
+                        navigationIcon = {
+                            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回解析页面")
+                            }
+                        },
+                        actions = {
+                            TextButton(
+                                onClick = { if (!testing) startTests() },
+                                enabled = !testing,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (testing) "测速中" else "重测", maxLines = 1)
+                            }
+                        }
+                    )
+                }
+            ) { innerPadding ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item(key = "status") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (testing) {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                            Text(
+                                statusText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (!testing && results.all { it.error != null } && results.isNotEmpty())
+                                    MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (targetLabel.isNotBlank()) {
+                                Text(
+                                    "目标：$targetLabel",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "manual-url") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = manualUrl,
+                                onValueChange = { manualUrl = it },
+                                modifier = Modifier.weight(1f),
+                                placeholder = { Text("自定义测试直链（留空自动取当前视频流）", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodySmall
+                            )
+                            TextButton(
+                                onClick = { if (!testing) startTests() },
+                                enabled = !testing,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("测此链") }
+                        }
+                    }
+
+                    item(key = "order-hint") {
+                        Text(
+                            "排序规则：有效结果按速度从高到低排列（最上方为最快），失败的下载器或线路排在末尾。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    items(sortedResults, key = { it.id }) { row ->
+                        val rank = sortedResults.indexOfFirst { it.id == row.id }
+                        val isFastest = row.error == null && rank == 0 && results.isNotEmpty()
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isFastest) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            row.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = if (isFastest) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (isFastest) {
+                                            Surface(
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = MaterialTheme.colorScheme.primary
+                                            ) {
+                                                Text(
+                                                    "最快",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (row.error != null) {
+                                        Text(
+                                            "失败：${row.error}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    } else {
+                                        Text(
+                                            formatSpeedText(row.bytesPerSecond),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Text(
+                                        row.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isFastest) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (row.error == null) {
+                                    Button(
+                                        onClick = { onSelectDownloader(row.action) },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("使用", maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatSpeedText(bytesPerSecond: Long): String {
+    val mb = bytesPerSecond.toDouble() / (1024.0 * 1024.0)
+    return if (mb >= 1.0) String.format("%.2f MB/s", mb)
+    else String.format("%.1f KB/s", bytesPerSecond.toDouble() / 1024.0)
+}
