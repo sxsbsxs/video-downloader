@@ -34,9 +34,8 @@ fun SectionCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.large,
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = borderColor?.let { BorderStroke(Dimens.d1, it) }
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(Dimens.cardPadding),
@@ -90,7 +89,7 @@ fun TaskCard(
     content: @Composable () -> Unit
 ) {
     val background by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f) else containerColor,
+        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else containerColor,
         label = "shared-task-card"
     )
     Surface(
@@ -99,9 +98,8 @@ fun TaskCard(
                 Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
             } else Modifier
         ),
-        shape = AppShapes.large,
+        shape = RoundedCornerShape(16.dp),
         color = background,
-        border = if (selected) BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary) else null,
         tonalElevation = Dimens.d0
     ) {
         content()
