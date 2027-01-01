@@ -62,6 +62,11 @@ import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpBatchProbeResult
 import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpFormatChoice
 import com.sxsbsxs.biliandyt.engine.ytdlp.model.YtDlpPlaylistEntry
 import com.sxsbsxs.biliandyt.engine.ytdlp.model.YtDlpPlaylistInfo
+import com.sxsbsxs.biliandyt.ui.components.GoogleLoadingIndicator
+import com.sxsbsxs.biliandyt.ui.components.InlineStreamPreviewPlayer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
 import java.net.URI
 
 @Composable
@@ -92,12 +97,15 @@ internal fun SettingsOptionRow(title: String, description: String, checked: Bool
 
 @Composable
 internal fun BiliMediaSummary(info: BiliMediaInfo) {
+    val durSec = info.pages.firstOrNull { it.page == info.currentPage }?.durationSeconds
     HeroSummaryCard(
         title = info.title,
         subtitle = listOfNotNull(info.uploader, info.bvid).joinToString(" · "),
-        coverUrl = info.coverUrl
+        coverUrl = info.coverUrl,
+        sourceUrl = "https://www.bilibili.com/video/${info.bvid}",
+        durationSeconds = durSec
     ) {
-        info.pages.firstOrNull { it.page == info.currentPage }?.durationSeconds?.let { seconds ->
+        durSec?.let { seconds ->
             MediaMetaTag(durationLabel(seconds))
         }
         MediaMetaTag("${info.pages.size} 个分P")
@@ -189,15 +197,14 @@ internal fun ProbeLoadingCard(title: String, detail: String? = null) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            CircularProgressIndicator(modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
+            GoogleLoadingIndicator(modifier = Modifier.size(40.dp), size = 40.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 detail?.takeIf(String::isNotBlank)?.let {
@@ -479,7 +486,9 @@ internal fun YoutubeMediaSummary(media: MediaMetadata) {
     HeroSummaryCard(
         title = media.title,
         subtitle = listOfNotNull(media.uploader, media.extractorKey ?: media.extractor).joinToString(" · "),
-        coverUrl = media.thumbnailUrl
+        coverUrl = media.thumbnailUrl,
+        sourceUrl = media.webpageUrl,
+        durationSeconds = media.durationSeconds
     ) {
         MediaMetaTag(media.extractorKey ?: media.extractor)
         MediaMetaTag(media.durationSeconds?.let(::durationLabel) ?: "时长未知")
@@ -496,43 +505,82 @@ private fun HeroSummaryCard(
     title: String,
     subtitle: String,
     coverUrl: String?,
+    sourceUrl: String? = null,
+    durationSeconds: Long? = null,
     tags: @Composable () -> Unit
 ) {
+    var showPreview by remember(sourceUrl) { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             if (!coverUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = coverUrl,
-                    contentDescription = title,
-                    modifier = Modifier.size(72.dp).clip(MaterialTheme.shapes.medium),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Surface(
-                    modifier = Modifier.size(72.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(MaterialTheme.shapes.large),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.PlayCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(28.dp)
+                    if (showPreview && !sourceUrl.isNullOrBlank()) {
+                        InlineStreamPreviewPlayer(
+                            sourceUrl = sourceUrl,
+                            title = title,
+                            onClose = { showPreview = false },
+                            modifier = Modifier.fillMaxSize()
                         )
+                    } else {
+                        AsyncImage(
+                            model = coverUrl,
+                            contentDescription = title,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(MaterialTheme.shapes.large)
+                                .then(
+                                    if (!sourceUrl.isNullOrBlank()) Modifier.clickable(onClickLabel = "播放视频预览") { showPreview = true } else Modifier
+                                ),
+                            contentScale = ContentScale.Crop
+                        )
+                        // 左下角时长胶囊；封面右下角不放任何音频/视频图标
+                        durationSeconds?.let { sec ->
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(10.dp)
+                                    .background(androidx.compose.ui.graphics.Color(0xAA000000), MaterialTheme.shapes.small)
+                            ) {
+                                Text(
+                                    durationLabel(sec),
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        // 居中轻量播放提示，点击封面任意位置即可播放预览
+                        if (!sourceUrl.isNullOrBlank()) {
+                            Surface(
+                                onClick = { showPreview = true },
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = androidx.compose.ui.graphics.Color(0xB3FFFFFF),
+                                modifier = Modifier.size(52.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Outlined.PlayCircle,
+                                        contentDescription = "点击封面播放预览",
+                                        tint = androidx.compose.ui.graphics.Color(0xFF1F1F1F),
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle.isNotBlank()) {
                     Text(

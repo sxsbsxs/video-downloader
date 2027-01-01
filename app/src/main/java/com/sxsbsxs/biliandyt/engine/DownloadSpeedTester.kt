@@ -157,11 +157,11 @@ class DownloadSpeedTester(context: Context) {
     /** 单次测速流量预算：移动/计费网络每项最多 8MB，Wi-Fi 不限量网络每项最多 24MB，拉满即停。 */
     fun budgetBytes(): Long = if (isMeteredNetwork()) 8L * 1024L * 1024L else 24L * 1024L * 1024L
 
-    suspend fun resolveTarget(sourceUrl: String, quality: String?, isBili: Boolean): SpeedTestTarget =
+    suspend fun resolveTarget(sourceUrl: String, quality: String?, isBili: Boolean, previewWithAudio: Boolean = false): SpeedTestTarget =
         withContext(Dispatchers.IO) {
             if (isBili) {
                 val engine = BiliDownloadEngine(appContext, CookieVault(appContext))
-                val (urls, headers, title) = engine.resolveForSpeedTest(sourceUrl, quality)
+                val (urls, headers, title) = engine.resolveForSpeedTest(sourceUrl, if (previewWithAudio) (quality?.ifBlank { "1080P" }) else quality)
                 require(urls.isNotEmpty()) { "B站接口未返回可下载的视频流地址" }
                 return@withContext SpeedTestTarget(
                     streamUrls = urls,
@@ -189,7 +189,7 @@ class DownloadSpeedTester(context: Context) {
                 quickJsPath = quickJsPath
             )
             // 测速优先挑 1080P 以内较热门缓存的视频流，避免抽到十几 GB 冷 4K 流导致首字节超时失真
-            options["format"] = "bv[height<=1080]/b/best"
+            options["format"] = if (previewWithAudio) "b[height<=720]/b/best" else "bv[height<=1080]/b/best"
 
             val cookieVault = CookieVault(appContext)
             val cookieProfiles = YoutubeCookieProfileStore(appContext)
@@ -347,8 +347,8 @@ class DownloadSpeedTester(context: Context) {
             "--retry-wait=1",
             "--connect-timeout=8",
             "--timeout=12",
-            "--summary-interval=0",
-            "--console-log-level=warn"
+            "--summary-interval=1",
+            "--console-log-level=notice"
         )
         // 临时测速文件下完即删，跳过证书校验以规避安卓 CA 证书路径问题
         args.add("--check-certificate=false")
@@ -363,7 +363,8 @@ class DownloadSpeedTester(context: Context) {
             durationMs = durationMs,
             sparseOutput = true,
             label = "aria2c",
-            maxBytes = maxBytes
+            maxBytes = maxBytes,
+            trackAriaDlRate = true
         )
     }
 
@@ -398,7 +399,8 @@ class DownloadSpeedTester(context: Context) {
         durationMs: Long,
         sparseOutput: Boolean,
         label: String,
-        maxBytes: Long
+        maxBytes: Long,
+        trackAriaDlRate: Boolean = false
     ): Long = withContext(Dispatchers.IO) {
         val workDir = File(appContext.cacheDir, "speedtest-" + System.nanoTime()).apply {
             check(mkdirs()) { "无法创建测速临时目录" }
@@ -419,10 +421,33 @@ class DownloadSpeedTester(context: Context) {
             pb.environment()["PATH"] = binDir + File.pathSeparator + (pb.environment()["PATH"] ?: "/system/bin")
             val p = pb.start()
             process = p
+            val dlRates = java.util.concurrent.CopyOnWriteArrayList<Long>()
             drainThread = Thread {
                 runCatching {
                     p.inputStream.use { input ->
-                        logFile.outputStream().use { output -> input.copyTo(output) }
+                        logFile.outputStream().use { output ->
+                            if (trackAriaDlRate) {
+                                val reader = input.bufferedReader()
+                                val re = Regex("DL:([0-9.]+)([KMGT]?)iB", RegexOption.IGNORE_CASE)
+                                for (l in reader.lineSequence()) {
+                                    output.write((l + "\n").toByteArray())
+                                    output.flush()
+                                    re.find(l)?.let { m ->
+                                        val num = m.groupValues[1].toDoubleOrNull() ?: 0.0
+                                        val mult = when (m.groupValues[2].uppercase()) {
+                                            "K" -> 1024.0
+                                            "M" -> 1048576.0
+                                            "G" -> 1073741824.0
+                                            else -> 1.0
+                                        }
+                                        val bps = (num * mult).toLong()
+                                        if (bps > 0L) dlRates.add(bps)
+                                    }
+                                }
+                            } else {
+                                input.copyTo(output)
+                            }
+                        }
                     }
                 }
             }.apply {
@@ -433,6 +458,7 @@ class DownloadSpeedTester(context: Context) {
             var firstDataMs = 0L
             var sampleStartMs = 0L
             var sampleBaseBytes = 0L
+            var dlWindowStartCount = 0
             val warmupNsMs = 600L
             // 直接读取内核统计的本进程网络/文件读取字节（/proc/<pid>/io 的 rchar），不受稀疏文件跳跃影响
             // pid() 公开方法在 API 26 才有；API 24/25 用 UNIXProcess 的 pid 字段兜底
@@ -459,7 +485,7 @@ class DownloadSpeedTester(context: Context) {
                 currentCoroutineContext().ensureActive()
                 val nowMs = android.os.SystemClock.elapsedRealtime()
                 val curBytes = downloadedBytes()
-                if (firstDataMs == 0L && curBytes > 0L) firstDataMs = nowMs
+                if (firstDataMs == 0L && (curBytes > 0L || (trackAriaDlRate && dlRates.isNotEmpty()))) firstDataMs = nowMs
                 if (firstDataMs == 0L && nowMs - startMs >= 15_000L) {
                     runCatching { drainThread?.join(300L) }
                     throw IOException("$label 15 秒内未收到数据（直连不通请检查代理）：${readTail(logFile)}")
@@ -467,12 +493,23 @@ class DownloadSpeedTester(context: Context) {
                 if (sampleStartMs == 0L && firstDataMs > 0L && nowMs - firstDataMs >= warmupNsMs) {
                     sampleStartMs = nowMs
                     sampleBaseBytes = curBytes
+                    dlWindowStartCount = dlRates.size
                 }
                 val refMs = if (sampleStartMs > 0L) sampleStartMs else firstDataMs
                 val hitWindow = refMs > 0L && (nowMs - refMs >= durationMs)
                 val hitBudget = curBytes >= maxBytes
                 val exited = !isProcessAlive(p)
                 if (exited || hitWindow || hitBudget || nowMs - startMs >= 40_000L) {
+                    // aria2c 走 C++ recv() 不计入 /proc rchar，直接采用其每秒汇报的真实 DL 速率均值
+                    if (trackAriaDlRate) {
+                        val windowSamples = if (sampleStartMs > 0L && dlWindowStartCount < dlRates.size) {
+                            dlRates.subList(dlWindowStartCount, dlRates.size)
+                        } else {
+                            dlRates.toList()
+                        }
+                        val avgBps = if (windowSamples.isNotEmpty()) windowSamples.map { it }.average().toLong() else 0L
+                        if (avgBps > 0L) return@withContext avgBps
+                    }
                     if (curBytes < 16 * 1024L) {
                         runCatching { drainThread?.join(500L) }
                         val exit = runCatching { p.exitValue() }.getOrDefault(-1)
