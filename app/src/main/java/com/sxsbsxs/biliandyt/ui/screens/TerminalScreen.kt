@@ -153,20 +153,34 @@ fun TerminalScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回") }
-            Text("终端", style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("终端", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    statusText + " · 在内置 yt-dlp 引擎中执行",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-        Text(statusText + " · 输入链接与参数后在内置 yt-dlp 引擎执行", fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
 
         // Full-bleed console first (06.png Terminal layout).
-        Box(
-            modifier = Modifier.fillMaxWidth().weight(1f)
-                .background(Color(0xFF120C0F), MaterialTheme.shapes.large)
-                .padding(horizontal = 10.dp, vertical = 8.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 items(lines) { line ->
-                    Text(line, color = Color(0xFFF7E9ED), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    Text(
+                        line,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                    )
                 }
             }
         }
@@ -177,20 +191,20 @@ fun TerminalScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(onClick = { if (!isRunning) showInputDialog = true }, shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(50.dp)) {
+            Surface(onClick = { showInputDialog = true }, enabled = !isRunning, shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Code, contentDescription = "编辑命令", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Surface(onClick = { clipboard.setText(AnnotatedString(lines.joinToString("\n"))) }, shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(50.dp)) {
+            Surface(onClick = { clipboard.setText(AnnotatedString(lines.joinToString("\n"))) }, shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.ContentCopy, contentDescription = "复制输出", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Surface(onClick = { if (!isRunning) lines.clear() }, shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(50.dp)) {
+            Surface(onClick = { lines.clear() }, enabled = !isRunning, shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Delete, contentDescription = "清空输出", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -201,19 +215,19 @@ fun TerminalScreen(onBack: () -> Unit) {
                     onClick = { runningFuture?.cancel(true); statusText = "正在停止…" },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.height(56.dp)
+                    modifier = Modifier.height(48.dp)
                 ) { Text("停止") }
             } else {
                 Button(
                     onClick = { showInputDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                     shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.height(56.dp),
-                    contentPadding = PaddingValues(horizontal = 22.dp)
+                    modifier = Modifier.height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp)
                 ) {
                     Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("执行命令", fontSize = 16.sp)
+                    Text("执行命令", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

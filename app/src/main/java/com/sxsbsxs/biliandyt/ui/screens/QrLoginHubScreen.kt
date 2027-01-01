@@ -194,7 +194,7 @@ fun QrLoginHubScreen(
                 onValueChange = {},
                 readOnly = true,
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 leadingIcon = {
                     Icon(
                         qrPlatformIcon(selectedPlatform.id),

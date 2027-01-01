@@ -166,11 +166,11 @@ fun CookiesScreen(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Surface(
-                        modifier = Modifier.size(62.dp),
-                        shape = RoundedCornerShape(19.dp),
+                        modifier = Modifier.size(56.dp),
+                        shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -191,7 +191,8 @@ fun CookiesScreen(
                     )
                     Button(
                         onClick = onQrLogin,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -199,24 +200,34 @@ fun CookiesScreen(
                     }
                     FilledTonalButton(
                         onClick = onWebLogin,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Outlined.Web, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("网页登录")
                     }
-                    OutlinedButton(
-                        onClick = onImportFile,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
-                    ) {
-                        Icon(Icons.Outlined.UploadFile, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("导入文件")
-                    }
-                    TextButton(onClick = { showNewSheet = true }) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("手动新建 Cookie")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onImportFile,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("导入文件", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showNewSheet = true },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("手动新建", maxLines = 1)
+                        }
                     }
                 }
             }
@@ -225,13 +236,21 @@ fun CookiesScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilledTonalButton(onClick = onQrLogin, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(17.dp))
+                FilledTonalButton(
+                    onClick = onQrLogin,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))
                     Text("扫码登录")
                 }
-                FilledTonalButton(onClick = onWebLogin, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(17.dp))
+                FilledTonalButton(
+                    onClick = onWebLogin,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))
                     Text("网页登录")
                 }
@@ -242,7 +261,7 @@ fun CookiesScreen(
 
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 itemsIndexed(profiles, key = { _, item -> item.id }) { index, profile ->
@@ -387,7 +406,7 @@ private fun NewCookieSheetContent(
                         urlError = null
                         if (name.isBlank()) name = label
                     },
-                    label = { Text(label, fontSize = 12.sp) }
+                    label = { Text(label, style = MaterialTheme.typography.labelMedium) }
                 )
             }
             FilterChip(
@@ -397,7 +416,7 @@ private fun NewCookieSheetContent(
                     urlError = null
                     if (name.isBlank()) name = "自定义"
                 },
-                label = { Text("其他 / 自定义", fontSize = 12.sp) }
+                label = { Text("其他 / 自定义", style = MaterialTheme.typography.labelMedium) }
             )
         }
 

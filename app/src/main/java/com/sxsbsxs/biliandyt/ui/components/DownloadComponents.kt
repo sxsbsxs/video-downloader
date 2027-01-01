@@ -594,7 +594,7 @@ fun ErrorBanner(message: String, action: String? = null, onAction: (() -> Unit)?
         Row(Modifier.padding(Dimens.d12), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.error, modifier = Modifier.size(Dimens.d22))
             Spacer(Modifier.width(Dimens.d10))
-            Text(message, Modifier.weight(1f), color = colors.error, style = MaterialTheme.typography.bodySmall)
+            Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
             if (action != null && onAction != null) AppTextButton(action, onAction)
         }
     }
@@ -625,7 +625,7 @@ fun EmptyState(
                 )
             }
         }
-        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         if (!description.isNullOrBlank()) {
             Text(
                 description, style = MaterialTheme.typography.bodyMedium,
