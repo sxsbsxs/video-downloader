@@ -813,11 +813,14 @@ fun DownloadQuickSheet(
             else (effectiveItem?.quality ?: defaultQuality),
             onSelectDownloader = { mode ->
                 sheetSettings?.let { cur ->
-                    val updated = when (mode) {
+                    val baseMode = mode.substringBefore("|")
+                    val connections = mode.substringAfter("|", "").toIntOrNull()
+                    val base = when (baseMode) {
                         "aria2c" -> cur.copy(useAria2c = true, useGoDownloader = false)
                         "go" -> cur.copy(useAria2c = false, useGoDownloader = true)
                         else -> cur.copy(useAria2c = false, useGoDownloader = false)
                     }
+                    val updated = if (connections != null) base.copy(maxConcurrentConnections = connections) else base
                     scope.launch { settingsStore.setYoutubeSettings(updated) }
                 }
                 showSpeedTest = false

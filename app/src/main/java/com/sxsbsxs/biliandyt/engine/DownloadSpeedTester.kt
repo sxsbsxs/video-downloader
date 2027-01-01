@@ -181,9 +181,9 @@ class DownloadSpeedTester(context: Context) {
     suspend fun measureHttp(
         url: String,
         headers: Map<String, String>,
-        durationMs: Long = 3500L,
+        durationMs: Long = 2600L,
         maxBytes: Long = budgetBytes(),
-        warmupMs: Long = 1000L
+        warmupMs: Long = 700L
     ): Long = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> if (v.isNotBlank()) builder.header(k, v) }
@@ -268,8 +268,11 @@ class DownloadSpeedTester(context: Context) {
             "--summary-interval=0",
             "--console-log-level=warn"
         )
-        if (settings?.noCheckCertificates == true) args.add("--check-certificate=false")
-        settings?.proxy?.trim()?.takeIf(String::isNotBlank)?.let { args.add("--all-proxy=$it") }
+        // 临时测速文件下完即删，跳过证书校验以规避安卓 CA 证书路径问题
+        args.add("--check-certificate=false")
+        // aria2 不支持 SOCKS 代理，传 socks5:// 会直接报网络错误（退出码 6）；socks 下走直连/系统路由
+        settings?.proxy?.trim()?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            ?.let { args.add("--all-proxy=$it") }
         headers.forEach { (k, v) -> if (v.isNotBlank()) args.add("--header=$k: $v") }
         args.add(url)
         return runBinaryWindow(
@@ -348,7 +351,7 @@ class DownloadSpeedTester(context: Context) {
             var firstDataMs = 0L
             var sampleStartMs = 0L
             var sampleBaseBytes = 0L
-            val warmupNsMs = 1000L
+            val warmupNsMs = 700L
             // gdl 并行分片先落盘到 .gdlXXX 临时文件，合并前主文件一直是 0，必须统计目录内所有数据文件
             fun downloadedBytes(): Long = workDir.listFiles()?.sumOf { f ->
                 if (f.name == "run.log" || !f.isFile) 0L else bytesOnDisk(f, sparseOutput)
@@ -415,8 +418,98 @@ class DownloadSpeedTester(context: Context) {
 
     private fun readTail(file: File): String {
         return runCatching {
-            file.readLines().takeLast(4).joinToString(" ").take(160)
+            val lines = file.readLines()
+            val errorLines = lines.filter { line ->
+                val low = line.lowercase()
+                low.contains("exception") || low.contains("error") || low.contains("err") ||
+                    low.contains("refused") || low.contains("failed") || low.contains("fail")
+            }.map { it.filterNot { ch -> ch == '\r' } }
+            (errorLines.takeLast(2).ifEmpty { lines.filter { it.contains('|') }.takeLast(1) })
+                .joinToString(" ")
+                .take(180)
+                .ifBlank { "无详细日志" }
         }.getOrDefault("无日志输出")
+    }
+
+    /**
+     * 指定并发连接数的内置 Range 并发测速（支持 1~256 任意整数档位）。
+     * 所有档位使用相同的分块偏移步长、预热时长与采样窗口，严格串行执行不互抢带宽。
+     */
+    suspend fun measureConcurrentHttp(
+        url: String,
+        headers: Map<String, String>,
+        connections: Int,
+        durationMs: Long = 2000L,
+        warmupMs: Long = 700L,
+        maxBytes: Long = budgetBytes()
+    ): Long {
+        val n = connections.coerceIn(1, 256)
+        val stepBytes = 16L * 1024L * 1024L
+        val total = java.util.concurrent.atomic.AtomicLong(0L)
+        val lock = Any()
+        var sampleStartNs = 0L
+        var sampleBaseBytes = 0L
+        val calls = java.util.Collections.synchronizedList(mutableListOf<okhttp3.Call>())
+        val startWarmupNs = System.nanoTime()
+        val stopAtNs = startWarmupNs + (warmupMs + durationMs) * 1_000_000L
+        var endNs = stopAtNs
+
+        try {
+            kotlinx.coroutines.coroutineScope {
+            val jobs = (0 until n).map { idx ->
+                launch(Dispatchers.IO, start = CoroutineStart.DEFAULT) {
+                    val offset = idx * stepBytes
+                    val builder = Request.Builder().url(url).header("Range", "bytes=$offset-")
+                    headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
+                    val call = httpClient.newCall(builder.build())
+                    calls.add(call)
+                    runCatching {
+                        val res = call.execute()
+                        if (!res.isSuccessful) { res.close(); return@launch }
+                        val body = res.body ?: run { res.close(); return@launch }
+                        body.byteStream().use { input ->
+                            val buf = ByteArray(32 * 1024)
+                            while (System.nanoTime() < stopAtNs) {
+                                val read = input.read(buf)
+                                if (read <= 0) break
+                                val now = System.nanoTime()
+                                val t = total.addAndGet(read.toLong())
+                                synchronized(lock) {
+                                    if (sampleStartNs == 0L && now - startWarmupNs >= warmupMs * 1_000_000L) {
+                                        sampleStartNs = now
+                                        sampleBaseBytes = t
+                                    }
+                                }
+                                if (t >= maxBytes) break
+                            }
+                        }
+                    }
+                    runCatching { call.cancel() }
+                }
+            }
+            while (System.nanoTime() < stopAtNs) {
+                currentCoroutineContext().ensureActive()
+                if (total.get() >= maxBytes) break
+                delay(60L)
+            }
+            endNs = System.nanoTime()
+            calls.toList().forEach { runCatching { it.cancel() } }
+            jobs.forEach { it.join() }
+            }
+        } finally {
+            calls.toList().forEach { runCatching { it.cancel() } }
+        }
+        val delta: Long
+        val elapsedMs: Long
+        if (sampleStartNs > 0L) {
+            delta = (total.get() - sampleBaseBytes).coerceAtLeast(0L)
+            elapsedMs = ((endNs - sampleStartNs) / 1_000_000L).coerceAtLeast(1L)
+        } else {
+            delta = total.get()
+            elapsedMs = durationMs
+        }
+        if (delta <= 0L) throw IOException("并发 $n 连接未读取到数据（该源站可能不支持 Range 分段）")
+        return computeRate(delta, elapsedMs)
     }
 
     private fun computeRate(bytes: Long, elapsedMs: Long): Long =

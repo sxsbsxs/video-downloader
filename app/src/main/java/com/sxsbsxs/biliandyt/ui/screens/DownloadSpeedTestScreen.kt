@@ -52,6 +52,7 @@ internal fun DownloadSpeedTestScreen(
         mutableStateOf(clipText?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.take(500).orEmpty())
     }
     var testJob by remember { mutableStateOf<Job?>(null) }
+    var sweepMode by remember { mutableStateOf(0) }
 
     fun startTests() {
         if (testing) return
@@ -88,81 +89,111 @@ internal fun DownloadSpeedTestScreen(
                 }
                 targetLabel = target.label
                 val primaryUrl = target.streamUrls.first()
-                statusText = "正在测链路速度（每项拉满流量预算即提前停）…"
 
-                target.streamUrls.take(4).forEachIndexed { index, linkUrl ->
-                    val host = Uri.parse(linkUrl).host.orEmpty().ifBlank { "线路 ${index + 1}" }
-                    val row = try {
-                        val bps = tester.measureHttp(linkUrl, target.headers, 4500L)
+                if (sweepMode != 0) {
+                    val levels = if (sweepMode == 1) (1..16).toList()
+                    else listOf(1, 2, 4, 8, 16, 32, 64, 128, 256)
+                    statusText = "正在测单流基线…"
+                    results = results + runCatching {
+                        val bps = tester.measureHttp(primaryUrl, target.headers, 2400L)
+                        SpeedTestRow("builtin", "内置单流（对照基线）", "不加分段的单连接速度", bps, "builtin")
+                    }.getOrElse { failure ->
+                        SpeedTestRow("builtin", "内置单流（对照基线）", "测速失败", 0L, "builtin", failure.message?.take(80))
+                    }
+                    levels.forEachIndexed { idx, n ->
+                        statusText = "并发档位扫描 ${idx + 1}/${levels.size}：$n 连接（串行测，互不抢带宽）…"
+                        results = results + runCatching {
+                            val bps = tester.measureConcurrentHttp(primaryUrl, target.headers, connections = n, durationMs = 2000L, warmupMs = 700L)
+                            SpeedTestRow(
+                                id = "conc-$n",
+                                title = "内置分段并发 · $n 连接",
+                                subtitle = "Range 多连接并发 · 点「使用」应用 $n 并发",
+                                bytesPerSecond = bps,
+                                action = "builtin|$n"
+                            )
+                        }.getOrElse { failure ->
+                            SpeedTestRow("conc-$n", "内置分段并发 · $n 连接", "该档位测试失败", 0L, "builtin|$n", failure.message?.take(90))
+                        }
+                    }
+                    val bestConc = results.filter { it.error == null && it.action.startsWith("builtin|") }.maxByOrNull { it.bytesPerSecond }
+                    statusText = if (bestConc != null) "扫描完成 · 最快是 ${bestConc.title}，点右侧「使用」一键设为默认下载方式"
+                    else "扫描完成，但未找到可用并发档位"
+                } else {
+                    statusText = "正在测链路速度（每项拉满流量预算即提前停）…"
+                    target.streamUrls.take(2).forEachIndexed { index, linkUrl ->
+                        val host = Uri.parse(linkUrl).host.orEmpty().ifBlank { "线路 ${index + 1}" }
+                        val row = try {
+                            val bps = tester.measureHttp(linkUrl, target.headers, 2600L)
+                            SpeedTestRow(
+                                id = "link-$index",
+                                title = "链路 ${index + 1} · $host",
+                                subtitle = "链速参考（选择后使用内置直连方式下载）",
+                                bytesPerSecond = bps,
+                                action = "builtin"
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            SpeedTestRow(
+                                id = "link-$index",
+                                title = "链路 ${index + 1} · $host",
+                                subtitle = "链速测试失败",
+                                bytesPerSecond = 0L,
+                                action = "builtin",
+                                error = failure.message?.take(80) ?: "连接失败"
+                            )
+                        }
+                        results = results + row
+                    }
+
+                    statusText = "正在测下载器：内置原生…"
+                    results = results + runCatching {
+                        val bps = tester.measureHttp(primaryUrl, target.headers, 2600L)
                         SpeedTestRow(
-                            id = "link-$index",
-                            title = "链路 ${index + 1} · $host",
-                            subtitle = "链速参考（选择后使用内置直连方式下载）",
+                            id = "builtin",
+                            title = "内置原生下载器",
+                            subtitle = "App 自带单流直连 · 稳定兼容",
                             bytesPerSecond = bps,
                             action = "builtin"
+                        )
+                    }.getOrElse { failure ->
+                        SpeedTestRow("builtin", "内置原生下载器", "测速失败", 0L, "builtin", failure.message?.take(80))
+                    }
+
+                    statusText = "正在测下载器：Aria2c 8 线程…"
+                    results = results + try {
+                        val bps = tester.measureAria2c(primaryUrl, target.headers, connections = 8, durationMs = 3200L)
+                        SpeedTestRow(
+                            id = "aria2c",
+                            title = "Aria2c 多线程",
+                            subtitle = "8 连接并发分段下载 · 独立二进制运行",
+                            bytesPerSecond = bps,
+                            action = "aria2c"
                         )
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
-                        SpeedTestRow(
-                            id = "link-$index",
-                            title = "链路 ${index + 1} · $host",
-                            subtitle = "链速测试失败",
-                            bytesPerSecond = 0L,
-                            action = "builtin",
-                            error = failure.message?.take(80) ?: "连接失败"
-                        )
+                        SpeedTestRow("aria2c", "Aria2c 多线程", "本机运行失败", 0L, "aria2c", failure.message?.take(100))
                     }
-                    results = results + row
-                }
 
-                statusText = "正在测下载器：内置原生…"
-                results = results + runCatching {
-                    val bps = tester.measureHttp(primaryUrl, target.headers, 5000L)
-                    SpeedTestRow(
-                        id = "builtin",
-                        title = "内置原生下载器",
-                        subtitle = "App 自带单流直连 · 稳定兼容",
-                        bytesPerSecond = bps,
-                        action = "builtin"
-                    )
-                }.getOrElse { failure ->
-                    SpeedTestRow("builtin", "内置原生下载器", "测速失败", 0L, "builtin", failure.message?.take(80))
-                }
+                    statusText = "正在测下载器：Go 多线程加速…"
+                    results = results + try {
+                        val bps = tester.measureGoDownloader(primaryUrl, target.headers, durationMs = 3200L)
+                        SpeedTestRow(
+                            id = "go",
+                            title = "Go 多线程加速（gdl）",
+                            subtitle = "App 内置 Go 下载器 · 分块并发拉流",
+                            bytesPerSecond = bps,
+                            action = "go"
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        SpeedTestRow("go", "Go 多线程加速（gdl）", "本机运行失败", 0L, "go", failure.message?.take(100))
+                    }
 
-                statusText = "正在测下载器：Aria2c 8 线程…"
-                results = results + try {
-                    val bps = tester.measureAria2c(primaryUrl, target.headers, connections = 8, durationMs = 6000L)
-                    SpeedTestRow(
-                        id = "aria2c",
-                        title = "Aria2c 多线程",
-                        subtitle = "8 连接并发分段下载 · 独立二进制运行",
-                        bytesPerSecond = bps,
-                        action = "aria2c"
-                    )
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    SpeedTestRow("aria2c", "Aria2c 多线程", "本机运行失败", 0L, "aria2c", failure.message?.take(100))
+                    statusText = "测速完成 · 已按速度从高到低排序，点击任意一项即可使用"
                 }
-
-                statusText = "正在测下载器：Go 多线程加速…"
-                results = results + try {
-                    val bps = tester.measureGoDownloader(primaryUrl, target.headers, durationMs = 6000L)
-                    SpeedTestRow(
-                        id = "go",
-                        title = "Go 多线程加速（gdl）",
-                        subtitle = "App 内置 Go 下载器 · 分块并发拉流",
-                        bytesPerSecond = bps,
-                        action = "go"
-                    )
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    SpeedTestRow("go", "Go 多线程加速（gdl）", "本机运行失败", 0L, "go", failure.message?.take(100))
-                }
-
-                statusText = "测速完成 · 已按速度从高到低排序，点击任意一项即可使用"
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -267,6 +298,32 @@ internal fun DownloadSpeedTestScreen(
                         }
                     }
 
+                    item(key = "sweep-modes") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("测速模式（切换后点「开始测速」生效）", style = MaterialTheme.typography.labelMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = sweepMode == 0,
+                                    onClick = { if (!testing) sweepMode = 0 },
+                                    enabled = !testing,
+                                    label = { Text("下载器对比") }
+                                )
+                                FilterChip(
+                                    selected = sweepMode == 1,
+                                    onClick = { if (!testing) sweepMode = 1 },
+                                    enabled = !testing,
+                                    label = { Text("1~16 全测") }
+                                )
+                                FilterChip(
+                                    selected = sweepMode == 2,
+                                    onClick = { if (!testing) sweepMode = 2 },
+                                    enabled = !testing,
+                                    label = { Text("1~256 档位全测") }
+                                )
+                            }
+                        }
+                    }
+
                     item(key = "order-hint") {
                         val metered = remember { tester.isMeteredNetwork() }
                         val budgetMb = remember { (tester.budgetBytes() / (1024L * 1024L)).toInt() }
@@ -278,7 +335,9 @@ internal fun DownloadSpeedTestScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                "计时口径：跳过前 1 秒预热（建连握手与爬升期），只计后续稳定传输吞吐，各下载器对比公平。结果按速度从高到低排列，最快在最上方。",
+                                if (sweepMode == 1) "并发 1~16：1 到 16 每个连接数逐档全测一遍（共 16 档），每档统一 0.7 秒预热 + 2 秒采样，串行测不互抢带宽。"
+                                else if (sweepMode == 2) "并发 1~256 档位全测：按 1/2/4/8/16/32/64/128/256 共 9 个代表档测（256 个整数全跑要十几分钟且费流量），同样统一预热与窗口、串行测试。"
+                                else "计时口径：统一跳过前 0.7 秒预热，只计后续约 2.6 秒稳定吞吐；各下载器串行测试互不抢带宽，最快排最上方。",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
