@@ -136,10 +136,25 @@ fun HomeScreen(
         recentQueries.filter { it.value.trim() != url.trim() }.take(8)
     }
 
+    val nowCal = java.util.Calendar.getInstance()
+    val dayFmt = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault())
+    val todayKey = dayFmt.format(nowCal.time)
+    nowCal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+    val yesterdayKey = dayFmt.format(nowCal.time)
+    val groupedRecent = remember(recent) {
+        val map = linkedMapOf<String, MutableList<DownloadTask>>()
+        recent.forEach { item ->
+            val key = dayFmt.format(java.util.Date(item.updatedAt))
+            val label = if (key == todayKey) "今天" else if (key == yesterdayKey) "昨天" else "更早"
+            map.getOrPut(label) { mutableListOf() }.add(item)
+        }
+        map.toList()
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Column(
@@ -170,34 +185,18 @@ fun HomeScreen(
                     trailingIcon = {
                         if (url.isNotBlank()) {
                             IconButton(onClick = { onUrlChange("") }, modifier = Modifier.size(48.dp)) {
-                                Icon(
-                                    Icons.Outlined.Close,
-                                    contentDescription = "清空链接",
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Icon(Icons.Outlined.Close, contentDescription = "清空链接", modifier = Modifier.size(20.dp))
                             }
                         } else {
                             IconButton(onClick = pasteFromClipboard, modifier = Modifier.size(48.dp)) {
-                                Icon(
-                                    Icons.Outlined.ContentPaste,
-                                    contentDescription = "粘贴剪贴板链接",
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Icon(Icons.Outlined.ContentPaste, contentDescription = "粘贴剪贴板链接", modifier = Modifier.size(20.dp))
                             }
                         }
                     },
                     isError = inputTone == StatusTone.ERROR,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Go
-                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(
-                        onGo = {
-                            if (links.isNotEmpty()) {
-                                submitting = true
-                                onAdd()
-                            }
-                        }
+                        onGo = { if (links.isNotEmpty()) { submitting = true; onAdd() } }
                     ),
                     shape = PillShape,
                     textStyle = MaterialTheme.typography.bodyMedium,
@@ -215,127 +214,112 @@ fun HomeScreen(
                 if (inputTone == StatusTone.ERROR) {
                     Text(
                         inputFeedback,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-
-                if (url.isBlank() && clipboardUrl != null) {
+                } else if (url.isBlank() && clipboardUrl != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Outlined.ContentPaste,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
                         Text(
-                            "剪贴板有链接：${hostOf(clipboardUrl)}",
-                            style = MaterialTheme.typography.bodySmall,
+                            "剪贴板检测到可下载链接",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            overflow = TextOverflow.Ellipsis
                         )
                         TextButton(
                             onClick = { onUrlChange(clipboardUrl) },
-                            contentPadding = PaddingValues(horizontal = 8.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) { Text("填入") }
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Button(
+                    onClick = { submitting = true; onAdd() },
+                    enabled = links.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) {
-                    FilledTonalButton(
-                        onClick = { importTextLauncher.launch(arrayOf("text/plain", "*/*")) },
-                        modifier = Modifier.height(52.dp),
-                        shape = PillShape,
-                        contentPadding = PaddingValues(horizontal = 12.dp)
-                    ) {
-                        Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("导入文件", maxLines = 1)
-                    }
-                    Button(
-                        onClick = { submitting = true; onAdd() },
-                        enabled = links.isNotEmpty(),
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        shape = PillShape
-                    ) {
-                        Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("解析并下载", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("解析并下载", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                }
+                TextButton(
+                    onClick = { importTextLauncher.launch(arrayOf("text/plain", "*/*")) },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("从文件导入链接", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
         if (visibleQueries.isNotEmpty()) {
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        "最近输入",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(visibleQueries, key = { it.value }) { recentQuery ->
-                            RecentQueryCard(
-                                item = recentQuery,
-                                onReuse = { onUrlChange(recentQuery.value) },
-                                onDelete = { onDeleteRecentQuery(recentQuery.value) }
-                            )
-                        }
-                    }
-                }
+            item(key = "recent-inputs-header") {
+                Text(
+                    "最近输入",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 2.dp)
+                )
+            }
+            items(visibleQueries.take(3), key = { "q-" + it.value }) { recentQuery ->
+                RecentQueryCard(
+                    item = recentQuery,
+                    onReuse = { onUrlChange(recentQuery.value) },
+                    onDelete = { onDeleteRecentQuery(recentQuery.value) }
+                )
             }
         }
 
-        item {
+        item(key = "recent-downloads-header") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     "最近下载",
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                     maxLines = 1
                 )
                 if (recent.isNotEmpty()) {
                     TextButton(
                         onClick = onShowDownloads,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) { Text("查看全部", maxLines = 1) }
                 }
             }
         }
 
-        if (recent.isEmpty()) {
-            item {
+        if (groupedRecent.isEmpty()) {
+            item(key = "recent-empty") {
                 Text(
                     "暂无下载记录",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 8.dp)
                 )
             }
         } else {
-            items(recent.take(4), key = { it.id }) { task ->
-                RecentMediaCard(task = task, onClick = onShowDownloads)
+            groupedRecent.forEach { (label, itemsInGroup) ->
+                item(key = "group-" + label) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 2.dp)
+                    )
+                }
+                items(itemsInGroup, key = { it.id }) { task ->
+                    RecentMediaCard(task = task, onClick = onShowDownloads)
+                }
             }
         }
     }

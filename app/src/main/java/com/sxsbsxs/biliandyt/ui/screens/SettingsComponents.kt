@@ -70,12 +70,18 @@ internal fun SettingsEntry(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.d14)
     ) {
-        Icon(
-            page.icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(Dimens.d24)
-        )
+        Box(
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                page.icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(Dimens.d24)
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
             Text(page.title, style = MaterialTheme.typography.bodyLarge)
             Text(
@@ -119,17 +125,23 @@ internal fun SettingsRootActionRow(
             .bringIntoViewRequester(requester)
             .heightIn(min = Dimens.d64)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (focused) Modifier.border(BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .background(if (focused) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+
             .clickable(onClick = onClick)
             .padding(horizontal = Dimens.d16, vertical = Dimens.d8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.d14)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(Dimens.d24))
+        Box(
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(Dimens.d24))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(Dimens.d20))
     }
@@ -171,16 +183,21 @@ internal fun SettingsGroup(
             requester.bringIntoView()
         }
     }
-    SectionCard(
-        modifier = Modifier.then(
+    Column(
+        modifier = Modifier.fillMaxWidth().then(
             if (sectionId != null) Modifier.bringIntoViewRequester(requester) else Modifier
         ),
-        title = title,
-        borderColor = if (danger) MaterialTheme.colorScheme.error else if (focused) MaterialTheme.colorScheme.primary else null
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+        )
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.tight),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
             content = content
         )
     }
@@ -202,14 +219,14 @@ internal fun SettingsSwitchRow(
             requester.bringIntoView()
         }
     }
-    val shape = AppShapes.small
+    val shape = MaterialTheme.shapes.medium
     Row(
         Modifier.fillMaxWidth()
             .bringIntoViewRequester(requester)
             .heightIn(min = Dimens.d48)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (focused) Modifier.border(BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .background(if (focused) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(horizontal = Dimens.d12, vertical = Dimens.d8),
         verticalAlignment = Alignment.CenterVertically,
@@ -279,13 +296,13 @@ internal fun InfoRow(title: String, value: String) {
             requester.bringIntoView()
         }
     }
-    val shape = AppShapes.small
+    val shape = MaterialTheme.shapes.medium
     Column(
         modifier = Modifier.fillMaxWidth()
             .bringIntoViewRequester(requester)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(if (focused) Modifier.border(BorderStroke(Dimens.d1, MaterialTheme.colorScheme.primary), shape) else Modifier)
+            .background(if (focused) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+
             .padding(horizontal = Dimens.d12, vertical = Dimens.d8),
         verticalArrangement = Arrangement.spacedBy(Dimens.d3)
     ) {

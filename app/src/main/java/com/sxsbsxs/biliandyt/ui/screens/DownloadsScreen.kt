@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import androidx.activity.compose.BackHandler
 import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
 import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import com.sxsbsxs.biliandyt.ui.components.SecondaryButton
@@ -139,6 +140,8 @@ fun DownloadsScreen(
         selectedIds = emptySet()
     }
 
+    BackHandler(enabled = selectionMode) { exitSelection() }
+
     fun toggleSelection(id: String) {
         selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
     }
@@ -172,6 +175,12 @@ fun DownloadsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (selectionMode) {
+                    IconButton(
+                        onClick = { exitSelection() },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = "退出多选")
+                    }
                     Text(
                         "已选 ${selectedIds.size} 项",
                         style = MaterialTheme.typography.titleMedium,

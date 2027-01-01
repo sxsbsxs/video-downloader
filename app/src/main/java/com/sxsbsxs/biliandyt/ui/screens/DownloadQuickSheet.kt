@@ -1,5 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import android.os.StatFs
 import androidx.compose.animation.animateColorAsState
@@ -75,6 +77,7 @@ fun DownloadQuickSheet(
 ) {
     val context = LocalContext.current
     val settingsStore = remember(context) { AppSettingsStore(context) }
+    val scope = rememberCoroutineScope()
     val sheetSettings by settingsStore.youtubeSettings.collectAsState(initial = null)
     val uriHandler = LocalUriHandler.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -94,6 +97,7 @@ fun DownloadQuickSheet(
     var biliInfo by remember(input) { mutableStateOf<BiliMediaInfo?>(null) }
     var probing by remember(input) { mutableStateOf(false) }
     var probeError by remember(input) { mutableStateOf<String?>(null) }
+    var probeRetryNonce by remember(input) { mutableIntStateOf(0) }
 
     var titleInput by remember(input) { mutableStateOf("") }
     var authorInput by remember(input) { mutableStateOf("") }
@@ -106,10 +110,11 @@ fun DownloadQuickSheet(
     var scheduleLabel by remember { mutableStateOf<String?>(null) }
     var scheduleMenuExpanded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(singleUrl, sheetSettings) {
+    LaunchedEffect(singleUrl, sheetSettings?.dontFetchData, probeRetryNonce) {
         val settings = sheetSettings ?: return@LaunchedEffect
         if (singleUrl != null && !settings.dontFetchData) {
             probing = true
+            probeError = null
             if (isBili) {
                 runCatching { onProbeBilibili(singleUrl) }
                     .onSuccess { info ->
@@ -225,7 +230,7 @@ fun DownloadQuickSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Box(
@@ -263,7 +268,7 @@ fun DownloadQuickSheet(
             ) {
                 if (singleUrl != null) {
                     Box(
-                        Modifier.size(88.dp, 62.dp).clip(RoundedCornerShape(16.dp))
+                        Modifier.size(88.dp, 62.dp).clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
@@ -287,7 +292,7 @@ fun DownloadQuickSheet(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = headerTitle,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -342,19 +347,15 @@ fun DownloadQuickSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
-                ) {
-                    Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        tabs.forEachIndexed { index, title ->
-                            SheetSegmentedTab(
-                                label = title,
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                modifier = Modifier.weight(1f)
-                            )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    tabs.forEachIndexed { index, title ->
+                        SegmentedButton(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -363,6 +364,31 @@ fun DownloadQuickSheet(
                     Modifier.fillMaxWidth().heightIn(max = 390.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (probeError != null && selectedTab != customTabIndex && singleUrl != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.errorContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    probeError.orEmpty(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                TextButton(
+                                    onClick = { probeRetryNonce++ },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) { Text("重试") }
+                            }
+                        }
+                    }
                     if (selectedTab == customTabIndex) {
                         OutlinedTextField(
                             value = commandInput,
@@ -487,6 +513,54 @@ fun DownloadQuickSheet(
                             )
                         }
 
+                        sheetSettings?.let { current ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    Text(
+                                        "下载选项",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 12.dp, top = 4.dp)
+                                    )
+                                    QuickSheetSwitchRow(
+                                        title = if (isBili) "下载字幕" else "内嵌字幕",
+                                        checked = if (isBili) current.biliDownloadSubtitles else current.embedSubtitles
+                                    ) { value ->
+                                        scope.launch {
+                                            settingsStore.setYoutubeSettings(
+                                                if (isBili) current.copy(biliDownloadSubtitles = value)
+                                                else current.copy(embedSubtitles = value)
+                                            )
+                                        }
+                                    }
+                                    QuickSheetSwitchRow(
+                                        title = if (isBili) "下载封面" else "内嵌封面",
+                                        checked = if (isBili) current.biliDownloadCover else current.embedThumbnail
+                                    ) { value ->
+                                        scope.launch {
+                                            settingsStore.setYoutubeSettings(
+                                                if (isBili) current.copy(biliDownloadCover = value)
+                                                else current.copy(embedThumbnail = value)
+                                            )
+                                        }
+                                    }
+                                    if (isBili) {
+                                        QuickSheetSwitchRow(
+                                            title = "下载弹幕",
+                                            checked = current.biliDownloadDanmaku
+                                        ) { value ->
+                                            scope.launch {
+                                                settingsStore.setYoutubeSettings(current.copy(biliDownloadDanmaku = value))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -579,5 +653,31 @@ fun DownloadQuickSheet(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun QuickSheetSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

@@ -34,7 +34,7 @@ fun SectionCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
@@ -98,7 +98,7 @@ fun TaskCard(
                 Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
             } else Modifier
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = background,
         tonalElevation = Dimens.d0
     ) {

@@ -597,44 +597,58 @@ fun SettingsScreen(
                                 SettingsPage.UPDATING -> "应用更新、yt-dlp 运行时与版本信息"
                             }
                         }
-                        val primaryPages = listOf(
-                            SettingsPage.ACCOUNTS,
-                            SettingsPage.DOWNLOAD,
-                            SettingsPage.PROCESSING,
-                            SettingsPage.QUEUE
-                        )
-                        SettingsGroup("账号与下载", sectionId = "root.download") {
-                            primaryPages.forEachIndexed { index, entry ->
-                                SettingsEntry(
-                                    page = entry,
-                                    summary = summaryFor(entry),
-                                    first = index == 0,
-                                    last = index == primaryPages.lastIndex
-                                ) {
-                                    page = entry
-                                    focusTarget = null
-                                }
+                        SettingsGroup("下载与画质", sectionId = "root.download") {
+                            SettingsEntry(
+                                page = SettingsPage.DOWNLOAD, summary = summaryFor(SettingsPage.DOWNLOAD),
+                                first = true, last = false
+                            ) { page = SettingsPage.DOWNLOAD; focusTarget = null }
+                            SettingsEntry(
+                                page = SettingsPage.PROCESSING, summary = summaryFor(SettingsPage.PROCESSING),
+                                first = false, last = true
+                            ) { page = SettingsPage.PROCESSING; focusTarget = null }
+                        }
+                        SettingsGroup("网络与并发", sectionId = "root.network") {
+                            SettingsEntry(
+                                page = SettingsPage.NETWORK, summary = summaryFor(SettingsPage.NETWORK),
+                                first = true, last = false
+                            ) { page = SettingsPage.NETWORK; focusTarget = null }
+                            SettingsEntry(
+                                page = SettingsPage.QUEUE, summary = summaryFor(SettingsPage.QUEUE),
+                                first = false, last = true
+                            ) { page = SettingsPage.QUEUE; focusTarget = null }
+                        }
+                        SettingsGroup("存储与目录", sectionId = "root.storage") {
+                            SettingsRootActionRow(
+                                title = "存储位置与临时文件",
+                                summary = summaryFor(SettingsPage.DOWNLOAD),
+                                icon = Icons.Outlined.Folder,
+                                first = true,
+                                last = true,
+                                targetTitle = "存储位置与临时文件"
+                            ) {
+                                focusTarget = SettingsSearchTarget(sectionId = "download.path")
+                                page = SettingsPage.DOWNLOAD
                             }
                         }
-
-                        val systemPages = listOf(
-                            SettingsPage.APPEARANCE,
-                            SettingsPage.NETWORK,
-                            SettingsPage.ADVANCED,
-                            SettingsPage.UPDATING
-                        )
-                        SettingsGroup("外观、网络与系统", sectionId = "root.system") {
-                            systemPages.forEachIndexed { index, entry ->
-                                SettingsEntry(
-                                    page = entry,
-                                    summary = summaryFor(entry),
-                                    first = index == 0,
-                                    last = index == systemPages.lastIndex
-                                ) {
-                                    page = entry
-                                    focusTarget = null
-                                }
-                            }
+                        SettingsGroup("账号与高级调试", sectionId = "root.accounts") {
+                            SettingsEntry(
+                                page = SettingsPage.ACCOUNTS, summary = summaryFor(SettingsPage.ACCOUNTS),
+                                first = true, last = false
+                            ) { page = SettingsPage.ACCOUNTS; focusTarget = null }
+                            SettingsEntry(
+                                page = SettingsPage.ADVANCED, summary = summaryFor(SettingsPage.ADVANCED),
+                                first = false, last = true
+                            ) { page = SettingsPage.ADVANCED; focusTarget = null }
+                        }
+                        SettingsGroup("外观、更新与系统", sectionId = "root.system") {
+                            SettingsEntry(
+                                page = SettingsPage.APPEARANCE, summary = summaryFor(SettingsPage.APPEARANCE),
+                                first = true, last = false
+                            ) { page = SettingsPage.APPEARANCE; focusTarget = null }
+                            SettingsEntry(
+                                page = SettingsPage.UPDATING, summary = summaryFor(SettingsPage.UPDATING),
+                                first = false, last = true
+                            ) { page = SettingsPage.UPDATING; focusTarget = null }
                         }
 
                         SettingsGroup("备份与恢复", sectionId = "root.backup") {
