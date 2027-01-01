@@ -140,8 +140,14 @@ internal fun DownloadSpeedTestScreen(
                         sweepMode == 2 -> 4L * 1024L * 1024L
                         else -> tester.budgetBytes()
                     }
+                    var usedBytes = 0L
                     levels.forEachIndexed { idx, n ->
-                        statusText = "正在测 $n 个连接（第 ${idx + 1}/${levels.size} 个）…"
+                        val estText = if (usedBytes > 0L && idx > 0) {
+                            val avgMb = usedBytes.toDouble() / idx / (1024.0 * 1024.0)
+                            val estTotal = avgMb * levels.size
+                            " · 已用约 ${(usedBytes / 1024 / 1024)}MB，预计全程约 ${estTotal.toInt()}MB"
+                        } else " · 每项约 1~4MB"
+                        statusText = "正在测 $n 个连接（第 ${idx + 1}/${levels.size} 个）$estText"
                         val bestSoFar = results.filter { it.error == null }.maxOfOrNull { it.bytesPerSecond } ?: 0L
                         results = results + runCatching {
                             val bps = tester.measureConcurrentHttp(
@@ -152,6 +158,7 @@ internal fun DownloadSpeedTestScreen(
                                 bestBpsSoFar = bestSoFar,
                                 maxBytes = perItemCap
                             )
+                            usedBytes += tester.lastConcurrentBytes
                             SpeedTestRow(
                                 id = "conc-$n",
                                 title = "并发 $n 个连接",
@@ -403,7 +410,7 @@ internal fun DownloadSpeedTestScreen(
                             Text(
                                 if (sweepMode == 3) "自动找最快并发：挑几个关键并发数测一下（最多测 7 次），每次测的时长一样，大约 9 秒找出最快的连接数。"
                                 else if (sweepMode == 1) "1~16 全测：从 1 到 16 个连接，每个数字都测一遍，大约 20 秒测完。"
-                                else if (sweepMode == 2) "1~256 全测：从 1 到 256 个连接，256 个数字一个不落全测一遍。大概需要 3~5 分钟，明显慢的项会自动提前结束省时间，中途可以随时点右上角「停止」。"
+                                else if (sweepMode == 2) "1~256 全测：1 到 256 每个数字都测。流量预估：每项上限 ${if (tester.isMeteredNetwork()) "2MB（共最多约 512MB）" else "4MB（极端全跑满上限约 1GB）"}，正常会自动快跳，实际大多约 200~400MB；测的时候上方会实时显示已用和预计总流量。可随时点右上角「停止」。"
                                 else "下载器对比：分别测内置、Aria2c、Go 三个下载器的速度，一个测完再测下一个，大约 10 秒出结果。",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

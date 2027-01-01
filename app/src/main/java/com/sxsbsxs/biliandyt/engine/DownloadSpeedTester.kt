@@ -69,6 +69,38 @@ class DownloadSpeedTester(context: Context) {
         .followSslRedirects(true)
         .build()
 
+    /** 并发扫描专用客户端：不设 maxRequests/maxRequestsPerHost 队列上限，避免高并发档位被静默压到 16 连接。 */
+    private val scanHttpClient = httpClient.newBuilder()
+        .dispatcher(Dispatcher().apply {
+            maxRequests = 1024
+            maxRequestsPerHost = 1024
+        })
+        .connectionPool(okhttp3.ConnectionPool(256, 2, TimeUnit.MINUTES))
+        .build()
+
+    private val probeLock = Any()
+    private var cachedProbeUrl: String? = null
+    private var cachedProbeLen: Long = -1L
+
+    /** 单字节 Range 探测媒体总字节数（同一 URL 缓存，整轮扫描只请求一次）。 */
+    private fun probeTotalLength(url: String, headers: Map<String, String>): Long {
+        synchronized(probeLock) {
+            if (cachedProbeUrl == url) return cachedProbeLen
+            val len = runCatching {
+                val builder = Request.Builder().url(url).header("Range", "bytes=0-0")
+                headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
+                scanHttpClient.newCall(builder.build()).execute().use { res ->
+                    val fromRange = res.header("Content-Range")?.substringAfterLast('/', "")?.trim()?.toLongOrNull()
+                    if (fromRange != null && fromRange > 0L) fromRange
+                    else res.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L } ?: -1L
+                }
+            }.getOrDefault(-1L)
+            cachedProbeUrl = url
+            cachedProbeLen = len
+            return len
+        }
+    }
+
     fun isMeteredNetwork(): Boolean {
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
         return runCatching { cm?.isActiveNetworkMetered ?: false }.getOrDefault(false)
@@ -431,6 +463,10 @@ class DownloadSpeedTester(context: Context) {
         }.getOrDefault("无日志输出")
     }
 
+    @Volatile
+    var lastConcurrentBytes: Long = 0L
+        private set
+
     /**
      * 指定并发连接数的内置 Range 并发测速（支持 1~256 任意整数档位）。
      * 所有档位使用相同的分块偏移步长、预热时长与采样窗口，严格串行执行不互抢带宽。
@@ -446,7 +482,7 @@ class DownloadSpeedTester(context: Context) {
         maxBytes: Long = budgetBytes()
     ): Long {
         val n = connections.coerceIn(1, 256)
-        val stepBytes = 16L * 1024L * 1024L
+        val fileSize = probeTotalLength(url, headers)
         val total = java.util.concurrent.atomic.AtomicLong(0L)
         val lock = Any()
         var sampleStartNs = 0L
@@ -460,10 +496,15 @@ class DownloadSpeedTester(context: Context) {
             kotlinx.coroutines.coroutineScope {
             val jobs = (0 until n).map { idx ->
                 launch(Dispatchers.IO, start = CoroutineStart.DEFAULT) {
-                    val offset = idx * stepBytes
+                    // 按已知文件大小把文件均分为 n 段，保证每个连接起点都落在文件内，绝不触发 416
+                    val offset = if (fileSize > 0L) {
+                        ((fileSize / n) * idx + (idx * (fileSize % n)) / n).coerceIn(0L, fileSize - 1L)
+                    } else {
+                        (idx % 16) * 2L * 1024L * 1024L
+                    }
                     val builder = Request.Builder().url(url).header("Range", "bytes=$offset-")
                     headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
-                    val call = httpClient.newCall(builder.build())
+                    val call = scanHttpClient.newCall(builder.build())
                     calls.add(call)
                     runCatching {
                         val res = call.execute()
@@ -520,6 +561,7 @@ class DownloadSpeedTester(context: Context) {
             delta = total.get()
             elapsedMs = durationMs
         }
+        lastConcurrentBytes = total.get()
         if (delta <= 0L) throw IOException("并发 $n 连接未读取到数据（该源站可能不支持 Range 分段）")
         return computeRate(delta, elapsedMs)
     }
