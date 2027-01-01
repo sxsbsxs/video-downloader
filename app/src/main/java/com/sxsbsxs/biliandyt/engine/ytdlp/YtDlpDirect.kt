@@ -100,15 +100,47 @@ object YtDlpDirect {
 
     private val PYTHON_SOURCE = """
 import yt_dlp
-from yt_dlp.options import parseOpts
+from yt_dlp import parse_options
+from yt_dlp.globals import plugin_dirs
+from yt_dlp.plugins import load_all_plugins
+
+try:
+    from java.lang import Thread as _JavaThread
+except Exception:
+    _JavaThread = None
+
+
+def _is_interrupted():
+    if _JavaThread is None:
+        return False
+    try:
+        return bool(_JavaThread.currentThread().isInterrupted())
+    except Exception:
+        return False
+
+
+def _check_cancelled():
+    if _is_interrupted():
+        raise yt_dlp.utils.DownloadError('Download cancelled by user')
 
 
 def _to_params(cli_flags, output_template):
     flags = [str(flag) for flag in list(cli_flags or []) if str(flag)]
-    _, parsed, _ = parseOpts(flags, ignore_config_files=True)
-    params = dict(parsed) if isinstance(parsed, dict) else dict(vars(parsed))
+    parsed = parse_options(['--ignore-config'] + flags)
+    opts = parsed[1]
+    params = dict(parsed[3] or {})
     if output_template:
         params['outtmpl'] = {'default': str(output_template)}
+    if not params.get('outtmpl'):
+        params['outtmpl'] = {'default': '%(title)s [%(id)s].%(ext)s'}
+    ffmpeg_location = getattr(opts, 'ffmpeg_location', None)
+    if ffmpeg_location:
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+        FFmpegPostProcessor._ffmpeg_location.set(str(ffmpeg_location))
+    plugin_dir_values = getattr(opts, 'plugin_dirs', None)
+    if plugin_dir_values:
+        plugin_dirs.value = list(plugin_dir_values)
+        load_all_plugins()
     return params
 
 
@@ -169,6 +201,7 @@ def _run(url, output_template, cli_flags, progress_callback, log_callback):
     params.setdefault('logger', _Logger())
 
     def hook(data):
+        _check_cancelled()
         status = data.get('status')
         if status == 'finished':
             state['percent'] = 100.0
