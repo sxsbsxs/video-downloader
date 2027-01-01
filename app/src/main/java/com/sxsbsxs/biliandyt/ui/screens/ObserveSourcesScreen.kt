@@ -260,9 +260,24 @@ fun ObserveSourcesScreen(
                                     persist(sources.map { if (it.id == source.id) it.copy(enabled = checked) else it })
                                 })
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (source.autoDownload) AssistChip(onClick = {}, enabled = false, label = { Text("自动下载") })
-                                if (source.audioOnly) AssistChip(onClick = {}, enabled = false, label = { Text("仅音频") })
+                            if (source.autoDownload || source.audioOnly) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(source.autoDownload to "自动下载", source.audioOnly to "仅音频")
+                                        .filter { it.first }
+                                        .forEach { (_, label) ->
+                                            Surface(
+                                                shape = MaterialTheme.shapes.small,
+                                                color = MaterialTheme.colorScheme.secondaryContainer
+                                            ) {
+                                                Text(
+                                                    label,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
+                                            }
+                                        }
+                                }
                             }
                             Text(
                                 (source.lastCheckedAt?.let { "上次检查 " + SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(it)) }
@@ -284,14 +299,14 @@ fun ObserveSourcesScreen(
                                     Text(if (source.id in checkingIds) "检查中" else "立即检查", style = MaterialTheme.typography.labelMedium)
                                 }
                                 Spacer(Modifier.weight(1f))
-                                IconButton(onClick = { editing = source; showAdd = true }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "编辑订阅", modifier = Modifier.size(18.dp))
+                                IconButton(onClick = { editing = source; showAdd = true }) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = "编辑订阅", modifier = Modifier.size(20.dp))
                                 }
                                 IconButton(onClick = {
                                     persist(sources.filterNot { it.id == source.id })
-                                }, modifier = Modifier.size(36.dp)) {
+                                }) {
                                     Icon(Icons.Outlined.Delete, contentDescription = "删除订阅",
-                                        tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                        tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }

@@ -190,19 +190,23 @@ fun LogDetailScreen(
         ) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
                 if (log.isBlank()) {
-                    Text(
-                        "暂无日志。任务开始执行后，引擎输出会显示在这里。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "暂无日志。任务开始执行后，引擎输出会显示在这里。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
                 } else {
                     SelectionContainer {
                         Text(
                             log,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.5.sp,
-                                lineHeight = 17.sp
+                                fontFamily = FontFamily.Monospace
                             )
                         )
                     }

@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -75,13 +77,13 @@ fun CommandTemplatesScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = { creatingNew = true; showEditor = null },
-                        shape = RoundedCornerShape(13.dp)
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("新建模板")
                     }
-                    OutlinedButton(onClick = { showPresets = true }, shape = RoundedCornerShape(13.dp)) {
+                    OutlinedButton(onClick = { showPresets = true }, shape = MaterialTheme.shapes.medium) {
                         Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("快捷预设")
@@ -97,15 +99,31 @@ fun CommandTemplatesScreen(
             }
             notice?.let { text ->
                 item {
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
-                        Text(text, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall)
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(text, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { notice = null }) { Text("知道了") }
+                        }
                     }
                 }
             }
             if (settings.commandTemplates.isEmpty()) {
                 item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Outlined.Terminal, contentDescription = null,
+                            modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                         Text("还没有命令模板", style = MaterialTheme.typography.titleMedium)
                         Text("可点击上方“快捷预设”一键添加常用参数组合。",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -114,52 +132,65 @@ fun CommandTemplatesScreen(
             } else {
                 items(settings.commandTemplates, key = { it.id }) { template ->
                     val selected = settings.selectedCommandTemplateId == template.id
-                    Column(
-                        Modifier.fillMaxWidth().clickable {
+                    Surface(
+                        onClick = {
                             onSettingsChange(settings.copy(
                                 selectedCommandTemplateId = if (selected) "" else template.id
                             ))
-                        }.padding(vertical = 8.dp)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                template.name,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (selected) {
-                                Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                    Text("使用中", Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    template.name,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (selected) {
+                                    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                        Text("使用中", Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    }
+                                }
+                                IconButton(onClick = { showEditor = template; creatingNew = false }) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = "编辑模板", modifier = Modifier.size(20.dp))
+                                }
+                                IconButton(onClick = {
+                                    val remaining = settings.commandTemplates.filterNot { it.id == template.id }
+                                    runCatching { YoutubeSettingsValidation.normalizeCommandTemplates(remaining) }
+                                        .onSuccess {
+                                            onSettingsChange(settings.copy(
+                                                commandTemplates = remaining,
+                                                selectedCommandTemplateId = if (selected) "" else settings.selectedCommandTemplateId
+                                            ))
+                                        }
+                                        .onFailure { notice = it.message }
+                                }) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = "删除模板",
+                                        tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                                 }
                             }
-                            IconButton(onClick = { showEditor = template; creatingNew = false }, modifier = Modifier.size(38.dp)) {
-                                Icon(Icons.Outlined.Edit, contentDescription = "编辑模板", modifier = Modifier.size(19.dp))
-                            }
-                            IconButton(onClick = {
-                                val remaining = settings.commandTemplates.filterNot { it.id == template.id }
-                                runCatching { YoutubeSettingsValidation.normalizeCommandTemplates(remaining) }
-                                    .onSuccess {
-                                        onSettingsChange(settings.copy(
-                                            commandTemplates = remaining,
-                                            selectedCommandTemplateId = if (selected) "" else settings.selectedCommandTemplateId
-                                        ))
-                                    }
-                                    .onFailure { notice = it.message }
-                            }, modifier = Modifier.size(38.dp)) {
-                                Icon(Icons.Outlined.Delete, contentDescription = "删除模板",
-                                    tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(19.dp))
-                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                template.arguments,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "- " + template.arguments,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace, fontSize = 13.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
