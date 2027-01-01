@@ -1,9 +1,19 @@
 package com.sxsbsxs.biliandyt.engine
 
+import kotlinx.coroutines.flow.first
+import java.util.UUID
+import com.sxsbsxs.biliandyt.security.YoutubeCookieProfileStore
+import com.sxsbsxs.biliandyt.security.NetscapeCookieCodec
+import com.sxsbsxs.biliandyt.security.CookieAccount
+import com.sxsbsxs.biliandyt.engine.ytdlp.YtdlpPoTokenServer
+import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpPythonOptions
+import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpProbeOptions
+import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpPluginInstaller
+import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpJavaScriptRuntime
+import com.sxsbsxs.biliandyt.data.settings.AppSettingsStore
 import android.content.Context
 import android.system.Os
 import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
 import com.sxsbsxs.biliandyt.engine.bilibili.BiliDownloadEngine
 import com.sxsbsxs.biliandyt.engine.ytdlp.GoDownloaderRuntime
 import com.sxsbsxs.biliandyt.security.CookieVault
@@ -80,24 +90,70 @@ class DownloadSpeedTester(context: Context) {
                 )
             }
             if (!Python.isStarted()) {
-                Python.start(AndroidPlatform(appContext))
+                val detail = com.sxsbsxs.biliandyt.BiliAndYtApplication.ytDlpInitializationError
+                throw IllegalStateException(detail?.let { "yt-dlp 初始化失败：$it" } ?: "yt-dlp 运行时尚未就绪，请重启应用后再试。")
             }
+            // 与主解析 YtDlpMetadataProbe 完全同源：同一套 Cookie、代理、extractor_args、JS 运行时与 PO Token。
+            val settings = AppSettingsStore(appContext).youtubeSettings.first()
+            val pluginDirectories = YtDlpPluginInstaller.install(appContext)
+            val quickJsPath = if (YtDlpProbeOptions.isYoutubeUrl(sourceUrl)) {
+                YtDlpJavaScriptRuntime.quickJsPath(appContext)
+            } else {
+                null
+            }
+            val options = YtDlpProbeOptions.build(
+                settings = settings,
+                pluginDirectories = pluginDirectories.map { it.absolutePath },
+                url = sourceUrl,
+                playlist = false,
+                quickJsPath = quickJsPath
+            )
+            options["format"] = "bv*/b/best"
+
+            val cookieVault = CookieVault(appContext)
+            val cookieProfiles = YoutubeCookieProfileStore(appContext)
+            var cookieFile: File? = null
             val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "speed-url-resolve").apply { isDaemon = true } }
+            var poTokenLease: AutoCloseable? = null
             try {
+                if (settings.useCookies) {
+                    val cookieText = if (YtDlpProbeOptions.isYoutubeUrl(sourceUrl)) {
+                        cookieProfiles.readEnabledCookieText() ?: cookieVault.read(CookieAccount.YOUTUBE)
+                    } else {
+                        cookieProfiles.readEnabledCookieTextForUrl(sourceUrl)
+                    }
+                    cookieText?.takeIf(String::isNotBlank)?.let { cookie ->
+                        if (NetscapeCookieCodec.parse(cookie).isNotEmpty()) {
+                            cookieFile = File(appContext.cacheDir, "speed-probe-" + UUID.randomUUID() + ".cookies.txt").apply {
+                                writeText(cookie.trimEnd() + "\n", Charsets.UTF_8)
+                                setReadable(false, false)
+                                setReadable(true, true)
+                            }
+                            options["cookiefile"] = cookieFile!!.absolutePath
+                        } else {
+                            val headers = (options["http_headers"] as? Map<String, String>).orEmpty()
+                            options["http_headers"] = headers + ("Cookie" to cookie)
+                        }
+                    }
+                }
+                val pyInstance = Python.getInstance()
+                if (settings.autoPoTokenProvider && YtDlpProbeOptions.isYoutubeUrl(sourceUrl)) {
+                    poTokenLease = runCatching { YtdlpPoTokenServer.acquire(appContext, pyInstance) }.getOrNull()
+                }
+                val pythonOptions = YtDlpPythonOptions.toPythonDict(pyInstance, options)
                 val future = executor.submit<String> {
-                    val py = Python.getInstance()
-                    val module = py.getModule("types").callAttr("ModuleType", "biliandyt_speed_resolver")
-                    py.getModule("sys").get("modules")!!.callAttr("__setitem__", "biliandyt_speed_resolver", module)
-                    py.getModule("builtins").callAttr("exec", PYTHON_EXTRACT, module.get("__dict__"))
-                    module.callAttr("extract", sourceUrl).toString()
+                    val module = pyInstance.getModule("types").callAttr("ModuleType", "biliandyt_speed_resolver")
+                    pyInstance.getModule("sys").get("modules")!!.callAttr("__setitem__", "biliandyt_speed_resolver", module)
+                    pyInstance.getModule("builtins").callAttr("exec", PYTHON_EXTRACT, module.get("__dict__"))
+                    module.callAttr("extract", sourceUrl, pythonOptions).toString()
                 }
                 val json = try {
-                    future.get(45, TimeUnit.SECONDS)
+                    future.get(70, TimeUnit.SECONDS)
                 } catch (timeout: java.util.concurrent.TimeoutException) {
                     future.cancel(true)
-                    throw IllegalStateException("提取媒体直链超时，请稍后重试或直接填写测试直链。")
+                    throw IllegalStateException("提取媒体直链超时（已带登录 Cookie 与代理配置），请检查网络后重试。")
                 } catch (exec: java.util.concurrent.ExecutionException) {
-                    throw IllegalStateException("提取媒体直链失败：${exec.cause?.message?.take(180) ?: "解析错误"}")
+                    throw IllegalStateException("提取媒体直链失败：${exec.cause?.message?.take(200) ?: "解析错误"}")
                 }
                 val obj = JSONObject(json)
                 val streamUrl = obj.optString("url")
@@ -113,8 +169,10 @@ class DownloadSpeedTester(context: Context) {
                         headers[k] = headersObj.optString(k)
                     }
                 }
-                SpeedTestTarget(streamUrls = listOf(streamUrl), headers = headers, label = "当前视频媒体流")
+                return@withContext SpeedTestTarget(streamUrls = listOf(streamUrl), headers = headers, label = "当前视频媒体流")
             } finally {
+                runCatching { poTokenLease?.close() }
+                cookieFile?.delete()
                 executor.shutdownNow()
             }
         }
@@ -345,8 +403,12 @@ class DownloadSpeedTester(context: Context) {
 import json
 import yt_dlp
 
-def extract(url):
-    opts = {'quiet': True, 'no_warnings': True, 'format': 'bv*/b/best', 'skip_download': True}
+def extract(url, options):
+    opts = dict(options) if options is not None else {}
+    opts['quiet'] = True
+    opts['no_warnings'] = True
+    opts['skip_download'] = True
+    opts['noplaylist'] = True
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False) or {}
         stream_url = info.get('url') or ''
