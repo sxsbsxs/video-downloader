@@ -481,7 +481,9 @@ class DownloadSpeedTester(context: Context) {
                     val baseMs = if (refMs > 0L) refMs else startMs
                     val baseBytes = if (sampleStartMs > 0L) sampleBaseBytes else 0L
                     val elapsedMs = (nowMs - baseMs).coerceAtLeast(1L)
-                    return@withContext computeRate((curBytes - baseBytes).coerceAtLeast(0L), elapsedMs)
+                    val rate = computeRate((curBytes - baseBytes).coerceAtLeast(0L), elapsedMs)
+                    if (rate <= 0L) throw IOException("$label 在测速窗口内没有拉到数据（该源站可能对单进程多线程做了限速）")
+                    return@withContext rate
                 }
                 delay(150L)
             }
@@ -556,7 +558,6 @@ class DownloadSpeedTester(context: Context) {
         maxBytes: Long = budgetBytes()
     ): Long {
         val n = connections.coerceIn(1, 256)
-        val fileSize = probeTotalLength(url, headers)
         val total = java.util.concurrent.atomic.AtomicLong(0L)
         val running = java.util.concurrent.atomic.AtomicBoolean(true)
         val firstByteNs = java.util.concurrent.atomic.AtomicLong(0L)
@@ -572,13 +573,8 @@ class DownloadSpeedTester(context: Context) {
             kotlinx.coroutines.coroutineScope {
             val jobs = (0 until n).map { idx ->
                 launch(Dispatchers.IO, start = CoroutineStart.DEFAULT) {
-                    // 按已知文件大小把文件均分为 n 段，保证每个连接起点都落在文件内，绝不触发 416
-                    val offset = if (fileSize > 0L) {
-                        ((fileSize / n) * idx + (idx * (fileSize % n)) / n).coerceIn(0L, fileSize - 1L)
-                    } else {
-                        (idx % 16) * 2L * 1024L * 1024L
-                    }
-                    val builder = Request.Builder().url(url).header("Range", "bytes=$offset-")
+                    // 与内置单流测速同源发普通 GET（不附加手写 Range，避免部分线路对 Range 挂起或 416），N 条独立连接测总吞吐
+                    val builder = Request.Builder().url(url)
                     headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
                     val call = proxiedClients().second.newCall(builder.build())
                     calls.add(call)

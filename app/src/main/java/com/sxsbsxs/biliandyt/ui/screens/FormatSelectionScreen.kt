@@ -440,6 +440,30 @@ fun FormatSelectionScreen(
             ?: "解析与下载选项"
     }
 
+    if (showSpeedTestFromFormat) {
+        DownloadSpeedTestScreen(
+            sourceUrl = sourceText,
+            quality = selectedQuality,
+            useDialog = false,
+            onSelectDownloader = { action ->
+                val parts = action.split("|")
+                val mode = parts.getOrElse(0) { "builtin" }
+                val conn = parts.getOrNull(1)?.toIntOrNull()
+                val next = downloadSettings.copy(
+                    useAria2c = mode == "aria2c",
+                    useGoDownloader = mode == "go",
+                    maxConcurrentConnections = conn?.coerceIn(1, 256) ?: downloadSettings.maxConcurrentConnections
+                )
+                onDownloadSettingsChange(next)
+                val label = when (mode) { "aria2c" -> "Aria2c 多线程"; "go" -> "Go 加速"; else -> "内置下载" }
+                speedNoteInFormat = "已按测速结果选好：$label" + (conn?.let { " · $it 个连接并发" } ?: "")
+                showSpeedTestFromFormat = false
+            },
+            onClose = { showSpeedTestFromFormat = false }
+        )
+        return
+    }
+
     Scaffold(
         topBar = {
             Surface(color = MaterialTheme.colorScheme.surface) {
@@ -1200,14 +1224,6 @@ fun FormatSelectionScreen(
                                     ) { Text("更换", style = MaterialTheme.typography.labelLarge) }
                                 }
                             }
-                            Text(
-                                "本次使用的下载选项（修改后会保存为默认偏好）",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
                             val innerContent: @Composable () -> Unit = {
                                 Row(
                                     Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(14.dp),
@@ -1249,7 +1265,6 @@ fun FormatSelectionScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.medium,
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     content = innerContent
                                 )
                             } else {
@@ -1257,7 +1272,6 @@ fun FormatSelectionScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.medium,
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     content = innerContent
                                 )
                             }
@@ -1304,7 +1318,7 @@ fun FormatSelectionScreen(
                                     )
                                 }
                                 Text(
-                                    "分段并发：${downloadSettings.maxConcurrentConnections} 个连接" + (if (sourceText.contains("youtu.be") || sourceText.contains("youtube.com")) "（YouTube 内置按分片并发，B站/直链按分段并发）" else ""),
+                                    "分段并发：${downloadSettings.maxConcurrentConnections} 个连接",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1754,38 +1768,19 @@ fun FormatSelectionScreen(
         )
     }
 
-    if (showSpeedTestFromFormat) {
-        DownloadSpeedTestScreen(
-            sourceUrl = sourceText,
-            quality = selectedQuality,
-            onSelectDownloader = { action ->
-                val parts = action.split("|")
-                val mode = parts.getOrElse(0) { "builtin" }
-                val conn = parts.getOrNull(1)?.toIntOrNull()
-                val next = downloadSettings.copy(
-                    useAria2c = mode == "aria2c",
-                    useGoDownloader = mode == "go",
-                    maxConcurrentConnections = conn?.coerceIn(1, 256) ?: downloadSettings.maxConcurrentConnections
-                )
-                onDownloadSettingsChange(next)
-                val label = when (mode) { "aria2c" -> "Aria2c 多线程"; "go" -> "Go 加速"; else -> "内置下载" }
-                speedNoteInFormat = "已按测速结果选好：$label" + (conn?.let { " · $it 个连接并发" } ?: "")
-                showSpeedTestFromFormat = false
-            },
-            onClose = { showSpeedTestFromFormat = false }
-        )
-    }
-
     if (showFormatPicker) {
         val dialogBiliQualities = biliMedia?.qualities
-        Dialog(onDismissRequest = { showFormatPicker = false }) {
+        Dialog(
+            onDismissRequest = { showFormatPicker = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 600.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer
+                modifier = Modifier.fillMaxSize(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+                color = MaterialTheme.colorScheme.background
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
@@ -1804,7 +1799,7 @@ fun FormatSelectionScreen(
                             onClick = { showFormatPicker = false },
                             modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(Icons.Outlined.Close, contentDescription = "关闭")
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                         }
                     }
 
@@ -1819,7 +1814,7 @@ fun FormatSelectionScreen(
                             )
                         }
                         LazyColumn(
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                            modifier = Modifier.fillMaxWidth().weight(1f),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(dialogBiliQualities, key = { "picker-bili-qn-${it.qn}" }) { quality ->
@@ -2020,7 +2015,7 @@ fun FormatSelectionScreen(
                         }
 
                         LazyColumn(
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                            modifier = Modifier.fillMaxWidth().weight(1f),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(filteredChoices, key = { "picker-choice-${it.selector}" }) { choice ->

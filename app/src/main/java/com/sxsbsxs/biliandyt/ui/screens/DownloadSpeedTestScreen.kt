@@ -37,7 +37,8 @@ internal fun DownloadSpeedTestScreen(
     sourceUrl: String,
     quality: String,
     onSelectDownloader: (String) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    useDialog: Boolean = true
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -283,10 +284,7 @@ internal fun DownloadSpeedTestScreen(
         compareByDescending<SpeedTestRow> { it.error == null }.thenByDescending { it.bytesPerSecond }
     )
 
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    val pageContent: @Composable () -> Unit = {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface
@@ -510,6 +508,14 @@ internal fun DownloadSpeedTestScreen(
                 }
             }
         }
+    }
+    if (useDialog) {
+        Dialog(
+            onDismissRequest = onClose,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        ) { pageContent() }
+    } else {
+        pageContent()
     }
 }
 
