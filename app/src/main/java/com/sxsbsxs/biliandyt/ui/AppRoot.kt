@@ -343,27 +343,38 @@ internal fun StudioBottomDock(
     selectedTab: MainTab,
     pending: Int,
     bottomInset: Dp,
-    onSelect: (MainTab) -> Unit
+    settingsSelected: Boolean = false,
+    onSelect: (MainTab) -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     BottomNavBar(
         items = listOf(
             AppNavigationItem("home", "首页", Icons.Outlined.Home),
             AppNavigationItem("downloads", "下载", Icons.Outlined.Download),
-            AppNavigationItem("more", "更多", Icons.Outlined.MoreHoriz)
+            AppNavigationItem("more", "更多", Icons.Outlined.MoreHoriz),
+            AppNavigationItem("settings", "设置", Icons.Outlined.Settings)
         ),
-        selectedKey = when (selectedTab) {
-            MainTab.DOWNLOADS -> "downloads"
-            MainTab.MORE -> "more"
-            MainTab.HOME -> "home"
+        selectedKey = if (settingsSelected) {
+            "settings"
+        } else {
+            when (selectedTab) {
+                MainTab.DOWNLOADS -> "downloads"
+                MainTab.MORE -> "more"
+                MainTab.HOME -> "home"
+            }
         },
         pendingCounts = mapOf("downloads" to pending),
         bottomInset = bottomInset,
         onSelect = { key ->
-            onSelect(when (key) {
-                "downloads" -> MainTab.DOWNLOADS
-                "more" -> MainTab.MORE
-                else -> MainTab.HOME
-            })
+            if (key == "settings") {
+                onOpenSettings()
+            } else {
+                onSelect(when (key) {
+                    "downloads" -> MainTab.DOWNLOADS
+                    "more" -> MainTab.MORE
+                    else -> MainTab.HOME
+                })
+            }
         }
     )
 }

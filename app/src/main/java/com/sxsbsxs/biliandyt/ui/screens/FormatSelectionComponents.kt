@@ -252,7 +252,7 @@ internal fun ProbeErrorCard(title: String, message: String, onRetry: () -> Unit)
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("重新解析", style = MaterialTheme.typography.labelLarge)
+                Text("重试", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -504,7 +504,7 @@ private fun HeroSummaryCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
@@ -512,12 +512,12 @@ private fun HeroSummaryCard(
                 AsyncImage(
                     model = coverUrl,
                     contentDescription = title,
-                    modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.medium),
+                    modifier = Modifier.size(72.dp).clip(MaterialTheme.shapes.medium),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Surface(
-                    modifier = Modifier.size(88.dp),
+                    modifier = Modifier.size(72.dp),
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
@@ -526,7 +526,7 @@ private fun HeroSummaryCard(
                             Icons.Outlined.PlayCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                 }
@@ -720,14 +720,20 @@ internal fun CutRangeDialog(
                 runCatching { YoutubeSettingsValidation.normalizeClipRange(start, end) }
                     .onSuccess { (s, e) -> onConfirm(s, e) }
                     .onFailure { error = it.message ?: "时间范围无效" }
-            }) { Text("应用裁剪") }
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("应用裁剪") }
         },
         dismissButton = {
             Row {
                 if (initialStart.isNotBlank() || initialEnd.isNotBlank()) {
-                    TextButton(onClick = { onConfirm("", "") }) { Text("清除") }
+                    TextButton(
+                        onClick = { onConfirm("", "") },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) { Text("清除") }
                 }
-                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("取消") }
             }
         }
     )
@@ -761,14 +767,14 @@ internal fun YoutubeFormatRow(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {

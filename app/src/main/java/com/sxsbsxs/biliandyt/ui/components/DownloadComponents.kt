@@ -327,6 +327,12 @@ fun DownloadQueueItem(
     )
     val showProgress = isActive || task.status in setOf(DownloadStatus.PAUSED, DownloadStatus.QUEUED) ||
         task.progress > 0f
+    val showBigPercentage = task.status in setOf(
+        DownloadStatus.DOWNLOADING, DownloadStatus.MERGING,
+        DownloadStatus.FETCHING_INFO, DownloadStatus.PAUSED
+    ) || (task.totalBytes != null && task.totalBytes > 0L)
+    val isIndeterminateProgress = task.status == DownloadStatus.FETCHING_INFO ||
+        (task.progress <= 0f && task.status in setOf(DownloadStatus.QUEUED, DownloadStatus.MERGING))
     var menuExpanded by remember(task.id) { androidx.compose.runtime.mutableStateOf(false) }
     val formatLabel = task.format?.takeIf(String::isNotBlank)?.let { value ->
         if (value.startsWith("audio:")) "音频 · " + value.removePrefix("audio:") else value.uppercase()
@@ -341,20 +347,31 @@ fun DownloadQueueItem(
         animationSpec = tween(durationMillis = 280),
         label = "download-task-progress"
     )
-    val progressMeta = buildString {
+    val metaLine = buildString {
         if (task.totalBytes != null && task.totalBytes > 0L) {
             append(formatBytes(task.downloadedBytes)); append(" / "); append(formatBytes(task.totalBytes))
-        } else if (task.downloadedBytes > 0L) append(formatBytes(task.downloadedBytes))
-        if (task.speed > 0L) {
-            if (isNotEmpty()) append("  ·  ")
-            append(formatBytes(task.speed)); append("/s")
+        } else if (task.downloadedBytes > 0L) {
+            append(formatBytes(task.downloadedBytes))
         }
-        if (task.totalBytes != null && task.speed > 0L && task.totalBytes > task.downloadedBytes) {
-            append("  ·  剩余 "); append(formatDuration((task.totalBytes - task.downloadedBytes) / task.speed))
+        if (task.speed > 0L) {
+            if (isNotEmpty()) append(" · ")
+            append(formatBytes(task.speed)); append("/s")
+            if (task.totalBytes != null && task.totalBytes > task.downloadedBytes) {
+                append(" · 剩余 "); append(formatDuration((task.totalBytes - task.downloadedBytes) / task.speed))
+            }
+        }
+        val tags = listOfNotNull(
+            task.quality?.takeIf(String::isNotBlank),
+            formatLabel,
+            task.codec?.takeIf(String::isNotBlank),
+            task.uploader?.takeIf(String::isNotBlank)
+        )
+        if (tags.isNotEmpty()) {
+            if (isNotEmpty()) append(" · ")
+            append(tags.joinToString(" · "))
         }
     }
-    val topInfo = when {
-        isActive || task.status == DownloadStatus.PAUSED -> "${task.progress.toInt()}%"
+    val compactSizeText = when {
         task.totalBytes != null && task.totalBytes > 0L -> formatBytes(task.totalBytes)
         task.downloadedBytes > 0L -> formatBytes(task.downloadedBytes)
         else -> null
@@ -362,31 +379,40 @@ fun DownloadQueueItem(
     val scheduleLabel = task.scheduledAt?.takeIf { task.status == DownloadStatus.QUEUED }?.let { scheduled ->
         "定时 " + SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(scheduled))
     }
-    val metaLine = listOfNotNull(
-        scheduleLabel,
-        task.uploader?.takeIf(String::isNotBlank),
-        task.quality?.takeIf(String::isNotBlank),
-        formatLabel,
-        task.codec?.takeIf(String::isNotBlank)
-    ).joinToString(" · ")
-    val primaryAction: (() -> Unit)? = when {
-        onPause != null -> onPause
-        onResume != null -> onResume
-        onRetry != null -> onRetry
-        else -> null
+
+    val isActiveActionStatus = task.status in setOf(
+        DownloadStatus.DOWNLOADING, DownloadStatus.FETCHING_INFO, DownloadStatus.QUEUED
+    )
+    val otherQuickActions = listOfNotNull(
+        onResume?.let { "继续" to it },
+        onRetry?.let { "重试" to it },
+        onCancel?.let { "取消" to it }
+    )
+    val menuExtraActions: List<Pair<String, () -> Unit>> = when {
+        isActiveActionStatus -> buildList {
+            if (onPause != null && onResume != null) add("继续" to onResume)
+            if (onRetry != null) add("重试" to onRetry)
+        }
+        task.status == DownloadStatus.PAUSED -> buildList {
+            if (onResume != null && onRetry != null) add("重试" to onRetry)
+            if (onPause != null) add("暂停" to onPause)
+        }
+        task.status == DownloadStatus.FAILED -> buildList {
+            if (onResume != null) add("继续" to onResume)
+            if (onCancel != null) add("取消" to onCancel)
+        }
+        else -> buildList {
+            addAll(otherQuickActions.drop(2))
+            if (onPause != null) add("暂停" to onPause)
+        }
     }
-    val primaryLabel = when {
-        onPause != null -> "暂停"
-        onResume != null -> "继续"
-        onRetry != null -> "重试"
-        else -> null
+    val hasVisibleAction = when {
+        isActiveActionStatus -> onPause != null || onResume != null || onCancel != null
+        task.status == DownloadStatus.PAUSED -> onResume != null || onRetry != null || onCancel != null
+        task.status == DownloadStatus.FAILED -> onRetry != null
+        else -> otherQuickActions.isNotEmpty()
     }
-    val primaryIcon = when {
-        onPause != null -> Icons.Outlined.Pause
-        onResume != null -> Icons.Outlined.PlayArrow
-        else -> Icons.Outlined.Refresh
-    }
-    val hasMenuItems = onDetails != null || onViewLog != null || onCancel != null || onDelete != null
+    val hasMenuItems = onDetails != null || onViewLog != null || onDelete != null || menuExtraActions.isNotEmpty()
 
     TaskCard(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
@@ -397,36 +423,42 @@ fun DownloadQueueItem(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(shape = MaterialTheme.shapes.small, color = statusContainer) {
                     Text(
                         statusText(task.status),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = statusContent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    sourceLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.weight(1f))
+                if (showBigPercentage) {
                     Text(
-                        sourceLabel,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        "${task.progress.coerceIn(0f, 100f).toInt()}%",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
-                }
-                Spacer(Modifier.weight(1f))
-                if (topInfo != null) {
+                } else if (compactSizeText != null) {
                     Text(
-                        topInfo,
+                        compactSizeText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
@@ -447,6 +479,44 @@ fun DownloadQueueItem(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            if (showProgress) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    if (isIndeterminateProgress) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+                            color = progressColor,
+                            trackColor = trackColor
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(trackColor)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animatedProgress)
+                                    .fillMaxHeight()
+                                    .background(progressColor)
+                            )
+                        }
+                    }
+                    if (task.status == DownloadStatus.MERGING) {
+                        Text(
+                            "正在合并音视频…",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
             if (metaLine.isNotEmpty()) {
                 Text(
                     metaLine,
@@ -456,106 +526,222 @@ fun DownloadQueueItem(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (showProgress) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    LinearProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                        color = progressColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (task.status == DownloadStatus.MERGING) "正在合并媒体" else "${task.progress.toInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = progressColor,
-                            maxLines = 1
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            progressMeta.ifBlank { statusText(task.status) },
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.End
-                        )
-                    }
-                }
+            if (scheduleLabel != null) {
+                Text(
+                    scheduleLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            if (!task.errorMessage.isNullOrBlank()) {
+            if (task.status == DownloadStatus.FAILED && !task.errorMessage.isNullOrBlank()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.medium
+                    shape = MaterialTheme.shapes.small
                 ) {
                     Text(
                         task.errorMessage.orEmpty(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            if (primaryAction != null || hasMenuItems) {
+            if (hasVisibleAction || hasMenuItems) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (primaryAction != null && primaryLabel != null) {
-                        FilledTonalButton(
-                            onClick = primaryAction,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium,
-                            contentPadding = PaddingValues(horizontal = 16.dp)
-                        ) {
-                            Icon(primaryIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(primaryLabel, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    when {
+                        isActiveActionStatus -> {
+                            if (onPause != null) {
+                                FilledTonalButton(
+                                    onClick = onPause,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("暂停", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            } else if (onResume != null) {
+                                FilledTonalButton(
+                                    onClick = onResume,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("继续", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
+                            if (onCancel != null) {
+                                OutlinedButton(
+                                    onClick = onCancel,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Text("取消", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
+                        }
+                        task.status == DownloadStatus.PAUSED -> {
+                            if (onResume != null) {
+                                Button(
+                                    onClick = onResume,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = Dimens.d0, pressedElevation = Dimens.d0),
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("继续", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            } else if (onRetry != null) {
+                                FilledTonalButton(
+                                    onClick = onRetry,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("重试", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
+                            if (onCancel != null) {
+                                OutlinedButton(
+                                    onClick = onCancel,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Text("取消", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
+                        }
+                        task.status == DownloadStatus.FAILED -> {
+                            if (onRetry != null) {
+                                Button(
+                                    onClick = onRetry,
+                                    modifier = Modifier.heightIn(min = 40.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = Dimens.d0, pressedElevation = Dimens.d0),
+                                    contentPadding = PaddingValues(horizontal = 14.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("重试", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
+                        }
+                        else -> {
+                            otherQuickActions.take(2).forEach { (label, action) ->
+                                if (label == "取消") {
+                                    OutlinedButton(
+                                        onClick = action,
+                                        modifier = Modifier.heightIn(min = 40.dp),
+                                        shape = MaterialTheme.shapes.medium,
+                                        contentPadding = PaddingValues(horizontal = 14.dp)
+                                    ) {
+                                        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                    }
+                                } else {
+                                    FilledTonalButton(
+                                        onClick = action,
+                                        modifier = Modifier.heightIn(min = 40.dp),
+                                        shape = MaterialTheme.shapes.medium,
+                                        contentPadding = PaddingValues(horizontal = 14.dp)
+                                    ) {
+                                        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                    }
+                                }
+                            }
                         }
                     }
-                    Spacer(Modifier.weight(1f))
                     if (hasMenuItems) {
-                        Box {
-                            IconButton(
-                                onClick = { menuExpanded = true },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
-                            }
-                            DropdownMenu(
-                                expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false }
-                            ) {
-                                if (onDetails != null) DropdownMenuItem(
-                                    text = { Text("任务详情") },
-                                    onClick = { menuExpanded = false; onDetails() }
-                                )
-                                if (onViewLog != null) DropdownMenuItem(
-                                    text = { Text("下载日志") },
-                                    onClick = { menuExpanded = false; onViewLog() }
-                                )
-                                if (onCancel != null) DropdownMenuItem(
-                                    text = { Text("取消任务") },
-                                    onClick = { menuExpanded = false; onCancel() }
-                                )
-                                if (onDelete != null) DropdownMenuItem(
-                                    text = { Text("删除任务") },
-                                    onClick = { menuExpanded = false; onDelete() }
-                                )
-                            }
-                        }
+                        Spacer(Modifier.weight(1f))
+                        DownloadQueueOverflowMenu(
+                            expanded = menuExpanded,
+                            onExpandedChange = { menuExpanded = it },
+                            onDetails = onDetails,
+                            onViewLog = onViewLog,
+                            onDelete = onDelete,
+                            extraActions = menuExtraActions
+                        )
                     }
                 }
             }
             footer?.invoke(this)
+        }
+    }
+}
+
+@Composable
+private fun DownloadQueueOverflowMenu(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onDetails: (() -> Unit)?,
+    onViewLog: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    extraActions: List<Pair<String, () -> Unit>>
+) {
+    Box {
+        IconButton(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) }
+        ) {
+            if (onDetails != null) {
+                DropdownMenuItem(
+                    text = { Text("详情") },
+                    onClick = {
+                        onExpandedChange(false)
+                        onDetails()
+                    }
+                )
+            }
+            if (onViewLog != null) {
+                DropdownMenuItem(
+                    text = { Text("查看日志") },
+                    onClick = {
+                        onExpandedChange(false)
+                        onViewLog()
+                    }
+                )
+            }
+            extraActions.forEach { (label, action) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        onExpandedChange(false)
+                        action()
+                    }
+                )
+            }
+            if (onDelete != null) {
+                DropdownMenuItem(
+                    text = { Text("删除记录", color = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        onExpandedChange(false)
+                        onDelete()
+                    }
+                )
+            }
         }
     }
 }

@@ -525,12 +525,6 @@ internal fun AppContent(
                                 }
                             }
                         }
-                        IconButton(onClick = {
-                            topBarActionsExpanded = false
-                            subPage = SubPage.SETTINGS
-                        }) {
-                            Icon(Icons.Outlined.Settings, contentDescription = "设置")
-                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
@@ -539,12 +533,17 @@ internal fun AppContent(
             }
         },
         bottomBar = {
-            if (subPage == SubPage.NONE) {
+            if (subPage == SubPage.NONE || subPage == SubPage.SETTINGS) {
                 StudioBottomDock(
                     selectedTab = selectedTab,
                     pending = pending,
                     bottomInset = rootNavInset,
-                    onSelect = { selectedTab = it }
+                    settingsSelected = subPage == SubPage.SETTINGS,
+                    onSelect = {
+                        subPage = SubPage.NONE
+                        selectedTab = it
+                    },
+                    onOpenSettings = { subPage = SubPage.SETTINGS }
                 )
             }
         }
