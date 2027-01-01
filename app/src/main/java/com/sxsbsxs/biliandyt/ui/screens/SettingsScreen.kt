@@ -111,8 +111,8 @@ fun SettingsScreen(
     openUpdateOnStart: Boolean = false,
     openAccountsOnStart: Boolean = false,
     bottomSystemInset: androidx.compose.ui.unit.Dp = Dimens.d0
-)
-    var showSpeedTestFromSettings by remember { mutableStateOf(false) }{
+) {
+    var showSpeedTestFromSettings by remember { mutableStateOf(false) }
     var page by remember(openUpdateOnStart, openAccountsOnStart) {
         mutableStateOf<SettingsPage?>(
             when {
