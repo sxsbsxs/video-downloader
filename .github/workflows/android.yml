@@ -161,8 +161,8 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle --no-daemon :app:clean
-          gradle --no-daemon :app:lintRelease :app:assembleRelease --stacktrace
+          gradle --no-daemon --max-workers=1 :app:lintRelease
+          gradle --no-daemon --max-workers=1 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" :app:assembleRelease --stacktrace
       - name: Generate APK SHA-256 manifest
         run: |
           cd app/build/outputs/apk/release
