@@ -100,7 +100,7 @@ internal fun FormatOptionCard(item: SheetFormatItem, selected: Boolean, onClick:
     val summary = listOfNotNull(
         item.audioTag.takeIf(String::isNotBlank),
         item.codecTag.takeIf(String::isNotBlank),
-        item.sizeText.takeIf(String::isNotBlank),
+        item.sizeText.takeIf { it.isNotBlank() && it != "大小未知" },
         item.bitrateText?.takeIf(String::isNotBlank)
     ).joinToString(" · ").ifBlank { "格式 ID " + item.formatId }
     Surface(

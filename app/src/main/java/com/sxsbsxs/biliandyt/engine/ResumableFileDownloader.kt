@@ -63,26 +63,32 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         }
 
         if (expectedBytes >= RANGE_CHUNK_BYTES * 2 && maxConnections > 1 && target.length() == 0L) {
-            try {
-                downloadParallelRanges(
-                    urls = urls.distinct(),
-                    target = target,
-                    expectedBytes = expectedBytes,
-                    referer = referer,
-                    baseOffset = baseOffset,
-                    totalBytes = totalBytes,
-                    maxConnections = maxConnections.coerceIn(1, MAX_CONNECTIONS),
-                    onProgress = onProgress,
-                    rateLimiter = rateLimiter
-                )
-                return
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: IOException) {
-                // Some CDN nodes reject Range requests or throttle large fan-outs.
-                // Discard incomplete range parts and retry through the proven sequential path.
-                cleanupRangeParts(target)
+            var parallelFailure: IOException? = null
+            // 弱网下个别分段超时/被拒时，先复用已下完的分块断点重试（最多 3 轮），
+            // 避免把 90% 的已完成进度一次性删光退回 0 字节单线程重下。
+            repeat(3) { pass ->
+                try {
+                    downloadParallelRanges(
+                        urls = urls.distinct(),
+                        target = target,
+                        expectedBytes = expectedBytes,
+                        referer = referer,
+                        baseOffset = baseOffset,
+                        totalBytes = totalBytes,
+                        maxConnections = maxConnections.coerceIn(1, MAX_CONNECTIONS),
+                        onProgress = onProgress,
+                        rateLimiter = rateLimiter
+                    )
+                    return
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: IOException) {
+                    parallelFailure = failure
+                    if (pass < 2) delay(600L * (pass + 1))
+                }
             }
+            // 并行多轮仍失败才清理分段残留，回退到顺序续传路径。
+            cleanupRangeParts(target)
         }
 
         var lastFailure: IOException? = null
@@ -522,7 +528,7 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         private const val KEY_LAST_MODIFIED = "last_modified"
         private const val PROGRESS_CHUNK = 512L * 1024L
         private const val RANGE_CHUNK_BYTES = 1024L * 1024L
-        private const val MAX_CONNECTIONS = 256
+        private const val MAX_CONNECTIONS = 16
 
         fun cleanupTaskFiles(directory: File, taskId: String) {
             directory.walkTopDown()

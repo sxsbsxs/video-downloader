@@ -164,10 +164,11 @@ class YtDlpDownloadEngine(
             Aria2cRuntime.install(appContext)
             request.addOption("--downloader", "aria2c")
             request.addOption("--downloader", "dash,m3u8:native")
+            val ariaConnections = settings.maxConcurrentConnections.coerceIn(1, 16)
             request.addOption(
                 "--downloader-args",
                 "aria2c:--file-allocation=none --summary-interval=0 --continue=true " +
-                    "-x16 -s16 -k1M --min-split-size=1M --optimize-concurrent-downloads=true " +
+                    "-x$ariaConnections -s$ariaConnections -k1M --min-split-size=1M " +
                     "--auto-file-renaming=false --allow-overwrite=false --max-tries=10 --retry-wait=2"
             )
         }

@@ -1,5 +1,11 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import android.net.Uri
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
@@ -190,6 +196,24 @@ fun DownloadQuickSheet(
         }.getOrNull()
     }
 
+    val selectedTreeUri by settingsStore.downloadTreeUri.collectAsState(initial = null)
+    var dirMenuExpanded by remember { mutableStateOf(false) }
+    val treeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            scope.launch { settingsStore.setDownloadTreeUri(uri.toString()) }
+        }
+    }
+    val saveDirLabel = selectedTreeUri?.let { uriString ->
+        val tail = Uri.parse(uriString).lastPathSegment.orEmpty()
+        if (tail.isNotBlank()) "自定义目录 · $tail" else "自定义文件夹（已生效）"
+    } ?: saveDir
+
     fun triggerDownload() {
         val delay = scheduleDelay
         when {
@@ -234,94 +258,71 @@ fun DownloadQuickSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Box(
-                Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 36.dp, height = 4.dp)
+                Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 32.dp, height = 4.dp)
                     .clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.outlineVariant)
             )
         }
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            val coverUrl = media?.thumbnailUrl ?: biliInfo?.coverUrl
-            val headerTitle = when {
-                links.size > 1 -> "批量下载 · ${links.size} 个链接"
-                media != null -> media!!.title
-                biliInfo != null -> biliInfo!!.title
-                probing -> "正在读取媒体信息…"
-                else -> "准备下载"
+        val coverUrl = media?.thumbnailUrl ?: biliInfo?.coverUrl
+        val heroTitle = when {
+            media != null -> media!!.title
+            biliInfo != null -> biliInfo!!.title
+            probing -> "正在解析媒体信息…"
+            else -> "视频预览"
+        }
+        val heroMeta = listOfNotNull(
+            media?.uploader ?: biliInfo?.uploader,
+            media?.durationSeconds?.let(::durationText)
+        ).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "解析后显示来源与时长" }
+
+        val selectedQualityText = when {
+            selectedTab == customTabIndex -> "自定义 yt-dlp 命令"
+            isBili -> biliInfo?.qualities?.firstOrNull { it.qn == selectedBiliQn }?.label ?: defaultQuality
+            else -> effectiveItem?.note ?: defaultQuality
+        }
+        val selectedSizeText = effectiveItem?.sizeText
+            ?.takeIf { it.isNotBlank() && it != "大小未知" && !isBili }
+        val selectedSummary = buildString {
+            append("已选：").append(selectedQualityText)
+            if (!isBili && selectedTab != customTabIndex) {
+                effectiveItem?.let { append("（").append(it.containerTag.uppercase()).append("）") }
             }
-            val headerMeta = scheduleLabel?.let { "定时 · $it" }
-                ?: when {
-                    media != null -> listOfNotNull(
-                        media!!.uploader,
-                        media!!.durationSeconds?.let(::durationText)
-                    ).filter { it.isNotBlank() }.joinToString(" · ")
-                    biliInfo != null -> biliInfo!!.uploader ?: "哔哩哔哩"
-                    probeError != null -> probeError.orEmpty()
-                    else -> "选择格式后下载到本机"
-                }
+            if (selectedSizeText != null) append(" · ").append(selectedSizeText)
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // 紧凑标题栏 + 定时按钮（48dp 触控热区）
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (singleUrl != null) {
-                    Box(
-                        Modifier.size(88.dp, 62.dp).clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (!coverUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = coverUrl,
-                                contentDescription = headerTitle,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Icon(
-                                Icons.Outlined.Download,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = headerTitle,
+                        if (links.size > 1) "批量下载 · ${links.size} 个链接" else "解析下载",
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = headerMeta,
-                        style = MaterialTheme.typography.labelSmall,
+                        heroMeta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (probeError != null) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Box {
-                    Surface(
-                        onClick = { scheduleMenuExpanded = true },
-                        modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (scheduleLabel != null) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (scheduleLabel != null) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Outlined.Schedule,
-                                contentDescription = "定时下载",
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    IconButton(onClick = { scheduleMenuExpanded = true }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Outlined.Schedule,
+                            contentDescription = "定时下载",
+                            tint = if (scheduleDelay != null) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     DropdownMenu(expanded = scheduleMenuExpanded, onDismissRequest = { scheduleMenuExpanded = false }) {
                         DropdownMenuItem(text = { Text("立即下载") }, onClick = {
@@ -340,159 +341,281 @@ fun DownloadQuickSheet(
                 }
             }
 
-            if (links.size > 1 || singleUrl == null) {
-                Text(
-                    probeError ?: "将按默认画质与当前设置把链接加入下载队列。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (probing) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(3.dp),
+                    color = MaterialTheme.colorScheme.primary
                 )
-            } else {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    tabs.forEachIndexed { index, title ->
-                        SegmentedButton(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        ) {
-                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+            }
+
+            if (probeError != null && selectedTab != customTabIndex) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            probeError.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        TextButton(
+                            onClick = { probeRetryNonce++ },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) { Text("重试") }
                     }
                 }
+            }
 
-                Column(
-                    Modifier.fillMaxWidth().heightIn(max = 390.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (probeError != null && selectedTab != customTabIndex && singleUrl != null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.errorContainer
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    probeError.orEmpty(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                TextButton(
-                                    onClick = { probeRetryNonce++ },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) { Text("重试") }
-                            }
-                        }
-                    }
-                    if (selectedTab == customTabIndex) {
-                        OutlinedTextField(
-                            value = commandInput,
-                            onValueChange = { commandInput = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("自定义 yt-dlp 命令参数") },
-                            placeholder = { Text("--embed-subs --embed-thumbnail --write-info-json") },
-                            minLines = 3,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        Text("常用模板", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(
-                                "嵌入字幕" to "--embed-subs --write-subs --sub-langs all",
-                                "内嵌封面" to "--embed-thumbnail",
-                                "仅提取音频" to "-x --audio-format mp3",
-                                "最高画质合并" to "-f bv*+ba/b --merge-output-format mp4"
-                            ).forEach { (label, cmd) ->
-                                AssistChip(onClick = { commandInput = listOf(commandInput.trim(), cmd).filter { it.isNotBlank() }.joinToString(" ") },
-                                    label = { Text(label, fontSize = 12.sp) })
-                            }
-                        }
-                        Text("仅追加下载参数，不能覆盖输出路径。",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        OutlinedTextField(
-                            value = titleInput,
-                            onValueChange = { titleInput = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("标题") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                tabs.forEachIndexed { index, title ->
+                    SegmentedButton(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+
+            // 唯一的纵向滚动区：大封面预览 + 下载器/分段并发 + 清晰度单选列表
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (selectedTab == customTabIndex) {
+                    item(key = "custom-cmd") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
-                                value = authorInput,
-                                onValueChange = { authorInput = it },
-                                modifier = Modifier.weight(0.55f),
-                                label = { Text("作者") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(16.dp)
+                                value = commandInput,
+                                onValueChange = { commandInput = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("自定义 yt-dlp 命令参数") },
+                                placeholder = { Text("--embed-subs --embed-thumbnail --write-info-json") },
+                                minLines = 3
                             )
-                            var containerMenu by remember { mutableStateOf(false) }
-                            Box(Modifier.weight(0.45f)) {
-                                OutlinedTextField(
-                                    value = if (isBili) "原生" else container,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("容器") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(16.dp),
-                                    trailingIcon = if (isBili) null else {
-                                        { Icon(Icons.Outlined.ArrowDropDown, contentDescription = null) }
-                                    }
-                                )
-                                if (!isBili) {
-                                    Box(Modifier.matchParentSize().clickable { containerMenu = true })
-                                }
-                                DropdownMenu(expanded = containerMenu && !isBili, onDismissRequest = { containerMenu = false }) {
-                                    containerOptions.forEach { ext ->
-                                        DropdownMenuItem(text = { Text(ext.uppercase()) }, onClick = {
-                                            container = ext
-                                            containerMenu = false
-                                        })
-                                    }
-                                }
-                            }
-                        }
-
-                        Text(if (selectedTab == 0 && !isBili) "音频质量" else "视频画质",
-                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-
-                        if (isBili) {
-                            if (biliInfo == null) {
-                                if (probing) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                probeError?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
-                            } else {
-                                biliInfo!!.qualities.forEach { q ->
-                                    FormatOptionCard(
-                                        item = SheetFormatItem(
-                                            key = q.qn.toString(),
-                                            badge = q.label,
-                                            note = q.label,
-                                            formatId = q.qn.toString(),
-                                            audioTag = "原生合并",
-                                            codecTag = "B站",
-                                            sizeText = if (q.needLogin) "需登录" else "可用",
-                                            bitrateText = null,
-                                            quality = q.qn.toString(),
-                                            selector = null,
-                                            containerTag = "bili"
-                                        ),
-                                        selected = selectedBiliQn == q.qn,
-                                        onClick = { selectedBiliQn = q.qn }
+                            Text("常用模板", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(
+                                    "嵌入字幕" to "--embed-subs --write-subs --sub-langs all",
+                                    "内嵌封面" to "--embed-thumbnail",
+                                    "仅提取音频" to "-x --audio-format mp3",
+                                    "最高画质合并" to "-f bv*+ba/b --merge-output-format mp4"
+                                ).forEach { (label, cmd) ->
+                                    AssistChip(
+                                        onClick = { commandInput = listOf(commandInput.trim(), cmd).filter { it.isNotBlank() }.joinToString(" ") },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        label = { Text(label) }
                                     )
                                 }
                             }
-                        } else if (formatItems.isNotEmpty()) {
-                            formatItems.forEach { item ->
-                                val isSelected = item.key == effectiveItem?.key
+                            Text("仅追加下载参数，不能覆盖输出路径。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    // 1) 全宽 16:9 大封面预览（批量链接时改为链接数量卡）
+                    item(key = "hero") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (links.size > 1) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                ) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            "已识别 ${links.size} 个有效链接，将全部加入下载队列",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                        links.take(3).forEach { u ->
+                                            Text(
+                                                u,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (links.size > 3) {
+                                            Text("以及其余 ${links.size - 3} 个链接…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        }
+                                    }
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (!coverUrl.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = coverUrl,
+                                            contentDescription = heroTitle,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Outlined.Link,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(40.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    heroTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    // 2) 下载器选择与分段并发连接数
+                    item(key = "downloader") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("下载器", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            sheetSettings?.let { cur ->
+                                if (isBili) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                    ) {
+                                        Text(
+                                            "B站原生下载器（多分段并发 · 断点续传 · 音画自动合并）",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(12.dp)
+                                        )
+                                    }
+                                } else {
+                                    val dlOptions = listOf(
+                                        Triple("内置原生", false, false),
+                                        Triple("Aria2c", true, false),
+                                        Triple("Go 加速", false, true)
+                                    )
+                                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                        dlOptions.forEachIndexed { idx, (label, useAria, useGo) ->
+                                            val selected = cur.useAria2c == useAria && cur.useGoDownloader == useGo
+                                            SegmentedButton(
+                                                selected = selected,
+                                                onClick = {
+                                                    scope.launch {
+                                                        settingsStore.setYoutubeSettings(cur.copy(useAria2c = useAria, useGoDownloader = useGo))
+                                                    }
+                                                },
+                                                shape = SegmentedButtonDefaults.itemShape(index = idx, count = dlOptions.size),
+                                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                            ) { Text(label, maxLines = 1) }
+                                        }
+                                    }
+                                }
+                            }
+                            Text("分段并发连接数", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            sheetSettings?.let { cur ->
+                                val curPreset = when {
+                                    cur.maxConcurrentConnections <= 1 -> 1
+                                    cur.maxConcurrentConnections <= 4 -> 4
+                                    cur.maxConcurrentConnections <= 8 -> 8
+                                    else -> 16
+                                }
+                                val connOptions = listOf(1, 4, 8, 16)
+                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                    connOptions.forEachIndexed { idx, n ->
+                                        SegmentedButton(
+                                            selected = curPreset == n,
+                                            onClick = {
+                                                scope.launch {
+                                                    settingsStore.setYoutubeSettings(cur.copy(maxConcurrentConnections = n))
+                                                }
+                                            },
+                                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = connOptions.size),
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                        ) { Text(if (n == 1) "单线程" else "${n} 路") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3) 字幕/封面/弹幕紧凑 FilterChip（全部 48dp 高、读写真实设置）
+                    sheetSettings?.let { cur ->
+                        item(key = "sidecar-chips") {
+                            val chips = buildList {
+                                add(Triple(if (isBili) "字幕" else "内嵌字幕", if (isBili) cur.biliDownloadSubtitles else cur.embedSubtitles, 0))
+                                add(Triple(if (isBili) "下载封面" else "内嵌封面", if (isBili) cur.biliDownloadCover else cur.embedThumbnail, 1))
+                                if (isBili) add(Triple("弹幕", cur.biliDownloadDanmaku, 2))
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                chips.forEach { (label, checked, kind) ->
+                                    FilterChip(
+                                        selected = checked,
+                                        onClick = {
+                                            scope.launch {
+                                                val next = when (kind) {
+                                                    0 -> if (isBili) cur.copy(biliDownloadSubtitles = !checked) else cur.copy(embedSubtitles = !checked)
+                                                    1 -> if (isBili) cur.copy(biliDownloadCover = !checked) else cur.copy(embedThumbnail = !checked)
+                                                    else -> cur.copy(biliDownloadDanmaku = !checked)
+                                                }
+                                                settingsStore.setYoutubeSettings(next)
+                                            }
+                                        },
+                                        label = { Text(label, maxLines = 1) },
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 4) 清晰度 / 音轨单选列表（骨架与空态齐全）
+                    item(key = "quality-header") {
+                        Text(
+                            if (selectedTab == 0 && !isBili) "选择音轨" else "选择清晰度",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    when {
+                        isBili && biliInfo != null -> {
+                            items(biliInfo!!.qualities, key = { "bili-q-${it.qn}" }) { q ->
+                                FormatOptionCard(
+                                    item = SheetFormatItem(
+                                        key = q.qn.toString(),
+                                        badge = q.label.substringBefore(' ').take(6),
+                                        note = q.label,
+                                        formatId = q.qn.toString(),
+                                        audioTag = if (q.needLogin) "需登录后解锁" else "当前账号可下",
+                                        codecTag = "音视频自动合并",
+                                        sizeText = "",
+                                        bitrateText = null,
+                                        quality = q.qn.toString(),
+                                        selector = null,
+                                        containerTag = "bili"
+                                    ),
+                                    selected = selectedBiliQn == q.qn,
+                                    onClick = { selectedBiliQn = q.qn }
+                                )
+                            }
+                        }
+                        formatItems.isNotEmpty() -> {
+                            items(formatItems, key = { "fmt-${it.key}" }) { item ->
                                 FormatOptionCard(
                                     item = item,
-                                    selected = isSelected,
+                                    selected = item.key == effectiveItem?.key,
                                     onClick = {
                                         selectedFormatKey = item.key
                                         item.selector?.let { sel ->
@@ -504,180 +627,172 @@ fun DownloadQuickSheet(
                                     }
                                 )
                             }
-                        } else {
-                            if (probing) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            Text(
-                                if (probeError != null) "$probeError（点击底部按钮仍可按默认配置入队）" else "暂无细分格式数据，点击下方按钮将自动选择最佳格式。",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
-
-                        sheetSettings?.let { current ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ) {
-                                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Text(
-                                        "下载选项",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 12.dp, top = 4.dp)
-                                    )
-                                    QuickSheetSwitchRow(
-                                        title = if (isBili) "下载字幕" else "内嵌字幕",
-                                        checked = if (isBili) current.biliDownloadSubtitles else current.embedSubtitles
-                                    ) { value ->
-                                        scope.launch {
-                                            settingsStore.setYoutubeSettings(
-                                                if (isBili) current.copy(biliDownloadSubtitles = value)
-                                                else current.copy(embedSubtitles = value)
-                                            )
-                                        }
-                                    }
-                                    QuickSheetSwitchRow(
-                                        title = if (isBili) "下载封面" else "内嵌封面",
-                                        checked = if (isBili) current.biliDownloadCover else current.embedThumbnail
-                                    ) { value ->
-                                        scope.launch {
-                                            settingsStore.setYoutubeSettings(
-                                                if (isBili) current.copy(biliDownloadCover = value)
-                                                else current.copy(embedThumbnail = value)
-                                            )
-                                        }
-                                    }
-                                    if (isBili) {
-                                        QuickSheetSwitchRow(
-                                            title = "下载弹幕",
-                                            checked = current.biliDownloadDanmaku
-                                        ) { value ->
-                                            scope.launch {
-                                                settingsStore.setYoutubeSettings(current.copy(biliDownloadDanmaku = value))
-                                            }
-                                        }
-                                    }
-                                }
+                        probing -> {
+                            items(3, key = { "skeleton-$it" }) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {}
                             }
                         }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Folder,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp)
+                        else -> {
+                            item(key = "format-empty") {
+                                Text(
+                                    "将自动选择最佳可用画质，也可点下方「分P / 高级设置」手动挑选。",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("保存目录", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(saveDir, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    freeSpace?.let {
-                                        Text("剩余可用空间：$it", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+
+                    // 5) 低频项下沉折叠：重命名与封装容器（默认收起，不再挤爆首屏）
+                    item(key = "rename-collapse") {
+                        var advancedOpen by remember(input) { mutableStateOf(false) }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp)).clickable { advancedOpen = !advancedOpen }
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "重命名与封装容器",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    if (advancedOpen) "收起" else "展开",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (advancedOpen) {
+                                OutlinedTextField(
+                                    value = titleInput,
+                                    onValueChange = { titleInput = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("标题") },
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = authorInput,
+                                    onValueChange = { authorInput = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("作者 / UP主") },
+                                    singleLine = true
+                                )
+                                if (!isBili && containerOptions.isNotEmpty()) {
+                                    Text("封装容器", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        containerOptions.forEach { c ->
+                                            FilterChip(
+                                                selected = container.equals(c, ignoreCase = true),
+                                                onClick = { container = c },
+                                                modifier = Modifier.heightIn(min = 48.dp),
+                                                label = { Text(c.uppercase(), maxLines = 1) }
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        }
-                        OutlinedButton(
-                            onClick = { onOpenAdvanced(input) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = PillShape
-                        ) {
-                            Text("分P / 更多封装与后期设置", style = MaterialTheme.typography.labelLarge)
-                            Spacer(Modifier.width(6.dp))
-                            Text("→")
                         }
                     }
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            scheduleLabel?.let { label ->
-                Text(
-                    "已设置定时：$label",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            // 底部固定区（吸底不随列表滚动）：当前选择摘要 + 真实保存目录选择 + 分P入口 + 主 CTA
+            Text(
+                selectedSummary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    onClick = { dirMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.weight(1f)) {
+                            Text("保存目录（点击更改）", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(saveDirLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("更改", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                DropdownMenu(expanded = dirMenuExpanded, onDismissRequest = { dirMenuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("默认下载目录（当前应用标准位置）") },
+                        onClick = {
+                            scope.launch { settingsStore.setDownloadTreeUri(null) }
+                            dirMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("选择自定义文件夹…") },
+                        onClick = {
+                            dirMenuExpanded = false
+                            treeLauncher.launch(null)
+                        }
+                    )
+                }
             }
+
+            scheduleLabel?.let { label ->
+                Text("已设置定时：$label", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            }
+
             PrimaryButton(
                 text = when {
-                    singleUrl != null && selectedTab == customTabIndex -> "运行命令"
-                    links.size > 1 -> "加入下载队列"
-                    else -> if (scheduleDelay != null) "定时下载" else "开始下载"
+                    singleUrl != null && selectedTab == customTabIndex -> "运行自定义命令"
+                    links.size > 1 -> "开始批量下载（${links.size} 个链接）"
+                    scheduleDelay != null -> "定时下载"
+                    else -> "开始下载"
                 },
                 onClick = { triggerDownload() },
-                enabled = !(selectedTab == customTabIndex && singleUrl == null),
+                enabled = input.isNotBlank() && !(selectedTab == customTabIndex && singleUrl == null),
                 icon = { Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 modifier = Modifier.fillMaxWidth()
             )
-            Surface(
+
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        modifier = Modifier.weight(1f).clickable {
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(singleUrl ?: input))
-                            Toast.makeText(context, "已复制链接", Toast.LENGTH_SHORT).show()
-                        }.padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(Icons.Outlined.Link, contentDescription = null, modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            singleUrl ?: input,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    IconButton(
-                        onClick = { runCatching { (singleUrl ?: input).let { uriHandler.openUri(it) } } },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "浏览器打开链接",
-                            modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                TextButton(
+                    onClick = { onOpenAdvanced(input) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Text(if (isBili) "分P多选 / 高级设置" else "分P与高级设置", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(
+                    onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(singleUrl ?: input))
+                        Toast.makeText(context, "已复制链接", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("复制链接", maxLines = 1) }
+                IconButton(
+                    onClick = { runCatching { (singleUrl ?: input).let { uriHandler.openUri(it) } } },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "浏览器打开链接", modifier = Modifier.size(18.dp))
                 }
             }
         }
-    }
-}
-
-
-@Composable
-private fun QuickSheetSwitchRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
