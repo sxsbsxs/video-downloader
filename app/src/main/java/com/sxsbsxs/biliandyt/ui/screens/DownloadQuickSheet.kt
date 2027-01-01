@@ -533,27 +533,28 @@ fun DownloadQuickSheet(
                                     }
                                 }
                             }
-                            Text("分段并发连接数", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             sheetSettings?.let { cur ->
-                                val curPreset = when {
-                                    cur.maxConcurrentConnections <= 1 -> 1
-                                    cur.maxConcurrentConnections <= 4 -> 4
-                                    cur.maxConcurrentConnections <= 8 -> 8
-                                    else -> 16
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("分段并发连接数", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                    Text("当前：${cur.maxConcurrentConnections} 路", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 }
-                                val connOptions = listOf(1, 4, 8, 16)
-                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                    connOptions.forEachIndexed { idx, n ->
-                                        SegmentedButton(
-                                            selected = curPreset == n,
+                                val baseOptions = listOf(1, 4, 8, 16, 32, 64, 128, 256)
+                                val connOptions = (baseOptions + cur.maxConcurrentConnections.coerceIn(1, 256)).distinct().sorted()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    connOptions.forEach { n ->
+                                        FilterChip(
+                                            selected = cur.maxConcurrentConnections == n,
                                             onClick = {
                                                 scope.launch {
                                                     settingsStore.setYoutubeSettings(cur.copy(maxConcurrentConnections = n))
                                                 }
                                             },
-                                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = connOptions.size),
-                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                        ) { Text(if (n == 1) "单线程" else "${n} 路") }
+                                            label = { Text(if (n == 1) "单线程" else "${n} 路", maxLines = 1) },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        )
                                     }
                                 }
                             }
