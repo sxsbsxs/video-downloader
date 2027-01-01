@@ -231,7 +231,7 @@ fun DownloadsScreen(
                 TextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.weight(1f).height(52.dp),
+                    modifier = Modifier.weight(1f),
                     singleLine = true,
                     placeholder = { Text("搜索任务", style = MaterialTheme.typography.bodyMedium) },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
@@ -254,7 +254,7 @@ fun DownloadsScreen(
                 )
                 FilledTonalButton(
                     onClick = { showFilterSheet = true },
-                    modifier = Modifier.height(52.dp),
+                    modifier = Modifier.height(56.dp),
                     shape = MaterialTheme.shapes.medium,
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {

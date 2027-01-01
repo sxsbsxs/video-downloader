@@ -114,85 +114,54 @@ internal fun RecentMediaCard(task: DownloadTask, onClick: () -> Unit) {
     val displayTitle = task.title?.takeIf { it.isNotBlank() } ?: task.sourceUrl
     Surface(
         onClick = onClick,
-        modifier = Modifier.width(264.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = Color.Transparent
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MediaThumbnail(
-                    coverUrl = task.coverUrl,
-                    title = displayTitle,
-                    size = Modifier.size(64.dp)
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ) {
-                        Text(
-                            recentStatusText(task),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = recentStatusColor(task.status),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (task.status in setOf(DownloadStatus.DOWNLOADING, DownloadStatus.MERGING, DownloadStatus.QUEUED)) {
-                        LinearProgressIndicator(
-                            progress = { (task.progress / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(MaterialTheme.shapes.medium),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = displayTitle,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+            MediaThumbnail(
+                coverUrl = task.coverUrl,
+                title = displayTitle,
+                size = Modifier.size(56.dp).clip(MaterialTheme.shapes.small)
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = hostOf(task.sourceUrl),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = displayTitle,
+                    style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    overflow = TextOverflow.Ellipsis
                 )
-                val metaLabel = listOfNotNull(
-                    task.uploader?.takeIf { it.isNotBlank() },
-                    task.quality?.takeIf { it.isNotBlank() }
-                ).joinToString(" · ")
-                if (metaLabel.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
-                        text = metaLabel,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = recentStatusText(task),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = recentStatusColor(task.status),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = hostOf(task.sourceUrl),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 120.dp)
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (task.status in setOf(DownloadStatus.DOWNLOADING, DownloadStatus.MERGING, DownloadStatus.QUEUED)) {
+                    LinearProgressIndicator(
+                        progress = { (task.progress / 100f).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(MaterialTheme.shapes.small),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                 }
             }

@@ -62,29 +62,20 @@ fun MoreScreen(
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         MoreHeaderCard(versionName, activeCount, completedCount, logCount, onOpenDownloads, onOpenLogs)
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EditorialSectionHeader(title = "快捷工具")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BentoActionTile(
-                    icon = Icons.AutoMirrored.Outlined.Notes,
-                    title = "运行日志",
-                    meta = "解析与下载记录",
-                    onClick = onOpenLogs,
-                    modifier = Modifier.weight(1f)
-                )
-                BentoActionTile(
-                    icon = Icons.Outlined.Settings,
-                    title = "设置",
-                    meta = "外观、网络与引擎",
-                    onClick = onOpenSettings,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+        MoreSection("设置与日志") {
+            MoreActionRow(
+                Icons.Outlined.Settings, "设置", "外观、下载、网络与引擎偏好",
+                onOpenSettings, showDivider = true
+            )
+            MoreActionRow(
+                Icons.AutoMirrored.Outlined.Notes, "运行日志", "解析与下载记录",
+                onOpenLogs
+            )
         }
 
         MoreSection("来源与自动化") {
@@ -396,12 +387,12 @@ private fun MoreActionRow(
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
