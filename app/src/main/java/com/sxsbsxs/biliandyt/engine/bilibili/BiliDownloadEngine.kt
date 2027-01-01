@@ -69,7 +69,7 @@ class BiliDownloadEngine(
         onProgress: suspend (EngineProgress) -> Unit
     ): EngineResult = withContext(Dispatchers.IO) {
         val settings = settingsStore.youtubeSettings.first()
-        val maxConnections = settings.maxConcurrentConnections.coerceIn(1, 16)
+        val maxConnections = settings.maxConcurrentConnections
         val sourceUrl = extractVideoUrl(task.sourceUrl)
         val video = resolveVideo(sourceUrl)
         DownloadLogStore.append(

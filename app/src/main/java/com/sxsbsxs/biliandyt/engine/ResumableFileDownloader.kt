@@ -528,7 +528,7 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         private const val KEY_LAST_MODIFIED = "last_modified"
         private const val PROGRESS_CHUNK = 512L * 1024L
         private const val RANGE_CHUNK_BYTES = 1024L * 1024L
-        private const val MAX_CONNECTIONS = 16
+        private const val MAX_CONNECTIONS = 256
 
         fun cleanupTaskFiles(directory: File, taskId: String) {
             directory.walkTopDown()
