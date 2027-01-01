@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import androidx.compose.ui.platform.LocalClipboardManager
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -46,29 +47,45 @@ internal fun DownloadSpeedTestScreen(
     var testing by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("准备开始测速") }
     var targetLabel by remember { mutableStateOf("") }
-    var manualUrl by remember { mutableStateOf("") }
+    val clipboardManager = LocalClipboardManager.current
+    var manualUrl by remember {
+        val clipText = runCatching { clipboardManager.getText()?.text?.trim() }.getOrNull()
+        mutableStateOf(clipText?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.take(500).orEmpty())
+    }
     var testJob by remember { mutableStateOf<Job?>(null) }
 
     fun startTests() {
         if (testing) return
+        val rawInput = manualUrl.trim().ifBlank { sourceUrl.trim() }
+        if (rawInput.isBlank()) {
+            statusText = "请先粘贴视频链接（B站/YouTube 等）或媒体文件直链，再点击「开始测速」。"
+            return
+        }
         testJob?.cancel()
         testJob = scope.launch {
             testing = true
             results = emptyList()
             statusText = "正在解析媒体流地址…"
             try {
-                val manual = manualUrl.trim()
-                val target: SpeedTestTarget = if (manual.isNotEmpty()) {
-                    require(manual.startsWith("http://") || manual.startsWith("https://")) {
-                        "测试直链必须以 http:// 或 https:// 开头"
-                    }
-                    SpeedTestTarget(
-                        streamUrls = listOf(manual),
-                        headers = mapOf("User-Agent" to "Mozilla/5.0"),
-                        label = "自定义直链"
-                    )
+                require(rawInput.startsWith("http://") || rawInput.startsWith("https://")) {
+                    "链接必须以 http:// 或 https:// 开头"
+                }
+                val isBiliLink = rawInput.contains("bilibili.com", true) || rawInput.contains("b23.tv", true)
+                val isMediaDirect = run {
+                    val clean = rawInput.substringBefore('?').substringBefore('#').lowercase()
+                    val ext = clean.substringAfterLast('.', "")
+                    ext in setOf("mp4", "m4a", "m4s", "mp3", "webm", "mkv", "flv", "ts", "m3u8")
+                }
+                val target: SpeedTestTarget = if (isBiliLink) {
+                    tester.resolveTarget(rawInput, quality.ifBlank { null }, true)
+                } else if (!isMediaDirect) {
+                    tester.resolveTarget(rawInput, quality.ifBlank { null }, false)
                 } else {
-                    tester.resolveTarget(sourceUrl, quality.ifBlank { null }, isBili)
+                    SpeedTestTarget(
+                        streamUrls = listOf(rawInput),
+                        headers = mapOf("User-Agent" to "Mozilla/5.0"),
+                        label = "自定义媒体直链"
+                    )
                 }
                 targetLabel = target.label
                 val primaryUrl = target.streamUrls.first()
@@ -157,7 +174,7 @@ internal fun DownloadSpeedTestScreen(
         }
     }
 
-    LaunchedEffect(Unit) { startTests() }
+    LaunchedEffect(Unit) { if (sourceUrl.isNotBlank() || manualUrl.isNotBlank()) startTests() }
     BackHandler { onClose() }
     DisposableEffect(Unit) {
         onDispose { testJob?.cancel() }
@@ -239,15 +256,15 @@ internal fun DownloadSpeedTestScreen(
                                 value = manualUrl,
                                 onValueChange = { manualUrl = it },
                                 modifier = Modifier.weight(1f),
-                                placeholder = { Text("自定义测试直链（留空自动取当前视频流）", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                placeholder = { Text(if (sourceUrl.isNotBlank()) "留空自动测当前视频流，也可粘贴其他链接" else "粘贴 B站/YouTube 视频链接或 mp4 直链", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodySmall
                             )
                             TextButton(
                                 onClick = { if (!testing) startTests() },
-                                enabled = !testing,
+                                enabled = !testing && (manualUrl.isNotBlank() || sourceUrl.isNotBlank()),
                                 modifier = Modifier.heightIn(min = 48.dp)
-                            ) { Text("测此链") }
+                            ) { Text("开始测速") }
                         }
                     }
 

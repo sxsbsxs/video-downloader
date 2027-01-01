@@ -1,5 +1,8 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.flow.first
+import androidx.compose.material.icons.outlined.Speed
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -108,7 +111,8 @@ fun SettingsScreen(
     openUpdateOnStart: Boolean = false,
     openAccountsOnStart: Boolean = false,
     bottomSystemInset: androidx.compose.ui.unit.Dp = Dimens.d0
-) {
+)
+    var showSpeedTestFromSettings by remember { mutableStateOf(false) }{
     var page by remember(openUpdateOnStart, openAccountsOnStart) {
         mutableStateOf<SettingsPage?>(
             when {
@@ -614,8 +618,16 @@ fun SettingsScreen(
                             ) { page = SettingsPage.NETWORK; focusTarget = null }
                             SettingsEntry(
                                 page = SettingsPage.QUEUE, summary = summaryFor(SettingsPage.QUEUE),
-                                first = false, last = true
+                                first = false, last = false
                             ) { page = SettingsPage.QUEUE; focusTarget = null }
+                            SettingsRootActionRow(
+                                title = "下载器与链路测速",
+                                summary = "实测 Aria2c、Go 与内置下载器和线路速度",
+                                icon = Icons.Outlined.Speed,
+                                first = false,
+                                last = true,
+                                targetTitle = "下载器与链路测速"
+                            ) { showSpeedTestFromSettings = true }
                         }
                         SettingsGroup("存储与目录", sectionId = "root.storage") {
                             SettingsRootActionRow(
@@ -870,6 +882,32 @@ fun SettingsScreen(
                 }
             )
         }
+    }
+
+    if (showSpeedTestFromSettings) {
+        val speedContext = LocalContext.current
+        val speedScope = rememberCoroutineScope()
+        val speedStore = remember(speedContext) { AppSettingsStore(speedContext) }
+        DownloadSpeedTestScreen(
+            sourceUrl = "",
+            quality = "",
+            isBili = false,
+            onSelectDownloader = { mode ->
+                speedScope.launch {
+                    runCatching {
+                        val cur = speedStore.youtubeSettings.first()
+                        val updated = when (mode) {
+                            "aria2c" -> cur.copy(useAria2c = true, useGoDownloader = false)
+                            "go" -> cur.copy(useAria2c = false, useGoDownloader = true)
+                            else -> cur.copy(useAria2c = false, useGoDownloader = false)
+                        }
+                        speedStore.setYoutubeSettings(updated)
+                    }
+                }
+                showSpeedTestFromSettings = false
+            },
+            onClose = { showSpeedTestFromSettings = false }
+        )
     }
 }
 
