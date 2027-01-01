@@ -79,8 +79,9 @@ class DownloadRepository(private val dao: DownloadTaskDao) {
         )
     }
 
-    suspend fun completeIfActive(id: String, outputPath: String): Boolean =
+    suspend fun completeIfActive(id: String, outputPath: String): Boolean = mutex.withLock {
         dao.completeIfActive(id, outputPath, System.currentTimeMillis()) == 1
+    }
 
     suspend fun updateOutputPath(id: String, path: String) = mutex.withLock {
         val current = requireNotNull(dao.getById(id))

@@ -149,22 +149,21 @@ class BiliDownloadEngine(
                 maxBytesPerSecond = parseRateLimit(settings.rateLimit)
             )
         }
-        val assembled = File(outputDirectory, task.id + ".output.part")
-        if (assembled.exists()) assembled.delete()
-        FileOutputStream(assembled, false).use { sink ->
-            parts.forEach { part ->
-                part.inputStream().use { input -> input.copyTo(sink) }
-            }
-            sink.fd.sync()
-        }
         if (output.exists() && !output.delete()) {
             throw IllegalStateException("无法覆盖已有文件")
         }
-        if (playUrl.container == outputExtension) {
-            check(assembled.renameTo(output)) { "无法生成最终视频文件" }
+        // Multiple MP4/FLV segments cannot be byte-concatenated (each has its own
+        // container headers); FFmpeg's concat demuxer handles multi-part streams.
+        if (parts.size == 1 && playUrl.container == outputExtension) {
+            check(parts.single().renameTo(output)) { "无法生成最终视频文件" }
         } else {
+            val concatList = File(outputDirectory, task.id + ".concat.txt")
+            val listText = parts.joinToString("\n") { part ->
+                "file '" + part.absolutePath.replace("'", "'\\''") + "'"
+            } + "\n"
+            concatList.writeText(listText, Charsets.UTF_8)
             val remuxArguments = buildList {
-                addAll(listOf("-y", "-i", assembled.absolutePath, "-map", "0"))
+                addAll(listOf("-y", "-f", "concat", "-safe", "0", "-i", concatList.absolutePath, "-map", "0"))
                 addAll(containerCodecArguments(outputExtension))
                 if (outputExtension in setOf("mp4", "mov", "m4v")) addAll(listOf("-movflags", "+faststart"))
                 add(output.absolutePath)
@@ -173,8 +172,10 @@ class BiliDownloadEngine(
                 executeFfmpegCancellable(remuxArguments)
             } catch (cancelled: CancellationException) {
                 output.delete()
+                concatList.delete()
                 throw cancelled
             }
+            concatList.delete()
             if (!ReturnCode.isSuccess(remux.returnCode)) {
                 output.delete()
                 throw IllegalStateException(
@@ -182,7 +183,7 @@ class BiliDownloadEngine(
                 )
             }
             check(output.isFile && output.length() > 0L) { "FFmpeg没有生成有效${outputExtension.uppercase()}文件" }
-            assembled.delete()
+            parts.forEach { it.delete() }
         }
         val finalPath = saveSidecars(video, output.absolutePath, outputDirectory, settings)
         DownloadLogStore.append(appContext, task.id, "B站 DURL 任务完成：${File(finalPath).name}")
@@ -385,6 +386,7 @@ class BiliDownloadEngine(
             throw IllegalStateException("B站音频转换失败：" + (session.failStackTrace ?: session.returnCode))
         }
         check(output.isFile && output.length() > 0L) { "FFmpeg没有生成有效音频文件" }
+        source.delete()
         onProgress(EngineProgress(source.length(), audioTrack.size.takeIf { it > 0L } ?: source.length(), 0L, 100f))
         return EngineResult(output.absolutePath)
     }
@@ -471,6 +473,8 @@ class BiliDownloadEngine(
             check(output.isFile && output.length() > 0L) {
                 "FFmpeg没有生成有效${outputExtension.uppercase()}文件"
             }
+            videoFile.delete()
+            audioFile.delete()
             onProgress(EngineProgress(downloaded, total ?: downloaded, 0L, 100f))
             return EngineResult(output.absolutePath)
     }
@@ -490,12 +494,14 @@ class BiliDownloadEngine(
             val primary = optString("base_url")
                 .ifBlank { optString("baseUrl") }
                 .ifBlank { optString("url") }
-            if (primary.startsWith("http://") || primary.startsWith("https://")) add(primary)
+            if (primary.startsWith("http://") || primary.startsWith("https://")) {
+                add(primary.replaceFirst("http://", "https://"))
+            }
             val backups = optJSONArray("backup_url") ?: optJSONArray("backupUrl")
             for (index in 0 until (backups?.length() ?: 0)) {
                 backups?.optString(index)?.takeIf {
                     it.startsWith("http://") || it.startsWith("https://")
-                }?.let(::add)
+                }?.let { add(it.replaceFirst("http://", "https://")) }
             }
         }.distinct()
         if (urls.isEmpty()) return null
@@ -523,14 +529,17 @@ class BiliDownloadEngine(
             ?.takeIf(String::isNotBlank)
             ?.let(Uri::parse)
 
+        val relativeDirectory = if (settings.splitOutputByMediaType) {
+            directory.name.takeIf { it == "Audio" || it == "Video" }
+        } else null
         fun persistSidecar(file: File) {
             if (!file.isFile) return
             runCatching {
                 if (selectedTree != null) {
-                    SafDownloadStorage.copyIntoTree(appContext, selectedTree, file)
+                    SafDownloadStorage.copyIntoTree(appContext, selectedTree, file, relativeDirectory)
                 } else {
                     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
-                    MediaStoreDownloadStorage.copyIntoDownloads(appContext, file)
+                    MediaStoreDownloadStorage.copyIntoDownloads(appContext, file, relativeDirectory)
                 }
                 file.delete()
             }.onFailure {
@@ -637,9 +646,9 @@ class BiliDownloadEngine(
         }
         val finalOutput = File(finalOutputPath)
         val publishedUri = when {
-            selectedTree != null -> SafDownloadStorage.copyIntoTree(appContext, selectedTree, finalOutput)
+            selectedTree != null -> SafDownloadStorage.copyIntoTree(appContext, selectedTree, finalOutput, relativeDirectory)
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q ->
-                MediaStoreDownloadStorage.copyIntoDownloads(appContext, finalOutput)
+                MediaStoreDownloadStorage.copyIntoDownloads(appContext, finalOutput, relativeDirectory)
             else -> null
         }
         if (publishedUri != null) {

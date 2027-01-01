@@ -352,7 +352,7 @@ class DownloadManager(
     suspend fun resume(id: String) {
         repository.transition(id, DownloadStatus.QUEUED)
         repository.updateScheduledAt(id, null)
-        schedule(id)
+        schedule(id, ExistingWorkPolicy.REPLACE)
     }
 
     suspend fun cancel(id: String) {
@@ -363,7 +363,7 @@ class DownloadManager(
     suspend fun retry(id: String) {
         repository.transition(id, DownloadStatus.QUEUED)
         repository.updateScheduledAt(id, null)
-        schedule(id)
+        schedule(id, ExistingWorkPolicy.REPLACE)
     }
 
     /** Schedules a queued or paused task to start at an absolute time in the future. */

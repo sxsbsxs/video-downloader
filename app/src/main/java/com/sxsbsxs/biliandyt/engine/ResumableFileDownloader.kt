@@ -457,9 +457,12 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         }
     }
 
+    // Signed CDN URLs (Bilibili deadline/upsig/trid) change on every re-resolve; the
+    // host+path identifies the same media resource so partial downloads can resume.
+    // Content changes are still guarded by ETag/Last-Modified (If-Range) and size checks.
     private fun fingerprintUrl(url: String): String =
         MessageDigest.getInstance("SHA-256")
-            .digest(url.toByteArray(Charsets.UTF_8))
+            .digest(url.substringBefore('?').toByteArray(Charsets.UTF_8))
             .joinToString("") { byte -> "%02x".format(byte) }
 
     private fun metadataFile(target: File) = File(target.parentFile, target.name + ".meta")
@@ -510,8 +513,9 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         private const val MAX_CONNECTIONS = 256
 
         fun cleanupTaskFiles(directory: File, taskId: String) {
-            directory.listFiles()
-                ?.filter { file ->
+            directory.walkTopDown()
+                .filter { file -> file.isFile }
+                .filter { file ->
                     (file.name.startsWith("$taskId.") || file.name.startsWith("$taskId-")) &&
                         (file.name.endsWith(".part") ||
                             file.name.endsWith(".part.meta") ||
@@ -524,7 +528,7 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
                             file.name.contains(".range-") ||
                             file.name.contains(".ranges.tmp"))
                 }
-                ?.forEach { it.delete() }
+                .forEach { it.delete() }
         }
     }
 }
