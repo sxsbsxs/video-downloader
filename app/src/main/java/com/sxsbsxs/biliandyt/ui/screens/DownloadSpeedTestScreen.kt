@@ -90,7 +90,48 @@ internal fun DownloadSpeedTestScreen(
                 targetLabel = target.label
                 val primaryUrl = target.streamUrls.first()
 
-                if (sweepMode != 0) {
+                if (sweepMode == 3) {
+                    suspend fun runPeakPoint(n: Int) {
+                        val statusPrefix = if (results.isEmpty()) "极速寻峰粗测" else "极速寻峰细测"
+                        statusText = "${statusPrefix}：测试 $n 连接（每点窗口完全一致）…"
+                        val row = runCatching {
+                            val bps = tester.measureConcurrentHttp(
+                                primaryUrl, target.headers, connections = n,
+                                durationMs = 900L, warmupMs = 350L, minSampleMs = 0L,
+                                bestBpsSoFar = 0L
+                            )
+                            SpeedTestRow(
+                                id = "conc-$n",
+                                title = "内置分段并发 · $n 连接",
+                                subtitle = "寻峰候选点 · 点「使用」应用 $n 并发",
+                                bytesPerSecond = bps,
+                                action = "builtin|$n"
+                            )
+                        }.getOrElse { failure ->
+                            SpeedTestRow("conc-$n", "内置分段并发 · $n 连接", "测试失败", 0L, "builtin|$n", failure.message?.take(90))
+                        }
+                        if (results.none { it.id == row.id }) results = results + row
+                    }
+                    val coarse = listOf(1, 2, 4, 8, 16)
+                    coarse.forEach { runPeakPoint(it) }
+                    val okCoarse = coarse.mapNotNull { c ->
+                        results.firstOrNull { it.id == "conc-$c" && it.error == null }?.let { c to it.bytesPerSecond }
+                    }
+                    val bestIdx = okCoarse.indexOfFirst { it.second == okCoarse.maxOfOrNull { p -> p.second } }
+                    val neighbors = mutableSetOf<Int>()
+                    if (bestIdx in okCoarse.indices) {
+                        val bestC = okCoarse[bestIdx].first
+                        val lo = if (bestIdx > 0) okCoarse[bestIdx - 1].first else 1
+                        val hi = if (bestIdx < okCoarse.lastIndex) okCoarse[bestIdx + 1].first else 24
+                        listOf(((lo + bestC) / 2), ((bestC + hi + 1) / 2)).forEach { mid ->
+                            if (mid in 1..32 && mid != bestC && mid !in coarse) neighbors.add(mid)
+                        }
+                    }
+                    neighbors.take(2).forEach { runPeakPoint(it) }
+                    val bestConc = results.filter { it.error == null }.maxByOrNull { it.bytesPerSecond }
+                    statusText = if (bestConc != null) "极速寻峰完成 · 最佳是 ${bestConc.title}，点右侧「使用」一键应用"
+                    else "寻峰完成，但未测到有效数据"
+                } else if (sweepMode != 0) {
                     val levels = if (sweepMode == 1) (1..16).toList()
                     else listOf(1, 2, 4, 8, 16, 32, 64, 128, 256)
                     statusText = "正在测单流基线…"
@@ -314,6 +355,14 @@ internal fun DownloadSpeedTestScreen(
                                     label = { Text("下载器对比") }
                                 )
                                 FilterChip(
+                                    selected = sweepMode == 3,
+                                    onClick = { if (!testing) sweepMode = 3 },
+                                    enabled = !testing,
+                                    label = { Text("极速寻峰（约9秒）") }
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
                                     selected = sweepMode == 1,
                                     onClick = { if (!testing) sweepMode = 1 },
                                     enabled = !testing,
@@ -340,7 +389,8 @@ internal fun DownloadSpeedTestScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                if (sweepMode == 1) "并发 1~16：1 到 16 每个连接数全测一遍；统一 0.5 秒预热，慢档测满 0.7 秒若低于最快档 65% 自动快跳，前列档跑满窗口。"
+                                if (sweepMode == 3) "极速寻峰：先粗测 1/2/4/8/16 五点定位最高区间，再在左右细测 2 个中点（最多 7 个点），每点统一 0.35 秒预热 + 0.9 秒采样，约 9 秒找出最佳并发数。"
+                                else if (sweepMode == 1) "并发 1~16：1 到 16 每个连接数全测一遍；统一 0.5 秒预热，慢档测满 0.7 秒若低于最快档 65% 自动快跳，前列档跑满窗口。"
                                 else if (sweepMode == 2) "并发 1~256 档位全测：测 1/2/4/8/16/32/64/128/256 共 9 个代表档，慢档自动快跳、最快档跑满窗口，通常十几秒出结果。"
                                 else "计时口径：统一 0.5 秒预热 + 2 秒采样，去掉重复的链路 1，各下载器串行测试互不抢带宽，最快排最上方。",
                                 style = MaterialTheme.typography.labelSmall,
