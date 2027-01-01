@@ -39,7 +39,8 @@ import org.json.JSONObject
 data class SpeedTestTarget(
     val streamUrls: List<String>,
     val headers: Map<String, String>,
-    val label: String
+    val label: String,
+    val proxy: String = ""
 )
 
 data class SpeedTestRow(
@@ -69,6 +70,38 @@ class DownloadSpeedTester(context: Context) {
         .followSslRedirects(true)
         .build()
 
+    /** 当前测速使用的代理（与 yt-dlp 解析同源），非空时 HTTP 测速与并发扫描全部走该代理。 */
+    @Volatile
+    var activeProxyUrl: String? = null
+
+    private val proxyClientLock = Any()
+    private var cachedProxyKey: String = ""
+    private var cachedHttpClient: OkHttpClient = httpClient
+    private var cachedScanClient: OkHttpClient = httpClient
+
+    private fun proxiedClients(): Pair<OkHttpClient, OkHttpClient> {
+        val raw = activeProxyUrl?.trim().orEmpty()
+        if (raw.isEmpty()) return httpClient to scanHttpClient
+        synchronized(proxyClientLock) {
+            if (cachedProxyKey == raw) return cachedHttpClient to cachedScanClient
+            val pair = runCatching {
+                val normalized = if (raw.contains("://")) raw else "http://$raw"
+                val uri = java.net.URI(normalized)
+                val host = uri.host ?: return@runCatching null
+                val port = if (uri.port > 0) uri.port else (if (uri.scheme.startsWith("socks", true)) 1080 else 8080)
+                val type = if (uri.scheme.startsWith("socks", true)) java.net.Proxy.Type.SOCKS else java.net.Proxy.Type.HTTP
+                val proxy = java.net.Proxy(type, java.net.InetSocketAddress(host, port))
+                val base = httpClient.newBuilder().proxy(proxy).build()
+                val scan = scanHttpClient.newBuilder().proxy(proxy).build()
+                Pair(base, scan)
+            }.getOrNull()
+            cachedHttpClient = pair?.first ?: httpClient
+            cachedScanClient = pair?.second ?: scanHttpClient
+            cachedProxyKey = raw
+            return cachedHttpClient to cachedScanClient
+        }
+    }
+
     /** 并发扫描专用客户端：不设 maxRequests/maxRequestsPerHost 队列上限，避免高并发档位被静默压到 16 连接。 */
     private val scanHttpClient = httpClient.newBuilder()
         .dispatcher(Dispatcher().apply {
@@ -89,7 +122,7 @@ class DownloadSpeedTester(context: Context) {
             val len = runCatching {
                 val builder = Request.Builder().url(url).header("Range", "bytes=0-0")
                 headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
-                scanHttpClient.newCall(builder.build()).execute().use { res ->
+                proxiedClients().second.newCall(builder.build()).execute().use { res ->
                     val fromRange = res.header("Content-Range")?.substringAfterLast('/', "")?.trim()?.toLongOrNull()
                     if (fromRange != null && fromRange > 0L) fromRange
                     else res.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L } ?: -1L
@@ -155,7 +188,8 @@ class DownloadSpeedTester(context: Context) {
                 playlist = false,
                 quickJsPath = quickJsPath
             )
-            options["format"] = "bv*/b/best"
+            // 测速优先挑 1080P 以内较热门缓存的视频流，避免抽到十几 GB 冷 4K 流导致首字节超时失真
+            options["format"] = "bv[height<=1080]/b/best"
 
             val cookieVault = CookieVault(appContext)
             val cookieProfiles = YoutubeCookieProfileStore(appContext)
@@ -216,7 +250,8 @@ class DownloadSpeedTester(context: Context) {
                         headers[k] = headersObj.optString(k)
                     }
                 }
-                return@withContext SpeedTestTarget(streamUrls = listOf(streamUrl), headers = headers, label = "当前视频媒体流")
+                val proxyStr = (options["proxy"] as? String)?.trim().orEmpty().ifBlank { settings.proxy?.trim().orEmpty() }
+                return@withContext SpeedTestTarget(streamUrls = listOf(streamUrl), headers = headers, label = "当前视频媒体流", proxy = proxyStr)
             } finally {
                 runCatching { poTokenLease?.close() }
                 cookieFile?.delete()
@@ -234,7 +269,7 @@ class DownloadSpeedTester(context: Context) {
     ): Long = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> if (v.isNotBlank()) builder.header(k, v) }
-        val call = httpClient.newCall(builder.build())
+        val call = proxiedClients().first.newCall(builder.build())
         coroutineScopeCancellable(call) {
             currentCoroutineContext().ensureActive()
             val response = call.execute()
@@ -545,7 +580,7 @@ class DownloadSpeedTester(context: Context) {
                     }
                     val builder = Request.Builder().url(url).header("Range", "bytes=$offset-")
                     headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
-                    val call = scanHttpClient.newCall(builder.build())
+                    val call = proxiedClients().second.newCall(builder.build())
                     calls.add(call)
                     try {
                         val res = call.execute()

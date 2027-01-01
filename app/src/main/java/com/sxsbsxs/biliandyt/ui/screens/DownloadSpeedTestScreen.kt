@@ -89,7 +89,8 @@ internal fun DownloadSpeedTestScreen(
                         label = "自定义媒体直链"
                     )
                 }
-                targetLabel = target.label
+                tester.activeProxyUrl = target.proxy.ifBlank { null }
+                targetLabel = target.label + (if (target.proxy.isNotBlank()) " · 走已配置代理" else " · 直连线路")
                 val primaryUrl = target.streamUrls.first()
 
                 if (modeToRun == 3) {

@@ -359,6 +359,8 @@ fun FormatSelectionScreen(
     val selectedBiliQuality = biliMedia?.qualities?.firstOrNull { it.qn == selectedBiliQn }
 
     var showFormatPicker by remember(probeUrl, genericYtDlpUrl, biliVideoUrl) { mutableStateOf(false) }
+    var showSpeedTestFromFormat by remember(probeUrl, genericYtDlpUrl, biliVideoUrl) { mutableStateOf(false) }
+    var speedNoteInFormat by remember(probeUrl, genericYtDlpUrl, biliVideoUrl) { mutableStateOf<String?>(null) }
     var showCutDialog by remember { mutableStateOf(false) }
     var moreOptionsExpanded by remember(probeUrl, genericYtDlpUrl, biliVideoUrl, biliCollectionUrl, playlistUrl) {
         mutableStateOf(false)
@@ -1278,6 +1280,41 @@ fun FormatSelectionScreen(
                             }
 
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("下载器与分段并发", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { showSpeedTestFromFormat = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(if (speedNoteInFormat == null) "测速对比" else "重新测速")
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ChoiceChip(
+                                        label = "内置下载",
+                                        selected = !downloadSettings.useAria2c && !downloadSettings.useGoDownloader,
+                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = false)) }
+                                    )
+                                    ChoiceChip(
+                                        label = "Aria2c",
+                                        selected = downloadSettings.useAria2c,
+                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = true, useGoDownloader = false)) }
+                                    )
+                                    ChoiceChip(
+                                        label = "Go 加速",
+                                        selected = downloadSettings.useGoDownloader,
+                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = true)) }
+                                    )
+                                }
+                                Text(
+                                    "分段并发：${downloadSettings.maxConcurrentConnections} 个连接" + (if (sourceText.contains("youtu.be") || sourceText.contains("youtube.com")) "（YouTube 内置按分片并发，B站/直链按分段并发）" else ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                speedNoteInFormat?.let { note ->
+                                    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text("上面选好的画质格式没有动，直接点底部「加入下载队列」即可，不会重新解析格式", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     if (isAudioMode) "音频输出" else "容器",
                                     style = MaterialTheme.typography.titleSmall
@@ -1714,6 +1751,28 @@ fun FormatSelectionScreen(
                 onDownloadSettingsChange(downloadSettings.copy(videoClipStart = start, videoClipEnd = end))
                 showCutDialog = false
             }
+        )
+    }
+
+    if (showSpeedTestFromFormat) {
+        DownloadSpeedTestScreen(
+            sourceUrl = sourceText,
+            quality = selectedQuality,
+            onSelectDownloader = { action ->
+                val parts = action.split("|")
+                val mode = parts.getOrElse(0) { "builtin" }
+                val conn = parts.getOrNull(1)?.toIntOrNull()
+                val next = downloadSettings.copy(
+                    useAria2c = mode == "aria2c",
+                    useGoDownloader = mode == "go",
+                    maxConcurrentConnections = conn?.coerceIn(1, 256) ?: downloadSettings.maxConcurrentConnections
+                )
+                onDownloadSettingsChange(next)
+                val label = when (mode) { "aria2c" -> "Aria2c 多线程"; "go" -> "Go 加速"; else -> "内置下载" }
+                speedNoteInFormat = "已按测速结果选好：$label" + (conn?.let { " · $it 个连接并发" } ?: "")
+                showSpeedTestFromFormat = false
+            },
+            onClose = { showSpeedTestFromFormat = false }
         )
     }
 
