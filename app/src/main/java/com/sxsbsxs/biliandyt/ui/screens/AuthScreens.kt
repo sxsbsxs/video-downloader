@@ -16,11 +16,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
@@ -165,7 +165,7 @@ fun BiliQrLoginScreen(
         if (!embedded) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("扫码登录", style = MaterialTheme.typography.titleLarge)
@@ -249,7 +249,7 @@ fun BiliQrLoginScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("在本机打开登录确认")
                     }
@@ -485,7 +485,7 @@ fun YoutubeCookieLoginScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
             }
             Text(
                 if (initialProfile == null) "网页登录" else "更新 Cookie 配置",
@@ -532,7 +532,7 @@ fun YoutubeCookieLoginScreen(
                 keyboardActions = KeyboardActions(onGo = { openSourceUrl() })
             )
             IconButton(onClick = { openSourceUrl() }) {
-                Icon(Icons.Outlined.OpenInNew, contentDescription = "打开网址")
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "打开网址")
             }
         }
 
@@ -786,7 +786,7 @@ fun YoutubeCookieProfilesScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回")
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Cookie 管理", style = MaterialTheme.typography.titleLarge)
@@ -812,7 +812,7 @@ fun YoutubeCookieProfilesScreen(
                         )
                         DropdownMenuItem(
                             text = { Text("导出全部为文件") },
-                            leadingIcon = { Icon(Icons.Outlined.OpenInNew, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
                             onClick = { expandedManageMenu = false; onExportAllFile() }
                         )
                         DropdownMenuItem(
@@ -965,7 +965,7 @@ fun YoutubeCookieProfilesScreen(
                                         )
                                         DropdownMenuItem(
                                             text = { Text("导出文件") },
-                                            leadingIcon = { Icon(Icons.Outlined.OpenInNew, contentDescription = null) },
+                                            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
                                             onClick = {
                                                 expandedProfileId = null
                                                 onExport(profile.id)

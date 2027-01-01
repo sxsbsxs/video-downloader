@@ -32,6 +32,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +73,7 @@ internal fun SettingsEntry(
         Icon(
             page.icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(Dimens.d24)
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
@@ -125,7 +126,7 @@ internal fun SettingsRootActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.d14)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(Dimens.d24))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(Dimens.d24))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -214,8 +215,11 @@ internal fun SettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+        Column(
+            Modifier.weight(1f).alpha(if (enabled) 1f else 0.38f),
+            verticalArrangement = Arrangement.spacedBy(Dimens.d2)
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             if (detail.isNotBlank()) {
                 Text(
                     detail,
@@ -228,19 +232,8 @@ internal fun SettingsSwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedBorderColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                disabledUncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledUncheckedBorderColor = MaterialTheme.colorScheme.outline
-            )
+            onCheckedChange = null,
+            enabled = enabled
         )
     }
 }
@@ -296,7 +289,7 @@ internal fun InfoRow(title: String, value: String) {
             .padding(horizontal = Dimens.d12, vertical = Dimens.d8),
         verticalArrangement = Arrangement.spacedBy(Dimens.d3)
     ) {
-        Text(title, style = MaterialTheme.typography.bodyMedium)
+        Text(title, style = MaterialTheme.typography.bodyLarge)
         Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -26,7 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MoreVert
@@ -169,7 +169,7 @@ fun AppIconButton(
         "▶" -> Icons.Outlined.PlayArrow
         "↻" -> Icons.Outlined.Refresh
         "⋯" -> Icons.Outlined.MoreVert
-        "‹" -> Icons.Outlined.ArrowBack
+        "‹" -> Icons.AutoMirrored.Outlined.ArrowBack
         else -> null
     }
     IconButton(

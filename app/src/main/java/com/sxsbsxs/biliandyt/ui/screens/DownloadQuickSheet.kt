@@ -7,17 +7,17 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -415,11 +415,12 @@ fun DownloadQuickSheet(
                                     singleLine = true,
                                     shape = RoundedCornerShape(16.dp),
                                     trailingIcon = if (isBili) null else {
-                                        {
-                                            TextButton(onClick = { containerMenu = true }, contentPadding = PaddingValues(0.dp)) { Text("▾") }
-                                        }
+                                        { Icon(Icons.Outlined.ArrowDropDown, contentDescription = null) }
                                     }
                                 )
+                                if (!isBili) {
+                                    Box(Modifier.matchParentSize().clickable { containerMenu = true })
+                                }
                                 DropdownMenu(expanded = containerMenu && !isBili, onDismissRequest = { containerMenu = false }) {
                                     containerOptions.forEach { ext ->
                                         DropdownMenuItem(text = { Text(ext.uppercase()) }, onClick = {
@@ -460,45 +461,55 @@ fun DownloadQuickSheet(
                                 }
                             }
                         } else if (formatItems.isNotEmpty()) {
-                            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 230.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                items(formatItems, key = { it.key }) { item ->
-                                    val isSelected = item.key == effectiveItem?.key
-                                    FormatOptionCard(
-                                        item = item,
-                                        selected = isSelected,
-                                        onClick = {
-                                            selectedFormatKey = item.key
-                                            item.selector?.let { sel ->
-                                                if (!sel.startsWith("audio:")) {
-                                                    val ext = videoChoices.firstOrNull { it.selector == sel }?.primaryFormat?.extension
-                                                    if (ext != null) container = ext
-                                                }
+                            formatItems.forEach { item ->
+                                val isSelected = item.key == effectiveItem?.key
+                                FormatOptionCard(
+                                    item = item,
+                                    selected = isSelected,
+                                    onClick = {
+                                        selectedFormatKey = item.key
+                                        item.selector?.let { sel ->
+                                            if (!sel.startsWith("audio:")) {
+                                                val ext = videoChoices.firstOrNull { it.selector == sel }?.primaryFormat?.extension
+                                                if (ext != null) container = ext
                                             }
                                         }
-                                    )
-                                }
+                                    }
+                                )
                             }
                         } else {
                             if (probing) LinearProgressIndicator(Modifier.fillMaxWidth())
                             Text(
-                                if (probeError != null) "$probeError（点击右上角下载仍可按默认配置入队）" else "暂无细分格式数据，点右上角下载将自动选择最佳格式。",
+                                if (probeError != null) "$probeError（点击底部按钮仍可按默认配置入队）" else "暂无细分格式数据，点击下方按钮将自动选择最佳格式。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
-                        OutlinedTextField(
-                            value = saveDir,
-                            onValueChange = {},
-                            readOnly = true,
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("保存目录") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                        freeSpace?.let {
-                            Text("剩余可用空间：$it", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp))
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Folder,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("保存目录", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(saveDir, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    freeSpace?.let {
+                                        Text("剩余可用空间：$it", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                         }
                         OutlinedButton(
                             onClick = { onOpenAdvanced(input) },
@@ -561,7 +572,7 @@ fun DownloadQuickSheet(
                         onClick = { runCatching { (singleUrl ?: input).let { uriHandler.openUri(it) } } },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Outlined.OpenInNew, contentDescription = "浏览器打开链接",
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "浏览器打开链接",
                             modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

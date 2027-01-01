@@ -16,7 +16,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
@@ -78,7 +78,7 @@ fun MoreScreen(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BentoActionTile(
-                    icon = Icons.Outlined.Notes,
+                    icon = Icons.AutoMirrored.Outlined.Notes,
                     title = "运行日志",
                     meta = "解析与下载记录",
                     onClick = onOpenLogs,

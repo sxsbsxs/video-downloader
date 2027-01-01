@@ -68,10 +68,7 @@ object YtDlpProbeOptions {
 
         if (isYoutube) {
             val clients = linkedSetOf<String>()
-            if (settings.playerClient != "default" && settings.playerClient !in unsafePlayerClients) {
-                clients += settings.playerClient
-            }
-            clients += defaultPlayerClientArguments
+            val profileClients = linkedSetOf<String>()
             val poTokens = linkedSetOf<String>()
             settings.playerClientProfiles.filter { profile ->
                 profile.enabled && (
@@ -82,12 +79,17 @@ object YtDlpProbeOptions {
                     )
             }.forEach { profile ->
                 if (profile.playerClient !in unsafePlayerClients) {
-                    if (!profile.useOnlyPoToken) clients += profile.playerClient
+                    if (!profile.useOnlyPoToken) profileClients += profile.playerClient
                     profile.poTokens.forEach { token ->
                         poTokens += profile.playerClient + "." + token.context + "+" + token.token
                     }
                 }
             }
+            if (settings.playerClient != "default" && settings.playerClient !in unsafePlayerClients) {
+                clients += settings.playerClient
+            }
+            clients += profileClients
+            clients += defaultPlayerClientArguments
             if (clients.isNotEmpty()) youtube["player_client"] = clients.toList()
             if (poTokens.isNotEmpty()) youtube["po_token"] = poTokens.toList()
             if (settings.fetchPotPolicy != "auto") {
