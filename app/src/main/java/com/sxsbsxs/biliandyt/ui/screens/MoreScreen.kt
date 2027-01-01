@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Tune
@@ -67,15 +68,7 @@ fun MoreScreen(
         MoreHeaderCard(versionName, activeCount, completedCount, logCount, onOpenDownloads, onOpenLogs)
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EditorialSectionHeader(title = "快捷控制")
-            BentoActionTile(
-                icon = Icons.Outlined.Download,
-                title = "下载与历史",
-                meta = "活动任务、队列与已完成记录",
-                onClick = onOpenDownloads,
-                modifier = Modifier.fillMaxWidth(),
-                highlighted = activeCount > 0
-            )
+            EditorialSectionHeader(title = "快捷工具")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BentoActionTile(
                     icon = Icons.AutoMirrored.Outlined.Notes,
@@ -122,7 +115,7 @@ fun MoreScreen(
                 onOpenUpdates, showDivider = true
             )
             MoreActionRow(
-                Icons.Outlined.Info, "新手引导", "重新查看功能介绍",
+                Icons.Outlined.School, "新手引导", "重新查看功能介绍与初始偏好",
                 onOpenOnboarding, showDivider = true
             )
             MoreActionRow(

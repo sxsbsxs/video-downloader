@@ -27,6 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Search
@@ -583,31 +585,51 @@ fun SettingsScreen(
                             }
                         }
                     } else {
-                        val rootPages = listOf(
-                            SettingsPage.APPEARANCE,
+                        val summaryFor: (SettingsPage) -> String = { entry ->
+                            when (entry) {
+                                SettingsPage.APPEARANCE -> "主题、界面、剪贴板与通知"
+                                SettingsPage.DOWNLOAD -> "保存目录、文件名、分片并发与临时文件"
+                                SettingsPage.PROCESSING -> "默认画质、容器、编码、字幕与封面"
+                                SettingsPage.QUEUE -> "任务并发、网络约束、历史保留与清理"
+                                SettingsPage.NETWORK -> "代理、自定义请求头、证书校验与超时"
+                                SettingsPage.ACCOUNTS -> "扫码登录、网页登录、Cookie 配置与授权状态"
+                                SettingsPage.ADVANCED -> "yt-dlp、aria2c、Player Client 与 PO Token"
+                                SettingsPage.UPDATING -> "应用更新、yt-dlp 运行时与版本信息"
+                            }
+                        }
+                        val primaryPages = listOf(
+                            SettingsPage.ACCOUNTS,
                             SettingsPage.DOWNLOAD,
                             SettingsPage.PROCESSING,
-                            SettingsPage.NETWORK,
-                            SettingsPage.ADVANCED,
-                            SettingsPage.QUEUE,
-                            SettingsPage.UPDATING
+                            SettingsPage.QUEUE
                         )
-                        SettingsGroup("设置类别", sectionId = "root.categories") {
-                            rootPages.forEachIndexed { index, entry ->
+                        SettingsGroup("账号与下载", sectionId = "root.download") {
+                            primaryPages.forEachIndexed { index, entry ->
                                 SettingsEntry(
                                     page = entry,
-                                    summary = when (entry) {
-                                        SettingsPage.APPEARANCE -> "主题、界面、剪贴板与通知"
-                                        SettingsPage.DOWNLOAD -> "保存目录、文件名、分片并发、归档与临时文件"
-                                        SettingsPage.PROCESSING -> "画质、格式、字幕与媒体处理"
-                                        SettingsPage.NETWORK -> "代理、请求头、超时与传输策略"
-                                        SettingsPage.ACCOUNTS -> "扫码、网页登录、Cookie 配置与账号授权"
-                                        SettingsPage.ADVANCED -> "yt-dlp、下载器、Player Client 与 PO Token"
-                                        SettingsPage.QUEUE -> "并发、网络约束、历史与清理"
-                                        SettingsPage.UPDATING -> "应用更新、yt-dlp 组件与版本信息"
-                                    },
+                                    summary = summaryFor(entry),
                                     first = index == 0,
-                                    last = index == rootPages.lastIndex
+                                    last = index == primaryPages.lastIndex
+                                ) {
+                                    page = entry
+                                    focusTarget = null
+                                }
+                            }
+                        }
+
+                        val systemPages = listOf(
+                            SettingsPage.APPEARANCE,
+                            SettingsPage.NETWORK,
+                            SettingsPage.ADVANCED,
+                            SettingsPage.UPDATING
+                        )
+                        SettingsGroup("外观、网络与系统", sectionId = "root.system") {
+                            systemPages.forEachIndexed { index, entry ->
+                                SettingsEntry(
+                                    page = entry,
+                                    summary = summaryFor(entry),
+                                    first = index == 0,
+                                    last = index == systemPages.lastIndex
                                 ) {
                                     page = entry
                                     focusTarget = null
@@ -619,7 +641,7 @@ fun SettingsScreen(
                             SettingsRootActionRow(
                                 title = "导出设置",
                                 summary = "保存下载偏好；不包含 Cookie、令牌或代理密码。",
-                                icon = Icons.Outlined.Folder,
+                                icon = Icons.Outlined.FileUpload,
                                 first = true,
                                 targetTitle = "导出设置"
                             ) {
@@ -628,7 +650,7 @@ fun SettingsScreen(
                             SettingsRootActionRow(
                                 title = "导入设置",
                                 summary = "支持本应用及兼容的 YTDLnis 设置 JSON。",
-                                icon = Icons.Outlined.Folder,
+                                icon = Icons.Outlined.FileDownload,
                                 last = true,
                                 targetTitle = "导入设置"
                             ) {
@@ -698,24 +720,11 @@ fun SettingsScreen(
                             onDefaultQualityChange = onDefaultQualityChange,
                             saveSettings = saveSettings
                         )
-                        SettingsPage.NETWORK -> {
-                            SettingsNetworkPage(
-                                youtubeSettings = youtubeSettings,
-                                saveSettings = saveSettings,
-                                onConfirmDisableCertificateCheck = { confirmDisableCertificateCheck = true }
-                            )
-                            SettingsGroup("账号与授权", sectionId = "network.accounts") {
-                                SettingsEntry(
-                                    page = SettingsPage.ACCOUNTS,
-                                    summary = "扫码登录、网页登录、Cookie 配置与授权状态",
-                                    first = true,
-                                    last = true
-                                ) {
-                                    page = SettingsPage.ACCOUNTS
-                                    focusTarget = SettingsSearchTarget(sectionId = "network.accounts.qr")
-                                }
-                            }
-                        }
+                        SettingsPage.NETWORK -> SettingsNetworkPage(
+                            youtubeSettings = youtubeSettings,
+                            saveSettings = saveSettings,
+                            onConfirmDisableCertificateCheck = { confirmDisableCertificateCheck = true }
+                        )
                         SettingsPage.ACCOUNTS -> SettingsAccountsPage(
                             biliCookieSaved = biliCookieSaved,
                             biliAccountName = biliAccountName,

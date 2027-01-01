@@ -129,15 +129,12 @@ fun HomeScreen(
                             ) {
                                 Text("粘贴媒体链接", style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "支持多条链接，也可以直接粘贴分享文本",
+                                    "支持哔哩哔哩、YouTube 等多平台链接或分享文本",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("链接状态", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.width(Dimens.d8))
                             StatusBadge(inputFeedback, inputTone)
                         }
                         TextField(
@@ -146,7 +143,7 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
                             placeholder = {
                                 Text(
-                                    "在这里粘贴视频或音频链接。支持多个链接、带文字的分享内容。",
+                                    "粘贴视频或音频链接，或包含链接的分享文本",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             },
@@ -270,33 +267,44 @@ fun HomeScreen(
                 }
             }
 
-            if (recent.isNotEmpty()) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("最近下载", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onShowDownloads, contentPadding = PaddingValues(horizontal = Dimens.d8)) {
-                            Text("查看全部")
-                        }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("最近下载", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onShowDownloads, contentPadding = PaddingValues(horizontal = Dimens.d8)) {
+                        Text("查看全部")
                     }
                 }
+            }
+            if (recent.isNotEmpty()) {
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.d10), contentPadding = PaddingValues(end = Dimens.d16)) {
                         items(recent, key = { it.id }) { task -> RecentMediaCard(task = task, onClick = onShowDownloads) }
                     }
                 }
-            } else if (url.isBlank()) {
+            } else {
                 item {
-                    Text("最近下载", style = MaterialTheme.typography.titleMedium)
-                }
-                item {
-                    SectionCard {
-                        EmptyState(
-                            title = "暂无最近下载",
-                            description = "完成的媒体会显示在这里，下载记录可随时查看。",
-                            action = "查看下载",
-                            onAction = onShowDownloads
-                        )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(Dimens.d16),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Download,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(Dimens.d24)
+                            )
+                            Text(
+                                "暂无最近下载，解析链接后会在这里显示记录",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

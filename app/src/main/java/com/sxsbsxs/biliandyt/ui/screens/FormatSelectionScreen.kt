@@ -408,7 +408,7 @@ fun FormatSelectionScreen(
                         )
                         else -> PrimaryButton(
                             if (probingVideo) {
-                                "加载中…"
+                                "正在解析媒体信息…"
                             } else if (probeUrl != null || genericVideoUrl != null) {
                                 val formatLabel = if (selectedSelector == null) {
                                     "自动最佳画质"
@@ -661,7 +661,7 @@ fun FormatSelectionScreen(
         } else if (biliVideoUrl != null) {
             item {
                 when {
-                    probingBiliMedia -> ProbeLoadingCard("正在读取媒体信息…")
+                    probingBiliMedia -> ProbeLoadingCard("正在解析媒体信息…")
                     biliMediaError != null -> ProbeErrorCard("媒体解析失败", biliMediaError.orEmpty()) {
                         biliMedia = null
                         selectedBiliPages = emptySet()
@@ -688,7 +688,7 @@ fun FormatSelectionScreen(
                             SettingsOptionRow("下载字幕", "保存源站提供的字幕文件。", downloadSettings.biliDownloadSubtitles) {
                                 onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
                             }
-                            Text("编码偏好", style = MaterialTheme.typography.labelLarge)
+                            Text("视频编码偏好（下载轨道）", style = MaterialTheme.typography.labelLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6)) {
                                 listOf("avc" to "H.264", "hevc" to "H.265", "av1" to "AV1", "any" to "自动").forEach { (key, label) ->
                                     FilterChip(selected = downloadSettings.preferredVideoCodec == key,
@@ -733,7 +733,7 @@ fun FormatSelectionScreen(
         } else if (probeUrl != null || genericVideoUrl != null) {
             item {
                 when {
-                    probingVideo -> ProbeLoadingCard("正在读取媒体信息…")
+                    probingVideo -> ProbeLoadingCard("正在解析媒体信息…")
                     probeError != null -> ProbeErrorCard("视频信息读取失败", probeError.orEmpty()) {
                         media = null
                         selectedSelector = null
@@ -765,17 +765,17 @@ fun FormatSelectionScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
-                                Text("调整下载", style = MaterialTheme.typography.titleMedium)
-                                Text("下载设置 · 调整本次输出选项", style = MaterialTheme.typography.bodySmall,
+                                Text("本次下载设置", style = MaterialTheme.typography.titleMedium)
+                                Text("仅作用于本次任务，不修改全局默认设置", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Surface(
                             Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
-                            Column(Modifier.padding(Dimens.d12)) {
+                            Column(Modifier.padding(Dimens.cardPadding), verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
                                 if (isVideo) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.d8)) {
                                         AdjustToggleChip("内嵌字幕", downloadSettings.embedSubtitles, {

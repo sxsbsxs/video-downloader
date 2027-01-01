@@ -83,7 +83,6 @@ import kotlinx.coroutines.flow.first
 internal enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("首页", Icons.Outlined.Home),
     DOWNLOADS("下载", Icons.Outlined.Download),
-    QUEUE("队列", Icons.Outlined.Downloading),
     MORE("更多", Icons.Outlined.MoreHoriz),
 }
 
@@ -486,74 +485,40 @@ internal fun AppContent(
                             when (selectedTab) {
                                 MainTab.HOME -> "首页"
                                 MainTab.DOWNLOADS -> "下载"
-                                MainTab.QUEUE -> "队列"
                                 MainTab.MORE -> "更多"
                             },
                             style = MaterialTheme.typography.titleLarge
                         )
                     },
                     actions = {
-                        Box {
-                            IconButton(onClick = { topBarActionsExpanded = true }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = "更多选项")
-                            }
-                            DropdownMenu(
-                                expanded = topBarActionsExpanded,
-                                onDismissRequest = { topBarActionsExpanded = false }
-                            ) {
-                                when (selectedTab) {
-                                    MainTab.HOME -> {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(if (quickDownload) "关闭快速下载" else "快速下载（跳过格式确认）")
-                                            },
-                                            onClick = {
-                                                topBarActionsExpanded = false
-                                                quickDownload = !quickDownload
-                                                context.getSharedPreferences(
-                                                    "home_prefs",
-                                                    android.content.Context.MODE_PRIVATE
-                                                ).edit().putBoolean("quick_download", quickDownload).apply()
-                                            }
-                                        )
-                                        if (url.isNotBlank()) {
-                                            DropdownMenuItem(
-                                                text = { Text("清空输入") },
-                                                onClick = {
-                                                    topBarActionsExpanded = false
-                                                    url = ""
-                                                }
-                                            )
+                        if (selectedTab == MainTab.HOME) {
+                            Box {
+                                IconButton(onClick = { topBarActionsExpanded = true }) {
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = "首页选项")
+                                }
+                                DropdownMenu(
+                                    expanded = topBarActionsExpanded,
+                                    onDismissRequest = { topBarActionsExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(if (quickDownload) "关闭快速下载" else "快速下载（跳过格式确认）")
+                                        },
+                                        onClick = {
+                                            topBarActionsExpanded = false
+                                            quickDownload = !quickDownload
+                                            context.getSharedPreferences(
+                                                "home_prefs",
+                                                android.content.Context.MODE_PRIVATE
+                                            ).edit().putBoolean("quick_download", quickDownload).apply()
                                         }
+                                    )
+                                    if (url.isNotBlank()) {
                                         DropdownMenuItem(
-                                            text = { Text("更多工具") },
+                                            text = { Text("清空输入") },
                                             onClick = {
                                                 topBarActionsExpanded = false
-                                                selectedTab = MainTab.MORE
-                                            }
-                                        )
-                                    }
-                                    MainTab.DOWNLOADS, MainTab.QUEUE ->
-                                        DropdownMenuItem(
-                                            text = { Text("更多工具") },
-                                            onClick = {
-                                                topBarActionsExpanded = false
-                                                selectedTab = MainTab.MORE
-                                            }
-                                        )
-                                    MainTab.MORE -> {
-                                        DropdownMenuItem(
-                                            text = { Text("首页") },
-                                            onClick = {
-                                                topBarActionsExpanded = false
-                                                selectedTab = MainTab.HOME
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("下载") },
-                                            onClick = {
-                                                topBarActionsExpanded = false
-                                                selectedTab = MainTab.DOWNLOADS
+                                                url = ""
                                             }
                                         )
                                     }
@@ -952,9 +917,9 @@ internal fun AppContent(
                         clipboardDetectionEnabled = generalPreferences.clipboardLinkDetection,
                     )
 
-                    MainTab.DOWNLOADS, MainTab.QUEUE -> DownloadsScreen(
+                    MainTab.DOWNLOADS -> DownloadsScreen(
                         tasks = tasks,
-                        initialSection = if (tab == MainTab.QUEUE) "QUEUED" else "ACTIVE",
+                        initialSection = "ACTIVE",
                         isLoading = tasksLoading,
                         errorMessage = taskLoadFailure,
                         onRetryLoad = { taskLoadFailure = null; taskLoadRetry += 1 },

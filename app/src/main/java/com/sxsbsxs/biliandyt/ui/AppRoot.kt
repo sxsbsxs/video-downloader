@@ -348,13 +348,22 @@ internal fun StudioBottomDock(
     BottomNavBar(
         items = listOf(
             AppNavigationItem("home", "首页", Icons.Outlined.Home),
-            AppNavigationItem("downloads", "下载", Icons.Outlined.Download)
+            AppNavigationItem("downloads", "下载", Icons.Outlined.Download),
+            AppNavigationItem("more", "更多", Icons.Outlined.MoreHoriz)
         ),
-        selectedKey = if (selectedTab == MainTab.DOWNLOADS || selectedTab == MainTab.QUEUE) "downloads" else "home",
+        selectedKey = when (selectedTab) {
+            MainTab.DOWNLOADS -> "downloads"
+            MainTab.MORE -> "more"
+            MainTab.HOME -> "home"
+        },
         pendingCounts = mapOf("downloads" to pending),
         bottomInset = bottomInset,
         onSelect = { key ->
-            onSelect(if (key == "downloads") MainTab.DOWNLOADS else MainTab.HOME)
+            onSelect(when (key) {
+                "downloads" -> MainTab.DOWNLOADS
+                "more" -> MainTab.MORE
+                else -> MainTab.HOME
+            })
         }
     )
 }
