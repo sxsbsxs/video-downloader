@@ -307,21 +307,31 @@ class DownloadSpeedTester(context: Context) {
             check(mkdirs()) { "无法创建测速临时目录" }
         }
         var process: Process? = null
+        var drainThread: Thread? = null
         try {
             val outFile = File(workDir, fileName)
             val logFile = File(workDir, "run.log")
             val cmd = command.map { token ->
                 token.replace("{DIR}", workDir.absolutePath).replace("{FILE}", outFile.absolutePath)
             }
-            val pb = ProcessBuilder(cmd)
-                .redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.to(logFile))
+            // ProcessBuilder.redirectOutput(File) 需要 API 26，改用守护线程把标准输出拷到日志文件以兼容 API 24
+            val pb = ProcessBuilder(cmd).redirectErrorStream(true)
             val nativeDir = appContext.applicationInfo.nativeLibraryDir
             val binDir = File(appContext.filesDir, "bin").absolutePath
             pb.environment()["LD_LIBRARY_PATH"] = nativeDir
             pb.environment()["PATH"] = binDir + File.pathSeparator + (pb.environment()["PATH"] ?: "/system/bin")
             val p = pb.start()
             process = p
+            drainThread = Thread {
+                runCatching {
+                    p.inputStream.use { input ->
+                        logFile.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+            }.apply {
+                isDaemon = true
+                start()
+            }
             val startMs = android.os.SystemClock.elapsedRealtime()
             var firstDataMs = 0L
             var sampleStartMs = 0L
@@ -339,7 +349,7 @@ class DownloadSpeedTester(context: Context) {
                 val refMs = if (sampleStartMs > 0L) sampleStartMs else firstDataMs
                 val hitWindow = refMs > 0L && (nowMs - refMs >= durationMs)
                 val hitBudget = curBytes >= maxBytes
-                val exited = !p.isAlive
+                val exited = !isProcessAlive(p)
                 if (exited || hitWindow || hitBudget) {
                     if (curBytes < 16 * 1024L) {
                         val exit = runCatching { p.exitValue() }.getOrDefault(-1)
@@ -356,12 +366,22 @@ class DownloadSpeedTester(context: Context) {
         } finally {
             process?.let { p ->
                 runCatching {
-                    if (p.isAlive) p.destroyForcibly()
+                    if (isProcessAlive(p)) p.destroy()
                 }
             }
+            drainThread?.join(1500L)
             runCatching { workDir.deleteRecursively() }
         }
     }
+
+    /** Process.isAlive() 需要 API 26，用 exitValue() 抛异常判断存活以兼容 API 24。 */
+    private fun isProcessAlive(p: Process): Boolean =
+        try {
+            p.exitValue()
+            false
+        } catch (_: IllegalThreadStateException) {
+            true
+        }
 
     private fun bytesOnDisk(file: File, sparse: Boolean = true): Long {
         if (!file.isFile) return 0L
