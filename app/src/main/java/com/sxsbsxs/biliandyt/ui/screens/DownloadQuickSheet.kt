@@ -811,7 +811,6 @@ fun DownloadQuickSheet(
             sourceUrl = singleUrl ?: input,
             quality = if (isBili) (biliInfo?.qualities?.firstOrNull { it.qn == selectedBiliQn }?.label ?: defaultQuality)
             else (effectiveItem?.quality ?: defaultQuality),
-            isBili = isBili,
             onSelectDownloader = { mode ->
                 sheetSettings?.let { cur ->
                     val updated = when (mode) {

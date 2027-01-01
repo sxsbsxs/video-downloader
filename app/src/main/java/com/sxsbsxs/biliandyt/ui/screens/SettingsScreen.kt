@@ -891,7 +891,6 @@ fun SettingsScreen(
         DownloadSpeedTestScreen(
             sourceUrl = "",
             quality = "",
-            isBili = false,
             onSelectDownloader = { mode ->
                 speedScope.launch {
                     runCatching {

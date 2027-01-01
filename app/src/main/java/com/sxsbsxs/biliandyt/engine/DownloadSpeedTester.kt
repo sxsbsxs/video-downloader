@@ -59,6 +59,14 @@ class DownloadSpeedTester(context: Context) {
         .followSslRedirects(true)
         .build()
 
+    fun isMeteredNetwork(): Boolean {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        return runCatching { cm?.isActiveNetworkMetered ?: false }.getOrDefault(false)
+    }
+
+    /** 单次测速流量预算：移动/计费网络每项最多 8MB，Wi-Fi 不限量网络每项最多 24MB，拉满即停。 */
+    fun budgetBytes(): Long = if (isMeteredNetwork()) 8L * 1024L * 1024L else 24L * 1024L * 1024L
+
     suspend fun resolveTarget(sourceUrl: String, quality: String?, isBili: Boolean): SpeedTestTarget =
         withContext(Dispatchers.IO) {
             if (isBili) {
@@ -111,11 +119,13 @@ class DownloadSpeedTester(context: Context) {
             }
         }
 
-    /** 内置 OkHttp 直连测速：首字节到达后开始计时，跑满窗口或上限即停止，避免下完整部视频。 */
+    /** 内置 OkHttp 直连测速：首字节后预热跳过建连握手，统计预热后的纯传输窗口；提前下完按实际结束时间算。 */
     suspend fun measureHttp(
         url: String,
         headers: Map<String, String>,
-        durationMs: Long = 4500L
+        durationMs: Long = 3500L,
+        maxBytes: Long = budgetBytes(),
+        warmupMs: Long = 1000L
     ): Long = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> if (v.isNotBlank()) builder.header(k, v) }
@@ -129,21 +139,43 @@ class DownloadSpeedTester(context: Context) {
                 body.byteStream().use { input ->
                     val buf = ByteArray(64 * 1024)
                     var total = 0L
-                    var startNs = 0L
+                    var firstByteNs = 0L
+                    var sampleStartNs = 0L
+                    var sampleBaseBytes = 0L
                     val windowNs = durationMs * 1_000_000L
-                    while (true) {
+                    val warmupNs = warmupMs * 1_000_000L
+
+                    fun rateAt(endNs: Long): Long {
+                        val baseNs = if (sampleStartNs > 0L) sampleStartNs else firstByteNs
+                        val baseBytes = if (sampleStartNs > 0L) sampleBaseBytes else 0L
+                        val delta = total - baseBytes
+                        val ms = ((endNs - baseNs) / 1_000_000L).coerceAtLeast(1L)
+                        return computeRate(delta, ms)
+                    }
+
+                    var result: Long? = null
+                    loop@ while (true) {
                         val read = input.read(buf)
-                        if (read <= 0) break
-                        if (startNs == 0L) startNs = System.nanoTime()
-                        total += read
                         val now = System.nanoTime()
-                        if (now - startNs >= windowNs || total >= 64L * 1024L * 1024L) {
-                            val ms = ((now - startNs) / 1_000_000L).coerceAtLeast(1L)
-                            return@use computeRate(total, ms)
+                        if (read <= 0) {
+                            // EOF 提前下完：用实际结束时间 now 计算，绝不用完整窗口时长做分母。
+                            if (total <= 0L) throw IOException("未读取到测速数据")
+                            result = rateAt(now)
+                            break@loop
+                        }
+                        if (firstByteNs == 0L) firstByteNs = now
+                        total += read
+                        if (sampleStartNs == 0L && now - firstByteNs >= warmupNs) {
+                            sampleStartNs = now
+                            sampleBaseBytes = total
+                        }
+                        val refNs = if (sampleStartNs > 0L) sampleStartNs else firstByteNs
+                        if (now - refNs >= windowNs || total >= maxBytes) {
+                            result = rateAt(now)
+                            break@loop
                         }
                     }
-                    if (total <= 0L) throw IOException("未读取到测速数据")
-                    computeRate(total, durationMs)
+                    result ?: throw IOException("未读取到测速数据")
                 }
             }
         }
@@ -154,7 +186,8 @@ class DownloadSpeedTester(context: Context) {
         url: String,
         headers: Map<String, String>,
         connections: Int = 8,
-        durationMs: Long = 6000L
+        durationMs: Long = 4500L,
+        maxBytes: Long = budgetBytes()
     ): Long {
         val binary = File(appContext.applicationInfo.nativeLibraryDir, "libaria2c.so")
         check(binary.isFile && binary.canExecute()) { "当前安装包未包含可执行的 aria2c" }
@@ -178,7 +211,8 @@ class DownloadSpeedTester(context: Context) {
             fileName = "data.bin",
             durationMs = durationMs,
             sparseOutput = true,
-            label = "aria2c"
+            label = "aria2c",
+            maxBytes = maxBytes
         )
     }
 
@@ -186,7 +220,8 @@ class DownloadSpeedTester(context: Context) {
     suspend fun measureGoDownloader(
         url: String,
         headers: Map<String, String>,
-        durationMs: Long = 6000L
+        durationMs: Long = 4500L,
+        maxBytes: Long = budgetBytes()
     ): Long {
         val wrapper = GoDownloaderRuntime.install(appContext)
         val args = mutableListOf(wrapper.absolutePath, "-s", "-o", "{FILE}")
@@ -197,7 +232,8 @@ class DownloadSpeedTester(context: Context) {
             fileName = "gdl-test.bin",
             durationMs = durationMs,
             sparseOutput = false,
-            label = "Go 下载器"
+            label = "Go 下载器",
+            maxBytes = maxBytes
         )
     }
 
@@ -206,7 +242,8 @@ class DownloadSpeedTester(context: Context) {
         fileName: String,
         durationMs: Long,
         sparseOutput: Boolean,
-        label: String
+        label: String,
+        maxBytes: Long
     ): Long = withContext(Dispatchers.IO) {
         val workDir = File(appContext.cacheDir, "speedtest-" + System.nanoTime()).apply {
             check(mkdirs()) { "无法创建测速临时目录" }
@@ -228,24 +265,36 @@ class DownloadSpeedTester(context: Context) {
             val p = pb.start()
             process = p
             val startMs = android.os.SystemClock.elapsedRealtime()
-            while (android.os.SystemClock.elapsedRealtime() - startMs < durationMs) {
+            var firstDataMs = 0L
+            var sampleStartMs = 0L
+            var sampleBaseBytes = 0L
+            val warmupNsMs = 1000L
+            while (true) {
                 currentCoroutineContext().ensureActive()
-                if (!p.isAlive) {
-                    val exit = runCatching { p.exitValue() }.getOrDefault(-1)
-                    if (android.os.SystemClock.elapsedRealtime() - startMs < 1200L || bytesOnDisk(outFile) <= 0L) {
-                        val logTail = readTail(logFile)
-                        throw IOException("$label 异常退出（$exit）：$logTail")
-                    }
-                    break
+                val nowMs = android.os.SystemClock.elapsedRealtime()
+                val curBytes = bytesOnDisk(outFile, sparseOutput)
+                if (firstDataMs == 0L && curBytes > 0L) firstDataMs = nowMs
+                if (sampleStartMs == 0L && firstDataMs > 0L && nowMs - firstDataMs >= warmupNsMs) {
+                    sampleStartMs = nowMs
+                    sampleBaseBytes = curBytes
                 }
-                delay(200L)
+                val refMs = if (sampleStartMs > 0L) sampleStartMs else firstDataMs
+                val hitWindow = refMs > 0L && (nowMs - refMs >= durationMs)
+                val hitBudget = curBytes >= maxBytes
+                val exited = !p.isAlive
+                if (exited || hitWindow || hitBudget) {
+                    if (curBytes < 16 * 1024L) {
+                        val exit = runCatching { p.exitValue() }.getOrDefault(-1)
+                        throw IOException("$label 未拉到有效数据（退出码 $exit）：${readTail(logFile)}")
+                    }
+                    val baseMs = if (refMs > 0L) refMs else startMs
+                    val baseBytes = if (sampleStartMs > 0L) sampleBaseBytes else 0L
+                    val elapsedMs = (nowMs - baseMs).coerceAtLeast(1L)
+                    return@withContext computeRate((curBytes - baseBytes).coerceAtLeast(0L), elapsedMs)
+                }
+                delay(150L)
             }
-            val elapsedMs = (android.os.SystemClock.elapsedRealtime() - startMs).coerceAtLeast(300L)
-            val bytes = bytesOnDisk(outFile, sparseOutput)
-            if (bytes < 16 * 1024L) {
-                throw IOException("$label 未拉到有效数据：${readTail(logFile)}")
-            }
-            computeRate(bytes, elapsedMs)
+            @Suppress("UNREACHABLE_CODE") throw IllegalStateException("unreachable")
         } finally {
             process?.let { p ->
                 runCatching {

@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 internal fun DownloadSpeedTestScreen(
     sourceUrl: String,
     quality: String,
-    isBili: Boolean,
     onSelectDownloader: (String) -> Unit,
     onClose: () -> Unit
 ) {
@@ -89,7 +88,7 @@ internal fun DownloadSpeedTestScreen(
                 }
                 targetLabel = target.label
                 val primaryUrl = target.streamUrls.first()
-                statusText = "正在测链路速度（内置直连，约 4.5 秒/条）…"
+                statusText = "正在测链路速度（每项拉满流量预算即提前停）…"
 
                 target.streamUrls.take(4).forEachIndexed { index, linkUrl ->
                     val host = Uri.parse(linkUrl).host.orEmpty().ifBlank { "线路 ${index + 1}" }
@@ -117,7 +116,7 @@ internal fun DownloadSpeedTestScreen(
                     results = results + row
                 }
 
-                statusText = "正在测下载器：内置原生（约 5 秒）…"
+                statusText = "正在测下载器：内置原生…"
                 results = results + runCatching {
                     val bps = tester.measureHttp(primaryUrl, target.headers, 5000L)
                     SpeedTestRow(
@@ -131,7 +130,7 @@ internal fun DownloadSpeedTestScreen(
                     SpeedTestRow("builtin", "内置原生下载器", "测速失败", 0L, "builtin", failure.message?.take(80))
                 }
 
-                statusText = "正在测下载器：Aria2c 8 线程（约 6 秒）…"
+                statusText = "正在测下载器：Aria2c 8 线程…"
                 results = results + try {
                     val bps = tester.measureAria2c(primaryUrl, target.headers, connections = 8, durationMs = 6000L)
                     SpeedTestRow(
@@ -147,7 +146,7 @@ internal fun DownloadSpeedTestScreen(
                     SpeedTestRow("aria2c", "Aria2c 多线程", "本机运行失败", 0L, "aria2c", failure.message?.take(100))
                 }
 
-                statusText = "正在测下载器：Go 多线程加速（约 6 秒）…"
+                statusText = "正在测下载器：Go 多线程加速…"
                 results = results + try {
                     val bps = tester.measureGoDownloader(primaryUrl, target.headers, durationMs = 6000L)
                     SpeedTestRow(
@@ -269,11 +268,21 @@ internal fun DownloadSpeedTestScreen(
                     }
 
                     item(key = "order-hint") {
-                        Text(
-                            "排序规则：有效结果按速度从高到低排列（最上方为最快），失败的下载器或线路排在末尾。",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        val metered = remember { tester.isMeteredNetwork() }
+                        val budgetMb = remember { (tester.budgetBytes() / (1024L * 1024L)).toInt() }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                if (metered) "当前为移动/计费网络：测速会消耗流量，每项上限 ${budgetMb}MB（拉满即提前停止）。"
+                                else "流量提醒：测速会消耗实际网络流量，每项上限约 ${budgetMb}MB（拉满即提前停止）。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "计时口径：跳过前 1 秒预热（建连握手与爬升期），只计后续稳定传输吞吐，各下载器对比公平。结果按速度从高到低排列，最快在最上方。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     items(sortedResults, key = { it.id }) { row ->
