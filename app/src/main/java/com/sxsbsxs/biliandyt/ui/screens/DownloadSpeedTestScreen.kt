@@ -143,7 +143,8 @@ internal fun DownloadSpeedTestScreen(
                         else -> tester.budgetBytes()
                     }
                     var usedBytes = 0L
-                    levels.forEachIndexed { idx, n ->
+                    var emptyStreak = 0
+                    for ((idx, n) in levels.withIndex()) {
                         val estText = if (usedBytes > 0L && idx > 0) {
                             val avgMb = usedBytes.toDouble() / idx / (1024.0 * 1024.0)
                             val estTotal = avgMb * levels.size
@@ -151,7 +152,7 @@ internal fun DownloadSpeedTestScreen(
                         } else " · 每项约 1~4MB"
                         statusText = "正在测 $n 个连接（第 ${idx + 1}/${levels.size} 个）$estText"
                         val bestSoFar = results.filter { it.error == null }.maxOfOrNull { it.bytesPerSecond } ?: 0L
-                        results = results + runCatching {
+                        val item = runCatching {
                             val bps = tester.measureConcurrentHttp(
                                 primaryUrl, target.headers, connections = n,
                                 durationMs = if (modeToRun == 1) 1100L else 700L,
@@ -172,10 +173,19 @@ internal fun DownloadSpeedTestScreen(
                             if (failure is CancellationException) throw failure
                             SpeedTestRow("conc-$n", "并发 $n 个连接", "测试失败", 0L, "builtin|$n", failure.message?.take(90))
                         }
+                        results = results + item
+                        emptyStreak = if (item.error == null) 0 else emptyStreak + 1
+                        // 连续 3 档零字节说明断网或直链已失效，立即熔断，避免 256 档空跑近一小时
+                        if (emptyStreak >= 3) break
                     }
                     val bestConc = results.filter { it.error == null }.maxByOrNull { it.bytesPerSecond }
-                    statusText = if (bestConc != null) "测完了 · 最快是 ${bestConc.title}，点它右边「使用」就能用上"
-                    else "测完了，但没测到有效数据"
+                    statusText = if (emptyStreak >= 3) {
+                        "连续 3 个并发档位都没拉到数据（网络可能断了或媒体直链已过期），已自动提前停止，可点右上角「重新解析媒体流」后重试"
+                    } else if (bestConc != null) {
+                        "测完了 · 最快是 ${bestConc.title}，点它右边「使用」就能用上"
+                    } else {
+                        "测完了，但没测到有效数据"
+                    }
                 } else {
                     statusText = "正在测备用链路速度…"
                     target.streamUrls.drop(1).take(2).forEachIndexed { index, linkUrl ->

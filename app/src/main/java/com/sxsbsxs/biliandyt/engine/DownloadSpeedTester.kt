@@ -400,15 +400,25 @@ class DownloadSpeedTester(context: Context) {
             var sampleBaseBytes = 0L
             val warmupNsMs = 600L
             // 直接读取内核统计的本进程网络/文件读取字节（/proc/<pid>/io 的 rchar），不受稀疏文件跳跃影响
-            val pid = runCatching { Process::class.java.getMethod("pid").invoke(p) as Int }.getOrDefault(-1)
+            // pid() 公开方法在 API 26 才有；API 24/25 用 UNIXProcess 的 pid 字段兜底
+            val pid = runCatching { Process::class.java.getMethod("pid").invoke(p) as Int }.getOrElse {
+                runCatching {
+                    val f = p.javaClass.getDeclaredField("pid")
+                    f.isAccessible = true
+                    f.getInt(p)
+                }.getOrDefault(-1)
+            }
             val rcharStart = if (pid > 0) readProcessRchar(pid) else -1L
+            var lastGoodBytes = 0L
             fun downloadedBytes(): Long {
+                // 只用 rchar 单调递增计数：某次读取失败时保持上次有效值，绝不用文件表面长度兜底混算
                 if (pid > 0 && rcharStart >= 0L) {
                     val cur = readProcessRchar(pid)
-                    if (cur >= rcharStart) return cur - rcharStart
+                    if (cur >= rcharStart) {
+                        lastGoodBytes = maxOf(lastGoodBytes, cur - rcharStart)
+                    }
                 }
-                // 兜底：用统一口径的逻辑长度差，绝不与 st_blocks 混算
-                return (workDir.listFiles()?.filter { it.isFile && it.name != "run.log" }?.sumOf { it.length() } ?: 0L)
+                return lastGoodBytes
             }
             while (true) {
                 currentCoroutineContext().ensureActive()
