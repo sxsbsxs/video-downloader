@@ -249,6 +249,7 @@ class DownloadSpeedTester(context: Context) {
     ): Long {
         val binary = File(appContext.applicationInfo.nativeLibraryDir, "libaria2c.so")
         check(binary.isFile && binary.canExecute()) { "当前安装包未包含可执行的 aria2c" }
+        val settings = runCatching { AppSettingsStore(appContext).youtubeSettings.first() }.getOrNull()
         val args = mutableListOf(
             binary.absolutePath,
             "--dir={DIR}",
@@ -259,9 +260,16 @@ class DownloadSpeedTester(context: Context) {
             "-x${connections.coerceIn(1, 16)}",
             "-s${connections.coerceIn(1, 16)}",
             "-k1M",
-            "--summary-interval=1",
+            "--min-split-size=1M",
+            "--max-tries=2",
+            "--retry-wait=1",
+            "--connect-timeout=8",
+            "--timeout=12",
+            "--summary-interval=0",
             "--console-log-level=warn"
         )
+        if (settings?.noCheckCertificates == true) args.add("--check-certificate=false")
+        settings?.proxy?.trim()?.takeIf(String::isNotBlank)?.let { args.add("--all-proxy=$it") }
         headers.forEach { (k, v) -> if (v.isNotBlank()) args.add("--header=$k: $v") }
         args.add(url)
         return runBinaryWindow(
@@ -282,7 +290,11 @@ class DownloadSpeedTester(context: Context) {
         maxBytes: Long = budgetBytes()
     ): Long {
         val wrapper = GoDownloaderRuntime.install(appContext)
-        val args = mutableListOf(wrapper.absolutePath, "-s", "-o", "{FILE}")
+        val settings = runCatching { AppSettingsStore(appContext).youtubeSettings.first() }.getOrNull()
+        // 与生产环境一致：-n 指定并发数，-s 仅为静默；同时带上主解析使用的代理
+        val args = mutableListOf(wrapper.absolutePath, "-s", "-n", "8", "--chunk-size", "4M", "--retry", "1", "-o", "{FILE}")
+        if (settings?.noCheckCertificates == true) args.add("--insecure")
+        settings?.proxy?.trim()?.takeIf(String::isNotBlank)?.let { args.add("--proxy"); args.add(it) }
         headers.forEach { (k, v) -> if (v.isNotBlank()) { args.add("--header"); args.add("$k: $v") } }
         args.add(url)
         return runBinaryWindow(
@@ -337,11 +349,19 @@ class DownloadSpeedTester(context: Context) {
             var sampleStartMs = 0L
             var sampleBaseBytes = 0L
             val warmupNsMs = 1000L
+            // gdl 并行分片先落盘到 .gdlXXX 临时文件，合并前主文件一直是 0，必须统计目录内所有数据文件
+            fun downloadedBytes(): Long = workDir.listFiles()?.sumOf { f ->
+                if (f.name == "run.log" || !f.isFile) 0L else bytesOnDisk(f, sparseOutput)
+            } ?: 0L
             while (true) {
                 currentCoroutineContext().ensureActive()
                 val nowMs = android.os.SystemClock.elapsedRealtime()
-                val curBytes = bytesOnDisk(outFile, sparseOutput)
+                val curBytes = downloadedBytes()
                 if (firstDataMs == 0L && curBytes > 0L) firstDataMs = nowMs
+                if (firstDataMs == 0L && nowMs - startMs >= 15_000L) {
+                    runCatching { drainThread?.join(300L) }
+                    throw IOException("$label 15 秒内未收到数据（直连不通请检查代理）：${readTail(logFile)}")
+                }
                 if (sampleStartMs == 0L && firstDataMs > 0L && nowMs - firstDataMs >= warmupNsMs) {
                     sampleStartMs = nowMs
                     sampleBaseBytes = curBytes
@@ -350,8 +370,9 @@ class DownloadSpeedTester(context: Context) {
                 val hitWindow = refMs > 0L && (nowMs - refMs >= durationMs)
                 val hitBudget = curBytes >= maxBytes
                 val exited = !isProcessAlive(p)
-                if (exited || hitWindow || hitBudget) {
+                if (exited || hitWindow || hitBudget || nowMs - startMs >= 40_000L) {
                     if (curBytes < 16 * 1024L) {
+                        runCatching { drainThread?.join(500L) }
                         val exit = runCatching { p.exitValue() }.getOrDefault(-1)
                         throw IOException("$label 未拉到有效数据（退出码 $exit）：${readTail(logFile)}")
                     }
