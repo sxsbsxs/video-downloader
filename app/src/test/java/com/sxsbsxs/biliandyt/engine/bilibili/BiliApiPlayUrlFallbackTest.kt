@@ -77,7 +77,7 @@ class BiliApiPlayUrlFallbackTest {
         val request = server.takeRequest()
         assertEquals("/x/player/playurl", request.requestUrl!!.encodedPath)
         assertEquals("80", request.requestUrl!!.queryParameter("qn"))
-        assertEquals("1", request.requestUrl!!.queryParameter("try_look"))
+        assertNull(request.requestUrl!!.queryParameter("try_look"))
         assertEquals("BV17x411w7KC", request.requestUrl!!.queryParameter("bvid"))
         assertNull(request.requestUrl!!.queryParameter("avid"))
         assertEquals("273713", request.requestUrl!!.queryParameter("cid"))
@@ -142,7 +142,7 @@ class BiliApiPlayUrlFallbackTest {
         assertEquals("4048", request.requestUrl!!.queryParameter("fnval"))
         assertEquals("0", request.requestUrl!!.queryParameter("fnver"))
         assertEquals("1", request.requestUrl!!.queryParameter("fourk"))
-        assertEquals("1", request.requestUrl!!.queryParameter("try_look"))
+        assertNull(request.requestUrl!!.queryParameter("try_look"))
         assertNull(request.requestUrl!!.queryParameter("wts"))
         assertNull(request.requestUrl!!.queryParameter("w_rid"))
         assertEquals(1, server.requestCount)
@@ -178,7 +178,7 @@ class BiliApiPlayUrlFallbackTest {
         )
         val fallback = requests.last()
         assertEquals("64", fallback.requestUrl!!.queryParameter("qn"))
-        assertEquals("1", fallback.requestUrl!!.queryParameter("try_look"))
+        assertNull(fallback.requestUrl!!.queryParameter("try_look"))
         val wts = fallback.requestUrl!!.queryParameter("wts")!!.toLong()
         val expected = BiliWbiSigner.sign(
             parameters = BiliApi.buildPlayUrlParameters(
@@ -206,7 +206,7 @@ class BiliApiPlayUrlFallbackTest {
         assertEquals(listOf("80", "64"), requests.map { it.requestUrl!!.queryParameter("qn") })
         requests.forEach { request ->
             assertEquals("/x/player/playurl", request.requestUrl!!.encodedPath)
-            assertEquals("1", request.requestUrl!!.queryParameter("try_look"))
+            assertNull(request.requestUrl!!.queryParameter("try_look"))
         }
         assertEquals(2, server.requestCount)
     }
@@ -224,7 +224,7 @@ class BiliApiPlayUrlFallbackTest {
         assertEquals(listOf("80", "64", "32"), requests.map { it.requestUrl!!.queryParameter("qn") })
         requests.forEach { request ->
             assertEquals("/x/player/playurl", request.requestUrl!!.encodedPath)
-            assertEquals("1", request.requestUrl!!.queryParameter("try_look"))
+            assertNull(request.requestUrl!!.queryParameter("try_look"))
         }
         assertEquals(3, server.requestCount)
     }
@@ -245,7 +245,7 @@ class BiliApiPlayUrlFallbackTest {
         assertNull(anonymous.getHeader("Cookie"))
         assertEquals("/x/player/playurl", anonymous.requestUrl!!.encodedPath)
         assertEquals("64", anonymous.requestUrl!!.queryParameter("qn"))
-        assertEquals("1", anonymous.requestUrl!!.queryParameter("try_look"))
+        assertNull(anonymous.requestUrl!!.queryParameter("try_look"))
         assertEquals(2, server.requestCount)
     }
 

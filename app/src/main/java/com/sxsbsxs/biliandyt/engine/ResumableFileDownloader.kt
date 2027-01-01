@@ -45,7 +45,8 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         onProgress: suspend (EngineProgress) -> Unit,
         maxConnections: Int = 1,
         maxRetries: Int = 3,
-        maxBytesPerSecond: Long = 0L
+        maxBytesPerSecond: Long = 0L,
+        refreshUrls: (suspend () -> List<String>?)? = null
     ) {
         require(urls.isNotEmpty()) { "媒体流没有可用下载地址" }
         val rateLimiter = maxBytesPerSecond.takeIf { it > 0L }?.let(::DownloadRateLimiter)
@@ -85,8 +86,10 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
         }
 
         var lastFailure: IOException? = null
-        repeat(maxRetries.coerceIn(0, 20) + 1) {
-            for (url in urls.distinct()) {
+        var candidateUrls = urls.distinct()
+        var refreshedAfterForbidden = false
+        repeat(maxRetries.coerceIn(0, 20) + 1) { round ->
+            for (url in candidateUrls) {
                 try {
                     downloadFromUrl(url, target, expectedBytes, referer, baseOffset, totalBytes, onProgress, rateLimiter)
                     return
@@ -94,6 +97,15 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
                     throw cancelled
                 } catch (failure: IOException) {
                     lastFailure = failure
+                }
+            }
+            if (round == 0 && !refreshedAfterForbidden && refreshUrls != null &&
+                lastFailure?.message?.contains("HTTP 403") == true
+            ) {
+                refreshedAfterForbidden = true
+                val fresh = runCatching { refreshUrls.invoke() }.getOrNull().orEmpty().distinct()
+                if (fresh.isNotEmpty()) {
+                    candidateUrls = fresh
                 }
             }
         }

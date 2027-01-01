@@ -52,4 +52,12 @@ class EngineErrorMapperTest {
             EngineErrorMapper.map(java.io.IOException("No space left on device")).code
         )
     }
+
+    @Test
+    fun http403StreamFailureMapsToStreamForbiddenInsteadOfNetwork() {
+        assertEquals(
+            EngineErrorCode.STREAM_FORBIDDEN,
+            EngineErrorMapper.map(java.io.IOException("媒体流请求失败：HTTP 403")).code
+        )
+    }
 }

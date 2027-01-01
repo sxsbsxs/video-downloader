@@ -9,7 +9,7 @@ import java.net.UnknownHostException
 
 enum class EngineErrorCode {
     AUTH_REQUIRED, COOKIE_EXPIRED, BOT_CHECK, GEO_BLOCKED, DRM_UNSUPPORTED,
-    FORMAT_UNAVAILABLE, YOUTUBE_PLAYER_URL, RATE_LIMITED, NETWORK, FFMPEG, STORAGE,
+    FORMAT_UNAVAILABLE, YOUTUBE_PLAYER_URL, RATE_LIMITED, NETWORK, STREAM_FORBIDDEN, FFMPEG, STORAGE,
     PARSE_FAILED, ENGINE_UNAVAILABLE, UNKNOWN
 }
 
@@ -33,7 +33,7 @@ object EngineErrorMapper {
                 val message = failure.message.orEmpty().lowercase()
                 if (message.contains("no space") || message.contains("storage") ||
                     message.contains("disk full") || message.contains("存储")
-                ) EngineErrorCode.STORAGE else EngineErrorCode.NETWORK
+                ) EngineErrorCode.STORAGE else if ("http 403" in message) EngineErrorCode.STREAM_FORBIDDEN else EngineErrorCode.NETWORK
             }
             else -> classifyMessage(failure.message.orEmpty())
         }
@@ -61,6 +61,7 @@ object EngineErrorMapper {
             "cookie" in value && ("expired" in value || "过期" in value) -> EngineErrorCode.COOKIE_EXPIRED
             "login" in value || "未登录" in value || "登录态" in value -> EngineErrorCode.AUTH_REQUIRED
             "412" in value || "rate limit" in value || "频繁" in value -> EngineErrorCode.RATE_LIMITED
+            "http 403" in value -> EngineErrorCode.STREAM_FORBIDDEN
             "format" in value || "画质" in value || "轨道" in value -> EngineErrorCode.FORMAT_UNAVAILABLE
             "unsupported url" in value || "no suitable extractor" in value ||
                 "解析" in value || "cid" in value || "bvid" in value || "av号" in value ->
@@ -80,6 +81,7 @@ object EngineErrorMapper {
         EngineErrorCode.YOUTUBE_PLAYER_URL -> "YouTube 播放器接口没有返回媒体地址。请先检查 YouTube 登录 Cookie 与网络；如果问题持续，进入「设置 → 更新与组件」检查并安装 yt-dlp 更新，再重新解析。可在失败详情中查看原始诊断信息。"
         EngineErrorCode.RATE_LIMITED -> "请求过于频繁或暂时受到限制，请稍后重试。"
         EngineErrorCode.NETWORK -> "网络连接失败或超时，请检查网络后重试。"
+        EngineErrorCode.STREAM_FORBIDDEN -> "媒体流地址被服务器拒绝（HTTP 403）：可能是地址签名过期、下载期间出口 IP 变化（开关 VPN 或切换 Wi-Fi/流量）或当前账号无该清晰度权限。应用会自动刷新地址重试；若仍失败，请重试任务或检查网络分流。"
         EngineErrorCode.FFMPEG -> "音视频封装失败，请检查媒体流完整性和设备兼容性。"
         EngineErrorCode.STORAGE -> "存储空间不足或没有写入权限，请检查保存位置。"
         EngineErrorCode.PARSE_FAILED -> "视频信息解析失败，链接可能失效或站点接口发生变化。"

@@ -87,7 +87,7 @@ class BiliDownloadEngine(
             task.id,
             "解析成功：容器 ${playUrl.container}，" +
                 (if (playUrl.dashVideo != null || playUrl.dashAudio != null) {
-                    "DASH 视频=${playUrl.dashVideo?.size ?: 0} 字节 / 音频=${playUrl.dashAudio?.size ?: 0} 字节"
+                    "DASH 视频候选 CDN=${playUrl.dashVideo?.urls?.size ?: 0} 个 / 音频候选 CDN=${playUrl.dashAudio?.urls?.size ?: 0} 个"
                 } else {
                     "DURL 分段=${playUrl.segments.size}"
                 })
@@ -146,7 +146,11 @@ class BiliDownloadEngine(
                 onProgress = onProgress,
                 maxConnections = maxConnections,
                 maxRetries = settings.biliRetryCount,
-                maxBytesPerSecond = parseRateLimit(settings.rateLimit)
+                maxBytesPerSecond = parseRateLimit(settings.rateLimit),
+                refreshUrls = {
+                    resolvePlayUrl(video.aid, video.bvid, video.cid, task.quality, settings.preferredVideoCodec, true, false)
+                        .segments.getOrNull(index)?.urls
+                }
             )
         }
         if (output.exists() && !output.delete()) {
@@ -253,7 +257,9 @@ class BiliDownloadEngine(
                     timeZone = java.util.TimeZone.getTimeZone("UTC")
                 }.format(java.util.Date(it * 1000L))
             },
-            referer = "https://www.bilibili.com/video/" + (bvid ?: "av${data.optLong("aid")}"),
+            referer = data.optString("bvid").takeIf { it.startsWith("BV") }?.let { "https://www.bilibili.com/video/$it" }
+                ?: bvid?.takeIf { it.startsWith("BV") }?.let { "https://www.bilibili.com/video/$it" }
+                ?: "https://www.bilibili.com/",
             coverUrl = data.optString("pic").takeIf { it.startsWith("http") },
             subtitleUrls = data.optJSONObject("subtitle")?.optJSONArray("list")?.let { list ->
                 (0 until list.length()).mapNotNull { index ->
@@ -354,7 +360,11 @@ class BiliDownloadEngine(
             onProgress = onProgress,
             maxConnections = maxConnections,
             maxRetries = maxRetries,
-            maxBytesPerSecond = parseRateLimit(settings.rateLimit)
+            maxBytesPerSecond = parseRateLimit(settings.rateLimit),
+            refreshUrls = {
+                resolvePlayUrl(video.aid, video.bvid, video.cid, task.quality, settings.preferredVideoCodec, true, true)
+                    .dashAudio?.urls
+            }
         )
         val codec = when (requestedFormat) {
             "mp3" -> "libmp3lame"
@@ -413,6 +423,15 @@ class BiliDownloadEngine(
         val videoFile = File(directory, task.id + ".video.m4s.part")
         val audioFile = File(directory, task.id + ".audio.m4s.part")
         val total = (videoTrack.size + audioTrack.size).takeIf { it > 0L }
+        var cachedRefreshedPlayUrl: PlayUrl? = null
+        suspend fun freshPlayUrl(): PlayUrl {
+            cachedRefreshedPlayUrl?.let { return it }
+            val fresh = resolvePlayUrl(
+                video.aid, video.bvid, video.cid, task.quality, settings.preferredVideoCodec, true, false
+            )
+            cachedRefreshedPlayUrl = fresh
+            return fresh
+        }
         resumableDownloader.download(
             urls = videoTrack.urls,
             target = videoFile,
@@ -423,7 +442,8 @@ class BiliDownloadEngine(
             onProgress = onProgress,
             maxConnections = maxConnections,
             maxRetries = maxRetries,
-            maxBytesPerSecond = parseRateLimit(settings.rateLimit)
+            maxBytesPerSecond = parseRateLimit(settings.rateLimit),
+            refreshUrls = { freshPlayUrl().dashVideo?.urls }
         )
         resumableDownloader.download(
             urls = audioTrack.urls,
@@ -435,7 +455,8 @@ class BiliDownloadEngine(
             onProgress = onProgress,
             maxConnections = maxConnections,
             maxRetries = maxRetries,
-            maxBytesPerSecond = parseRateLimit(settings.rateLimit)
+            maxBytesPerSecond = parseRateLimit(settings.rateLimit),
+            refreshUrls = { freshPlayUrl().dashAudio?.urls }
         )
         val downloaded = videoFile.length() + audioFile.length()
         onProgress(

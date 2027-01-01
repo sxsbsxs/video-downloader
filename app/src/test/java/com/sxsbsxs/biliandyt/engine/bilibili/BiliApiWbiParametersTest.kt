@@ -25,9 +25,9 @@ class BiliApiWbiParametersTest {
         assertEquals("4048", url.queryParameter("fnval"))
         assertEquals("0", url.queryParameter("fnver"))
         assertEquals("1", url.queryParameter("fourk"))
-        assertEquals("1", url.queryParameter("try_look"))
+        assertNull(url.queryParameter("try_look"))
         assertEquals("1700000000", url.queryParameter("wts"))
-        assertEquals("6a29bea9633c3f7dbf20e22c4220b0b1", url.queryParameter("w_rid"))
+        assertEquals("6fa8e41a92318d978ddfd122ebb8f2b2", url.queryParameter("w_rid"))
         assertTrue(url.queryParameterNames.containsAll(setOf("wts", "w_rid")))
     }
 

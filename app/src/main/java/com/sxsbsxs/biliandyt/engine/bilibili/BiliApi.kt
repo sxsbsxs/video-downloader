@@ -115,7 +115,7 @@ class BiliApi(
                 val apiFailure = failure as? BiliApiException
                 if (apiFailure?.kind == BiliApiErrorKind.AUTH_REQUIRED && useSessionCookie) {
                     // Keep the saved credential, but do not let an expired login block public
-                    // playback. The next quality attempt is anonymous and includes try_look=1.
+                    // playback. The next quality attempt is anonymous and omits the preview-only try_look flag.
                     useSessionCookie = false
                     Log.w(TAG, "Bilibili session was rejected; retrying public playback anonymously")
                 }
@@ -372,7 +372,6 @@ class BiliApi(
                 put("fnval", "4048")
                 put("fnver", "0")
                 put("fourk", "1")
-                if (!hasSessionCookie) put("try_look", "1")
             }
         }
 
