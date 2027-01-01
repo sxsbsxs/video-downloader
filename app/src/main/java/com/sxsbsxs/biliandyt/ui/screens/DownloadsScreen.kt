@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -240,12 +241,12 @@ fun DownloadsScreen(
                             Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                         }
                     },
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     textStyle = MaterialTheme.typography.bodyMedium,
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         focusedIndicatorColor = TransparentColor,
                         unfocusedIndicatorColor = TransparentColor,
                         disabledIndicatorColor = TransparentColor,
@@ -255,7 +256,7 @@ fun DownloadsScreen(
                 FilledTonalButton(
                     onClick = { showFilterSheet = true },
                     modifier = Modifier.height(56.dp),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))

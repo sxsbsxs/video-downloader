@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,7 +36,7 @@ fun SectionCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(Dimens.d1, borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f))
+        border = borderColor?.let { BorderStroke(Dimens.d1, it) }
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(Dimens.cardPadding),
@@ -66,10 +67,10 @@ fun StatusBadge(label: String, tone: StatusTone = StatusTone.NEUTRAL) {
         StatusTone.INFO -> semantic.infoContainer to semantic.info
         StatusTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Surface(shape = AppShapes.small, color = pair.first) {
+    Surface(shape = PillShape, color = pair.first) {
         Text(
             label,
-            modifier = Modifier.padding(horizontal = Spacing.compact, vertical = Spacing.tight),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             color = pair.second,
             maxLines = 1,
@@ -115,7 +116,7 @@ fun AppTopBar(
     title: @Composable () -> Unit,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface, scrolledContainerColor = MaterialTheme.colorScheme.surface),
     modifier: Modifier = Modifier
 ) {
     TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors, modifier = modifier)
@@ -148,10 +149,10 @@ fun BottomNavBar(
                 items.forEach { item ->
                     val selected = item.key == selectedKey
                     val indicatorColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else TransparentColor,
+                        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else TransparentColor,
                         label = "navigation-indicator-background"
                     )
-                    val iconTint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    val iconTint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                     val labelColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     Surface(
                         onClick = { onSelect(item.key) },
@@ -187,7 +188,9 @@ fun BottomNavBar(
                             Text(
                                 item.label,
                                 modifier = Modifier.padding(top = Dimens.d2),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
+                                ),
                                 color = labelColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

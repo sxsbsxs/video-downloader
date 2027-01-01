@@ -4,6 +4,7 @@ import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.TextFieldDefaults
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.material3.TextField
 import androidx.compose.material.icons.outlined.Link
 import android.widget.Toast
@@ -198,7 +199,7 @@ fun HomeScreen(
                             }
                         }
                     ),
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = PillShape,
                     textStyle = MaterialTheme.typography.bodyMedium,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -253,10 +254,10 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = { importTextLauncher.launch(arrayOf("text/plain", "*/*")) },
-                        modifier = Modifier.height(48.dp),
-                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.height(52.dp),
+                        shape = PillShape,
                         contentPadding = PaddingValues(horizontal = 12.dp)
                     ) {
                         Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -266,8 +267,8 @@ fun HomeScreen(
                     Button(
                         onClick = { submitting = true; onAdd() },
                         enabled = links.isNotEmpty(),
-                        modifier = Modifier.weight(1f).height(48.dp),
-                        shape = MaterialTheme.shapes.medium
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = PillShape
                     ) {
                         Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
