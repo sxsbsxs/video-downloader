@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import com.sxsbsxs.biliandyt.ui.theme.AppRadii
 import com.sxsbsxs.biliandyt.ui.theme.AppShapes
@@ -120,6 +121,7 @@ fun AppTopBar(
     TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions, colors = colors, modifier = modifier)
 }
 
+
 @Composable
 fun BottomNavBar(
     items: List<AppNavigationItem>,
@@ -130,50 +132,67 @@ fun BottomNavBar(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = AppRadii.large, topEnd = AppRadii.large),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = Dimens.d6
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = Dimens.d3,
+        shadowElevation = Dimens.d0
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = Dimens.d14, vertical = Spacing.tight)
-                .padding(bottom = bottomInset),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.compact, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(top = Spacing.tight, bottom = bottomInset + Spacing.tight)
         ) {
-            items.forEach { item ->
-                val selected = item.key == selectedKey
-                val background by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else TransparentColor,
-                    label = "navigation-item-background"
-                )
-                val foreground = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                Surface(
-                    onClick = { onSelect(item.key) },
-                    modifier = Modifier.height(Dimens.d48),
-                    shape = PillShape,
-                    color = background,
-                    contentColor = foreground
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxHeight().padding(horizontal = Dimens.d14),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.tight),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val selected = item.key == selectedKey
+                    val indicatorColor by animateColorAsState(
+                        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else TransparentColor,
+                        label = "navigation-indicator-background"
+                    )
+                    val iconTint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    val labelColor = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    Surface(
+                        onClick = { onSelect(item.key) },
+                        modifier = Modifier.weight(1f).heightIn(min = Dimens.d56),
+                        shape = MaterialTheme.shapes.medium,
+                        color = TransparentColor
                     ) {
-                        val count = pendingCounts[item.key] ?: 0
-                        if (count > 0) {
-                            BadgedBox(badge = {
-                                Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                                    Text(count.coerceAtMost(99).toString())
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Surface(
+                                modifier = Modifier.width(Dimens.d64).height(32.dp),
+                                shape = PillShape,
+                                color = indicatorColor
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    val count = pendingCounts[item.key] ?: 0
+                                    if (count > 0) {
+                                        BadgedBox(badge = {
+                                            Badge(containerColor = MaterialTheme.colorScheme.primary) {
+                                                Text(count.coerceAtMost(99).toString())
+                                            }
+                                        }) {
+                                            Icon(item.icon, contentDescription = null, tint = iconTint)
+                                        }
+                                    } else {
+                                        Icon(item.icon, contentDescription = null, tint = iconTint)
+                                    }
                                 }
-                            }) {
-                                Icon(item.icon, contentDescription = item.label, tint = foreground)
                             }
-                        } else {
-                            Icon(item.icon, contentDescription = item.label, tint = foreground)
+                            Text(
+                                item.label,
+                                modifier = Modifier.padding(top = Dimens.d2),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = labelColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        Spacer(Modifier.width(Spacing.tight))
-                        Text(item.label, style = MaterialTheme.typography.titleSmall, color = foreground)
                     }
                 }
             }

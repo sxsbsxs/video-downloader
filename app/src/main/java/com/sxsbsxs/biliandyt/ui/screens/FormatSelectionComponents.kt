@@ -1,102 +1,118 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
-import com.sxsbsxs.biliandyt.ui.theme.AppShapes
-import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.sxsbsxs.biliandyt.data.settings.YoutubeDownloadSettings
 import com.sxsbsxs.biliandyt.data.settings.YoutubeSettingsValidation
 import com.sxsbsxs.biliandyt.domain.media.MediaKind
 import com.sxsbsxs.biliandyt.domain.media.MediaMetadata
-import com.sxsbsxs.biliandyt.engine.bilibili.BiliMediaInfo
 import com.sxsbsxs.biliandyt.engine.bilibili.BiliCollectionInfo
-import com.sxsbsxs.biliandyt.engine.bilibili.model.BiliQualityCatalog
-import com.sxsbsxs.biliandyt.engine.LinkInputParser
+import com.sxsbsxs.biliandyt.engine.bilibili.BiliMediaInfo
+import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpBatchProbeResult
 import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpFormatChoice
-import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpFormatChoices
 import com.sxsbsxs.biliandyt.engine.ytdlp.model.YtDlpPlaylistEntry
 import com.sxsbsxs.biliandyt.engine.ytdlp.model.YtDlpPlaylistInfo
-import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpBatchProbeResult
-import com.sxsbsxs.biliandyt.engine.ytdlp.YtDlpBatchSelection
-import com.sxsbsxs.biliandyt.ui.components.PrimaryButton
-import com.sxsbsxs.biliandyt.ui.theme.BiliAndYtTheme
 import java.net.URI
 
 @Composable
 internal fun SettingsOptionRow(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d2)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (description.isNotBlank()) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
 @Composable
 internal fun BiliMediaSummary(info: BiliMediaInfo) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    HeroSummaryCard(
+        title = info.title,
+        subtitle = listOfNotNull(info.uploader, info.bvid).joinToString(" · "),
+        coverUrl = info.coverUrl
     ) {
-        Column {
-            if (!info.coverUrl.isNullOrBlank()) {
-                coil.compose.AsyncImage(
-                    model = info.coverUrl,
-                    contentDescription = info.title,
-                    modifier = Modifier.fillMaxWidth().height(Dimens.d184),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                )
-            }
-            Column(Modifier.padding(Dimens.d16), verticalArrangement = Arrangement.spacedBy(Dimens.d7)) {
-                Text(info.title, style = MaterialTheme.typography.titleLarge, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis)
-                info.uploader?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d7)) {
-                    MediaMetaTag("${info.pages.size} 个分P")
-                    MediaMetaTag("${info.qualities.size} 种画质")
-                }
-            }
+        info.pages.firstOrNull { it.page == info.currentPage }?.durationSeconds?.let { seconds ->
+            MediaMetaTag(durationLabel(seconds))
         }
+        MediaMetaTag("${info.pages.size} 个分P")
+        MediaMetaTag("${info.qualities.size} 种画质")
     }
 }
 
 @Composable
 internal fun BiliCollectionSummary(info: BiliCollectionInfo) {
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(Dimens.d16), verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
-            Text(info.title, style = MaterialTheme.typography.titleMedium)
-            info.uploader?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text("${info.totalEntries} 条视频 · 已展开 ${info.entries.size} 条",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    HeroSummaryCard(
+        title = info.title,
+        subtitle = info.uploader.orEmpty(),
+        coverUrl = null
+    ) {
+        MediaMetaTag("${info.totalEntries} 条视频")
+        MediaMetaTag("已展开 ${info.entries.size} 条")
     }
 }
 
@@ -106,16 +122,31 @@ internal fun BiliCollectionEntryRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Surface(onClick = { onCheckedChange(!checked) }, modifier = Modifier.fillMaxWidth(),
+    Surface(
+        onClick = { onCheckedChange(!checked) },
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = if (checked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLow,) {
-        Row(Modifier.padding(horizontal = Dimens.d10, vertical = Dimens.d9), verticalAlignment = Alignment.CenterVertically) {
+        color = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (checked) 2.dp else 1.dp,
+            if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-            Spacer(Modifier.width(Dimens.d8))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${entry.bvid ?: "av${entry.aid}"} · ${durationLabel(entry.durationSeconds)}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${entry.bvid ?: "av${entry.aid}"} · ${durationLabel(entry.durationSeconds)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
@@ -155,18 +186,28 @@ internal fun buildBiliPageUrl(base: String, page: Int): String {
 @Composable
 internal fun ProbeLoadingCard(title: String, detail: String? = null) {
     Surface(
-        Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(
-            Modifier.padding(horizontal = Dimens.d16, vertical = Dimens.d14),
-            verticalArrangement = Arrangement.spacedBy(Dimens.d8)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-            detail?.takeIf(String::isNotBlank)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CircularProgressIndicator(modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                detail?.takeIf(String::isNotBlank)?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -177,17 +218,18 @@ internal fun ProbeErrorCard(title: String, message: String, onRetry: () -> Unit)
     var showTechnicalDetails by remember(message) { mutableStateOf(false) }
     val friendlyMessage = friendlyProbeErrorMessage(message)
     Surface(
-        Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.errorContainer
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(Modifier.padding(Dimens.d16), verticalArrangement = Arrangement.spacedBy(Dimens.d8)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(friendlyMessage, style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+            Text(friendlyMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (friendlyMessage != message) {
                 TextButton(
                     onClick = { showTechnicalDetails = !showTechnicalDetails },
-                    contentPadding = PaddingValues(Dimens.d0)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(if (showTechnicalDetails) "收起错误详情" else "查看错误详情")
                 }
@@ -199,7 +241,19 @@ internal fun ProbeErrorCard(title: String, message: String, onRetry: () -> Unit)
                     )
                 }
             }
-            OutlinedButton(onClick = onRetry) { Text("重新解析") }
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(
+                    Icons.Outlined.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("重新解析", style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -227,22 +281,14 @@ internal fun friendlyProbeErrorMessage(message: String): String = when {
 
 @Composable
 internal fun PlaylistSummary(playlist: YtDlpPlaylistInfo) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    HeroSummaryCard(
+        title = playlist.title,
+        subtitle = playlist.uploader.orEmpty(),
+        coverUrl = null
     ) {
-        Column(Modifier.padding(Dimens.d16), verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
-            Text(playlist.title, style = MaterialTheme.typography.titleMedium)
-            playlist.uploader?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                "${playlist.entries.size} 个可识别视频 · 列表共 ${playlist.totalEntries} 条",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        MediaMetaTag(playlist.extractor)
+        MediaMetaTag("${playlist.entries.size} 个可识别视频")
+        MediaMetaTag("列表共 ${playlist.totalEntries} 条")
     }
 }
 
@@ -258,24 +304,40 @@ internal fun PlaylistEntryRow(
         onClick = { onCheckedChange(!checked) },
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = if (checked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (checked) 2.dp else 1.dp,
+            if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Row(
-            Modifier.padding(horizontal = Dimens.d10, vertical = Dimens.d9),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-            Spacer(Modifier.width(Dimens.d8))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val duration = entry.durationSeconds?.let(::durationLabel) ?: "时长未知"
                 val detail = listOfNotNull(entry.uploader, duration).joinToString(" · ")
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (entry.formatOptions.isNotEmpty()) {
                     Box {
-                        TextButton(onClick = { formatMenuExpanded = true }) {
-                            Text("格式：${entry.formatSummary ?: entry.formatOptions.first().label}")
+                        TextButton(
+                            onClick = { formatMenuExpanded = true },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(
+                                "格式：${entry.formatSummary ?: entry.formatOptions.first().label}",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         DropdownMenu(
                             expanded = formatMenuExpanded,
@@ -286,8 +348,11 @@ internal fun PlaylistEntryRow(
                                     text = {
                                         Column {
                                             Text(option.label)
-                                            Text(option.detail, style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(
+                                                option.detail,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
                                     },
                                     onClick = {
@@ -299,8 +364,11 @@ internal fun PlaylistEntryRow(
                         }
                     }
                 } else {
-                    Text("格式：下载时自动选择", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "格式：下载时自动选择",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -315,32 +383,53 @@ internal fun BatchYtDlpResultRow(
 ) {
     val media = result.media
     Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected && media != null) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            if (selected && media != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Row(
-            Modifier.padding(Dimens.d12),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Checkbox(checked = selected, onCheckedChange = onCheckedChange, enabled = media != null)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
-                Text(media?.title ?: result.sourceUrl, style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    media?.title ?: result.sourceUrl,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (media != null) {
                     Text(
                         "${media.extractorKey ?: media.extractor} · ${media.durationSeconds?.let(::durationLabel) ?: "时长未知"} · ${media.formats.size} 个格式",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     media.uploader?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 } else {
-                    Text(result.error ?: "解析失败", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error)
+                    Text(
+                        result.error ?: "解析失败",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -354,20 +443,30 @@ internal fun BatchNativeLinkRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        onClick = { onCheckedChange(!selected) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Row(
-            Modifier.padding(Dimens.d12),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Checkbox(checked = selected, onCheckedChange = onCheckedChange)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
-                Text("媒体解析队列", style = MaterialTheme.typography.titleSmall)
-                Text(sourceUrl, style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("媒体解析队列", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    sourceUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -375,40 +474,79 @@ internal fun BatchNativeLinkRow(
 
 @Composable
 internal fun YoutubeMediaSummary(media: MediaMetadata) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    val maxHeight = media.formats.mapNotNull { it.height }.maxOrNull()
+    HeroSummaryCard(
+        title = media.title,
+        subtitle = listOfNotNull(media.uploader, media.extractorKey ?: media.extractor).joinToString(" · "),
+        coverUrl = media.thumbnailUrl
     ) {
-        Column {
-            if (!media.thumbnailUrl.isNullOrBlank()) {
-                coil.compose.AsyncImage(
-                    model = media.thumbnailUrl,
-                    contentDescription = media.title,
-                    modifier = Modifier.fillMaxWidth().height(Dimens.d184),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        MediaMetaTag(media.extractorKey ?: media.extractor)
+        MediaMetaTag(media.durationSeconds?.let(::durationLabel) ?: "时长未知")
+        if (maxHeight != null) {
+            MediaMetaTag("${maxHeight}P")
+        }
+        MediaMetaTag("${media.formats.size} 种格式")
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeroSummaryCard(
+    title: String,
+    subtitle: String,
+    coverUrl: String?,
+    tags: @Composable () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            if (!coverUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = coverUrl,
+                    contentDescription = title,
+                    modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.medium),
+                    contentScale = ContentScale.Crop
                 )
+            } else {
+                Surface(
+                    modifier = Modifier.size(88.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.PlayCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
             }
-            Column(Modifier.padding(Dimens.d16), verticalArrangement = Arrangement.spacedBy(Dimens.d7)) {
-                Text(media.title, style = MaterialTheme.typography.titleLarge, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis)
-                media.uploader?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                val duration = media.durationSeconds?.let(::durationLabel) ?: "时长未知"
-                val extractor = media.extractorKey ?: media.extractor
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d7)) {
-                    MediaMetaTag(extractor)
-                    MediaMetaTag(duration)
-                    MediaMetaTag("${media.formats.size} 种格式")
-                }
-                if (media.subtitles.isNotEmpty()) {
-                    Text("检测到 ${media.subtitles.size} 种字幕语言",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    content = { tags() }
+                )
             }
         }
     }
@@ -416,9 +554,15 @@ internal fun YoutubeMediaSummary(media: MediaMetadata) {
 
 @Composable
 internal fun MediaMetaTag(label: String) {
-    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
-        Text(label, Modifier.padding(horizontal = Dimens.d9, vertical = Dimens.d5),
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -427,38 +571,26 @@ internal fun YoutubeDownloadModeTabs(
     selectedMode: String,
     onModeChange: (String) -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.d16, vertical = Dimens.d6),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d8)
-        ) {
-            listOf(
-                YoutubeDownloadSettings.VIDEO to "视频",
-                YoutubeDownloadSettings.AUDIO_ONLY to "音频"
-            ).forEach { (mode, label) ->
-                val selected = selectedMode == mode
-                Surface(
-                    onClick = { onModeChange(mode) },
-                    modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
-                    shape = AppShapes.medium,
-                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(
-                        if (selected) Dimens.d1_5 else Dimens.d1,
-                        if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant
+    val modes = listOf(
+        YoutubeDownloadSettings.VIDEO to "视频",
+        YoutubeDownloadSettings.AUDIO_ONLY to "音频"
+    )
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        modes.forEachIndexed { index, (mode, label) ->
+            SegmentedButton(
+                selected = selectedMode == mode,
+                onClick = { onModeChange(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+                label = {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
-            }
+            )
         }
     }
 }
@@ -471,25 +603,32 @@ internal fun AdjustToggleChip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = AppShapes.medium,
+        onClick = { onChange(!checked) },
+        shape = MaterialTheme.shapes.medium,
         color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().height(Dimens.buttonHeight).clickable { onChange(!checked) }
+        border = BorderStroke(
+            1.dp,
+            if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.d5),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(Dimens.d16), contentAlignment = Alignment.Center) {
-                if (checked) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(Dimens.d15),
-                        tint = MaterialTheme.colorScheme.primary)
-                }
+            if (checked) {
+                Icon(
+                    Icons.Outlined.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Spacer(Modifier.width(4.dp))
             }
-            Spacer(Modifier.width(Dimens.d4))
             Text(
                 label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
                 color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -508,19 +647,35 @@ internal fun AdjustActionChip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = AppShapes.medium,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
         color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().height(Dimens.buttonHeight).clickable(onClick = onClick)
+        border = BorderStroke(
+            1.dp,
+            if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.d5),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(Dimens.d15), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(Dimens.d4))
-            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -539,20 +694,25 @@ internal fun CutRangeDialog(
         onDismissRequest = onDismiss,
         title = { Text("裁剪视频片段") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.d10)) {
-                Text("支持秒数、MM:SS 或 HH:MM:SS",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "支持秒数、MM:SS 或 HH:MM:SS",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedTextField(
                     value = start, onValueChange = { start = it; error = null },
                     label = { Text("开始时间（留空为 0）") }, placeholder = { Text("00:01:30") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium
                 )
                 OutlinedTextField(
                     value = end, onValueChange = { end = it; error = null },
                     label = { Text("结束时间（留空到片尾）") }, placeholder = { Text("00:03:00") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium
                 )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
@@ -583,63 +743,57 @@ internal fun YoutubeFormatRow(
     val isAudio = choice.kind == MediaKind.AUDIO_ONLY
     val container = format.extension.uppercase()
     val mainLabel = if (isAudio) "音频" else format.height?.let { "${it}P" } ?: format.qualityLabel
-    val codecs = buildList {
-        (format.videoCodec ?: format.audioCodec)?.takeIf(String::isNotBlank)?.let { add(shortCodec(it)) }
-        format.fps?.takeIf { !isAudio && it > 0 }?.let { add("${it.toInt()}FPS") }
-    }
+    val codecTag = (format.videoCodec ?: format.audioCodec)
+        ?.takeIf(String::isNotBlank)
+        ?.let(::shortCodec)
+    val metaLine = buildList {
+        format.fileSize?.takeIf { it > 0L }?.let { size ->
+            add((if (format.fileSizeApprox) "约 " else "") + formatFormatSize(size))
+        }
+        format.fps?.takeIf { !isAudio && it > 0 }?.let { add("${it.toInt()}fps") }
+        add(container)
+        codecTag?.let { add(it) }
+        format.bitrate?.takeIf { it > 0L }?.let { add("${it / 1000} kbps") }
+        add("ID ${format.id}")
+    }.joinToString(" · ")
+
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
-        else MaterialTheme.colorScheme.surface
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Row(
-            Modifier.padding(horizontal = Dimens.d10, vertical = Dimens.d10),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = AppShapes.small,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(Dimens.d58)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+            RadioButton(selected = selected, onClick = null)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        container,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1
+                        mainLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    MediaMetaTag(codecTag ?: container)
                 }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
-                Text(mainLabel, style = MaterialTheme.typography.titleLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.d6), verticalAlignment = Alignment.CenterVertically) {
-                    codecs.forEach { chip ->
-                        Surface(shape = AppShapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Text(chip, Modifier.padding(horizontal = Dimens.d6, vertical = Dimens.d2),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
-                    }
-                    format.fileSize?.takeIf { it > 0L }?.let { size ->
-                        Surface(shape = AppShapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
-                            Text(formatFormatSize(size), Modifier.padding(horizontal = Dimens.d6, vertical = Dimens.d2),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Dimens.d4)) {
-                Text("id: ${format.id}", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                if (selected) {
-                    Icon(Icons.Outlined.Check, contentDescription = "已选", tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(Dimens.d18))
-                } else if (format.bitrate != null && format.bitrate > 0) {
-                    Text("${format.bitrate / 1000}k", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(
+                    metaLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

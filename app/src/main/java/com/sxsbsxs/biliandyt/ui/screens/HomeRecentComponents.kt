@@ -1,22 +1,30 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
-import com.sxsbsxs.biliandyt.ui.components.TaskCard
-import android.text.format.DateUtils
-import com.sxsbsxs.biliandyt.ui.theme.AppShapes
-import com.sxsbsxs.biliandyt.ui.theme.Dimens
-import com.sxsbsxs.biliandyt.ui.components.StatusTone
-import com.sxsbsxs.biliandyt.ui.components.StatusBadge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,9 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.sxsbsxs.biliandyt.data.model.DownloadStatus
-import com.sxsbsxs.biliandyt.engine.LinkInputParser
 import com.sxsbsxs.biliandyt.data.model.DownloadTask
-import com.sxsbsxs.biliandyt.ui.theme.LocalDownloadColors
 import java.net.URI
 
 data class RecentQueryItem(
@@ -42,55 +48,38 @@ internal fun RecentQueryCard(
     onReuse: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val mediaUrl = remember(item.value) { LinkInputParser.extractUrls(item.value).firstOrNull() }
-    val host = mediaUrl?.let(::hostOf)
-    val sourceLabel = when {
-        host == null -> "文本输入"
-        host.contains("youtube", ignoreCase = true) || host == "youtu.be" -> "YouTube · $host"
-        host.contains("bilibili", ignoreCase = true) || host == "b23.tv" || host.startsWith("bili2233.") ->
-            "哔哩哔哩 · $host"
-        else -> host
-    }
-    val timeLabel = if (item.updatedAtMillis > 0L) {
-        DateUtils.getRelativeTimeSpanString(
-            item.updatedAtMillis, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS
-        ).toString()
-    } else "旧记录"
-
     Surface(
         onClick = onReuse,
-        modifier = Modifier.fillMaxWidth(),
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        modifier = Modifier.heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = Dimens.d12, end = Dimens.d4, top = Dimens.d10, bottom = Dimens.d10),
+            modifier = Modifier.padding(start = 14.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d10)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = AppShapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Link, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(Dimens.d20))
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d3)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(sourceLabel, style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(timeLabel, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
-                Text(item.value, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            IconButton(onClick = onDelete, modifier = Modifier.size(Dimens.d48)) {
-                Icon(Icons.Outlined.DeleteOutline, contentDescription = "删除最近输入",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                Icons.Outlined.Link,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = item.value,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 200.dp)
+            )
+            IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.Outlined.Close,
+                    contentDescription = "删除记录",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }
@@ -99,44 +88,113 @@ internal fun RecentQueryCard(
 @Composable
 internal fun MediaThumbnail(coverUrl: String?, title: String, size: Modifier = Modifier) {
     if (!coverUrl.isNullOrBlank()) {
-        AsyncImage(model = coverUrl, contentDescription = title,
-            modifier = size.clip(AppShapes.medium).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentScale = ContentScale.Crop)
+        AsyncImage(
+            model = coverUrl,
+            contentDescription = title,
+            modifier = size.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentScale = ContentScale.Crop
+        )
     } else {
-        Box(modifier = size.clip(AppShapes.medium).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Download, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(Dimens.d22))
+        Box(
+            modifier = size.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Outlined.Download,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
 
 @Composable
 internal fun RecentMediaCard(task: DownloadTask, onClick: () -> Unit) {
-    TaskCard(
-        modifier = Modifier.width(Dimens.d268),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        onClick = onClick
+    val displayTitle = task.title?.takeIf { it.isNotBlank() } ?: task.sourceUrl
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.width(264.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(modifier = Modifier.padding(Dimens.d12), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d12)) {
-            MediaThumbnail(task.coverUrl, task.title ?: task.sourceUrl, Modifier.size(Dimens.d84, Dimens.d62))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.d5)) {
-                Text(task.title?.takeIf { it.isNotBlank() } ?: task.sourceUrl,
-                    style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(task.uploader?.takeIf { it.isNotBlank() },
-                    task.quality?.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { "本地任务" },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                StatusBadge(
-                    recentStatusText(task),
-                    when (task.status) {
-                        DownloadStatus.COMPLETED -> StatusTone.SUCCESS
-                        DownloadStatus.FAILED -> StatusTone.ERROR
-                        DownloadStatus.PAUSED, DownloadStatus.CANCELLED -> StatusTone.WARNING
-                        else -> StatusTone.INFO
-                    }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MediaThumbnail(
+                    coverUrl = task.coverUrl,
+                    title = displayTitle,
+                    size = Modifier.size(64.dp)
                 )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Text(
+                            recentStatusText(task),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = recentStatusColor(task.status),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (task.status in setOf(DownloadStatus.DOWNLOADING, DownloadStatus.MERGING, DownloadStatus.QUEUED)) {
+                        LinearProgressIndicator(
+                            progress = { (task.progress / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(MaterialTheme.shapes.medium),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = displayTitle,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = hostOf(task.sourceUrl),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                val metaLabel = listOfNotNull(
+                    task.uploader?.takeIf { it.isNotBlank() },
+                    task.quality?.takeIf { it.isNotBlank() }
+                ).joinToString(" · ")
+                if (metaLabel.isNotBlank()) {
+                    Text(
+                        text = metaLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 120.dp)
+                    )
+                }
             }
         }
     }
@@ -156,8 +214,7 @@ internal fun recentStatusText(task: DownloadTask): String = when (task.status) {
 
 @Composable
 internal fun recentStatusColor(status: DownloadStatus): Color = when (status) {
-    DownloadStatus.COMPLETED -> LocalDownloadColors.current.success
-    DownloadStatus.FAILED -> LocalDownloadColors.current.error
+    DownloadStatus.FAILED -> MaterialTheme.colorScheme.error
     DownloadStatus.PAUSED, DownloadStatus.CANCELLED -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> MaterialTheme.colorScheme.primary
 }
