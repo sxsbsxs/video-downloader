@@ -173,7 +173,7 @@ fun InkQuietButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(50.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = content
     ) {

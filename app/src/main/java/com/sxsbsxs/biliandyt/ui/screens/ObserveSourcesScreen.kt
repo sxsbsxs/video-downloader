@@ -154,11 +154,11 @@ fun ObserveSourcesScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Button(onClick = { editing = null; showAdd = true }, shape = RoundedCornerShape(14.dp)) {
+                Button(onClick = { editing = null; showAdd = true }, shape = MaterialTheme.shapes.medium) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("添加频道或播放列表")
@@ -218,7 +218,7 @@ fun ObserveSourcesScreen(
             }
             banner?.let { text ->
                 item {
-                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -289,7 +289,7 @@ fun ObserveSourcesScreen(
                                 OutlinedButton(
                                     onClick = { scope.launch { runCheck(source) } },
                                     enabled = source.id !in checkingIds,
-                                    shape = RoundedCornerShape(11.dp),
+                                    shape = MaterialTheme.shapes.medium,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                 ) {
                                     if (source.id in checkingIds) {

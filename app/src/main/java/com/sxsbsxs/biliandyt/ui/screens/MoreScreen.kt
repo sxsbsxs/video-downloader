@@ -386,13 +386,13 @@ private fun MoreActionRow(
 ) {
     Column {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                 .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(15.dp))
+                Modifier.size(44.dp).clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {

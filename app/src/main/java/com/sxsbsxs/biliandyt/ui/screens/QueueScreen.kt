@@ -31,7 +31,7 @@ fun QueueScreen(tasks: List<DownloadTask>, message: String?, onPause: (String) -
     }.filter { it.second.isNotEmpty() }
     val canPause = tasks.any { it.status in setOf(DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING) }
     val canResume = tasks.any { it.status == DownloadStatus.PAUSED }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.Bottom) {

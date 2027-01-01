@@ -22,7 +22,7 @@ fun CompletedScreen(tasks: List<DownloadTask>, onOpen: (DownloadTask) -> Unit, o
         matchesType && (query.isBlank() ||
             listOfNotNull(task.title, task.uploader, task.sourceUrl).any { it.contains(query.trim(), true) })
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

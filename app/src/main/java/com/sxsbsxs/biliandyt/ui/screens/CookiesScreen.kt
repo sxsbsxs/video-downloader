@@ -346,7 +346,7 @@ private fun NewCookieSheetContent(
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            .padding(horizontal = 16.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Text("新建 Cookie 配置", style = MaterialTheme.typography.titleLarge)
@@ -497,7 +497,7 @@ private fun CookieDetailSheetContent(
     val clipboard = LocalClipboardManager.current
     var confirmDelete by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

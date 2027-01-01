@@ -121,7 +121,7 @@ fun OnboardingScreen(
                         } else onFinish()
                     },
                     modifier = Modifier.height(52.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.large,
                     contentPadding = PaddingValues(start = 20.dp, end = 14.dp)
                 ) {
                     Text(if (pagerState.currentPage < 2) "继续" else "开始使用", style = MaterialTheme.typography.labelLarge)
@@ -162,7 +162,7 @@ private fun WelcomePage() {
 @Composable
 private fun FormatSlip(badge: String, note: String, tag: String) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
