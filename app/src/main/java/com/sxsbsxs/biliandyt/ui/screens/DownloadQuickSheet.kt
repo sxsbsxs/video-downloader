@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import android.os.StatFs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -514,7 +515,7 @@ fun DownloadQuickSheet(
                         OutlinedButton(
                             onClick = { onOpenAdvanced(input) },
                             modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = MaterialTheme.shapes.medium
+                            shape = PillShape
                         ) {
                             Text("分P / 更多封装与后期设置", style = MaterialTheme.typography.labelLarge)
                             Spacer(Modifier.width(6.dp))

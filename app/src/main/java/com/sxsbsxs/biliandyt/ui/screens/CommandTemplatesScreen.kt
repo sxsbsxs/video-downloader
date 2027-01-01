@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -77,13 +78,13 @@ fun CommandTemplatesScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = { creatingNew = true; showEditor = null },
-                        shape = MaterialTheme.shapes.medium
+                        shape = PillShape
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("新建模板")
                     }
-                    OutlinedButton(onClick = { showPresets = true }, shape = MaterialTheme.shapes.medium) {
+                    OutlinedButton(onClick = { showPresets = true }, shape = PillShape) {
                         Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("快捷预设")

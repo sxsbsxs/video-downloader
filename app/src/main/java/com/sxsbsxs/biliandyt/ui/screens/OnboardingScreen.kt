@@ -132,7 +132,7 @@ fun OnboardingScreen(
                         } else onFinish()
                     },
                     modifier = Modifier.height(48.dp),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 20.dp)
                 ) {
                     Text(if (pagerState.currentPage < 2) "下一步" else "开始使用", style = MaterialTheme.typography.labelLarge)
@@ -277,7 +277,7 @@ private fun AccountPage(onBiliLogin: () -> Unit) {
             Button(
                 onClick = onBiliLogin,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = MaterialTheme.shapes.medium
+                shape = PillShape
             ) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(Spacing.compact))

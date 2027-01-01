@@ -202,7 +202,7 @@ fun DownloadsScreen(
                         FilledTonalButton(
                             onClick = { if (canPause) onPauseAll() else onResumeAll() },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
                             Icon(
@@ -218,7 +218,7 @@ fun DownloadsScreen(
                         OutlinedButton(
                             onClick = { selectionMode = true },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) { Text("选择", style = MaterialTheme.typography.labelLarge) }
                     }
@@ -350,7 +350,7 @@ fun DownloadsScreen(
                             OutlinedButton(
                                 onClick = onOpenUpdateSettings,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shape = MaterialTheme.shapes.medium
+                                shape = PillShape
                             ) {
                                 Text("检查解析组件更新")
                             }
@@ -449,7 +449,7 @@ fun DownloadsScreen(
                     FilledTonalButton(
                         onClick = { bulkDeleteConfirm = true },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = PillShape,
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -524,7 +524,7 @@ fun DownloadsScreen(
                     Button(
                         onClick = { showFilterSheet = false },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = PillShape
                     ) { Text("完成") }
                 }
             }
@@ -683,13 +683,13 @@ fun DownloadsScreen(
                             OutlinedButton(
                                 onClick = { onStartNow(task.id); selectedTaskId = null },
                                 modifier = Modifier.heightIn(min = 48.dp),
-                                shape = MaterialTheme.shapes.medium
+                                shape = PillShape
                             ) { Text("立即开始") }
                         }
                         Button(
                             onClick = { openScheduleDialog(task) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium
+                            shape = PillShape
                         ) {
                             Text(if (task.scheduledAt == null) "定时开始" else "修改定时")
                         }
@@ -698,7 +698,7 @@ fun DownloadsScreen(
                         OutlinedButton(
                             onClick = { onOpenExternal(task) },
                             modifier = Modifier.heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium
+                            shape = PillShape
                         ) { Text("外部播放") }
                     }
                 }
@@ -709,7 +709,7 @@ fun DownloadsScreen(
                     OutlinedButton(
                         onClick = { onOpenLog(task); selectedTaskId = null },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = PillShape
                     ) { Text("查看下载日志") }
                     OutlinedButton(
                         onClick = {
@@ -717,7 +717,7 @@ fun DownloadsScreen(
                             android.widget.Toast.makeText(context, "链接已复制", android.widget.Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = PillShape
                     ) { Text("复制链接") }
                 }
                 Spacer(Modifier.height(Dimens.d20))

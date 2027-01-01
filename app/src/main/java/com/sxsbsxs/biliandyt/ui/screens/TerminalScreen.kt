@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -214,14 +215,14 @@ fun TerminalScreen(onBack: () -> Unit) {
                 Button(
                     onClick = { runningFuture?.cancel(true); statusText = "正在停止…" },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     modifier = Modifier.height(48.dp)
                 ) { Text("停止") }
             } else {
                 Button(
                     onClick = { showInputDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     modifier = Modifier.height(48.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp)
                 ) {

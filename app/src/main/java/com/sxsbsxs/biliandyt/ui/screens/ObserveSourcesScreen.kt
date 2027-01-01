@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -158,7 +159,7 @@ fun ObserveSourcesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Button(onClick = { editing = null; showAdd = true }, shape = MaterialTheme.shapes.medium) {
+                Button(onClick = { editing = null; showAdd = true }, shape = PillShape) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("添加频道或播放列表")
@@ -289,7 +290,7 @@ fun ObserveSourcesScreen(
                                 OutlinedButton(
                                     onClick = { scope.launch { runCheck(source) } },
                                     enabled = source.id !in checkingIds,
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                 ) {
                                     if (source.id in checkingIds) {

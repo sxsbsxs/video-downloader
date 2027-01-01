@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import android.net.Uri
 import android.os.Build
 import android.os.StatFs
@@ -602,7 +603,7 @@ fun FormatSelectionScreen(
                         onClick = barModel.onConfirm,
                         enabled = barModel.enabled,
                         modifier = Modifier.heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = PillShape,
                         contentPadding = PaddingValues(horizontal = 16.dp)
                     ) {
                         Text(

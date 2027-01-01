@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -244,7 +245,7 @@ internal fun ProbeErrorCard(title: String, message: String, onRetry: () -> Unit)
             Button(
                 onClick = onRetry,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = MaterialTheme.shapes.medium
+                shape = PillShape
             ) {
                 Icon(
                     Icons.Outlined.Refresh,

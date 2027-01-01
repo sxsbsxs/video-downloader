@@ -88,7 +88,7 @@ fun PrimaryButton(
         enabled = enabled && !loading,
         interactionSource = interaction,
         modifier = modifier.height(Dimens.d48).graphicsLayer { scaleX = scale; scaleY = scale },
-        shape = MaterialTheme.shapes.medium,
+        shape = PillShape,
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = Dimens.d0, pressedElevation = Dimens.d0, disabledElevation = Dimens.d0
         ),
@@ -563,7 +563,7 @@ fun DownloadQueueItem(
                                 FilledTonalButton(
                                     onClick = onPause,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
                                     Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -574,7 +574,7 @@ fun DownloadQueueItem(
                                 FilledTonalButton(
                                     onClick = onResume,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
                                     Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -586,7 +586,7 @@ fun DownloadQueueItem(
                                 OutlinedButton(
                                     onClick = onCancel,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
                                     Text("取消", style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -598,7 +598,7 @@ fun DownloadQueueItem(
                                 Button(
                                     onClick = onResume,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     elevation = ButtonDefaults.buttonElevation(defaultElevation = Dimens.d0, pressedElevation = Dimens.d0),
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
@@ -610,7 +610,7 @@ fun DownloadQueueItem(
                                 FilledTonalButton(
                                     onClick = onRetry,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
                                     Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -622,7 +622,7 @@ fun DownloadQueueItem(
                                 OutlinedButton(
                                     onClick = onCancel,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
                                     Text("取消", style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -634,7 +634,7 @@ fun DownloadQueueItem(
                                 Button(
                                     onClick = onRetry,
                                     modifier = Modifier.heightIn(min = 40.dp),
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = PillShape,
                                     elevation = ButtonDefaults.buttonElevation(defaultElevation = Dimens.d0, pressedElevation = Dimens.d0),
                                     contentPadding = PaddingValues(horizontal = 14.dp)
                                 ) {
@@ -650,7 +650,7 @@ fun DownloadQueueItem(
                                     OutlinedButton(
                                         onClick = action,
                                         modifier = Modifier.heightIn(min = 40.dp),
-                                        shape = MaterialTheme.shapes.medium,
+                                        shape = PillShape,
                                         contentPadding = PaddingValues(horizontal = 14.dp)
                                     ) {
                                         Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -659,7 +659,7 @@ fun DownloadQueueItem(
                                     FilledTonalButton(
                                         onClick = action,
                                         modifier = Modifier.heightIn(min = 40.dp),
-                                        shape = MaterialTheme.shapes.medium,
+                                        shape = PillShape,
                                         contentPadding = PaddingValues(horizontal = 14.dp)
                                     ) {
                                         Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)

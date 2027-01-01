@@ -1,5 +1,6 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
+import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -192,7 +193,7 @@ fun CookiesScreen(
                     Button(
                         onClick = onQrLogin,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = PillShape
                     ) {
                         Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -201,7 +202,7 @@ fun CookiesScreen(
                     FilledTonalButton(
                         onClick = onWebLogin,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.medium
+                        shape = PillShape
                     ) {
                         Icon(Icons.Outlined.Web, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -211,7 +212,7 @@ fun CookiesScreen(
                         OutlinedButton(
                             onClick = onImportFile,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -221,7 +222,7 @@ fun CookiesScreen(
                         OutlinedButton(
                             onClick = { showNewSheet = true },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -239,7 +240,7 @@ fun CookiesScreen(
                 FilledTonalButton(
                     onClick = onQrLogin,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = MaterialTheme.shapes.medium
+                    shape = PillShape
                 ) {
                     Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))
@@ -248,7 +249,7 @@ fun CookiesScreen(
                 FilledTonalButton(
                     onClick = onWebLogin,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = MaterialTheme.shapes.medium
+                    shape = PillShape
                 ) {
                     Icon(Icons.Outlined.Web, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(5.dp))

@@ -174,7 +174,7 @@ internal fun CompletedBannerCard(
                     onClick = onPlay,
                     enabled = canOpen,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 12.dp)
                 ) {
                     Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -184,7 +184,7 @@ internal fun CompletedBannerCard(
                 OutlinedButton(
                     onClick = onDetails,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 14.dp)
                 ) {
                     Text("详情", style = MaterialTheme.typography.labelLarge, maxLines = 1)
