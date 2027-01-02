@@ -108,7 +108,10 @@ class DownloadSpeedTester(context: Context) {
             maxRequests = 1024
             maxRequestsPerHost = 1024
         })
-        .connectionPool(okhttp3.ConnectionPool(256, 2, TimeUnit.MINUTES))
+        // 与内置测速共享同一连接池：复用已验证可用、已预热的 CDN 边缘连接，避免另开冷连被分派到拥塞边缘节点
+        .connectionPool(httpClient.connectionPool)
+        // 读超时必须小于外层无首字节兜底时间，让 OkHttp 超时异常先抛出并记录真实原因，不再静默空等 12 秒
+        .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
     private val probeLock = Any()
@@ -624,7 +627,7 @@ class DownloadSpeedTester(context: Context) {
                         }
                         val body = res.body ?: run { res.close(); return@launch }
                         body.byteStream().use { input ->
-                            val buf = ByteArray(32 * 1024)
+                            val buf = ByteArray(64 * 1024)
                             while (running.get()) {
                                 val read = input.read(buf)
                                 if (read <= 0) break
@@ -669,7 +672,7 @@ class DownloadSpeedTester(context: Context) {
                     // 已有首字节但还没凑够预热时长，若一直慢等超过预热+5秒宽限也正常收尾
                     val sinceFirstByteMs = (now - firstByteNs.get()) / 1_000_000L
                     if (sinceFirstByteMs >= warmupMs + 5_000L) break
-                } else if (now - launchNs >= 12_000L) {
+                } else if (now - launchNs >= 15_000L) {
                     break
                 }
                 if (now - launchNs >= 30_000L) break
@@ -686,7 +689,7 @@ class DownloadSpeedTester(context: Context) {
         }
         lastConcurrentBytes = total.get()
         if (total.get() <= 0L) {
-            throw IOException("并发 $n 个连接未拉到数据（${firstError.get() ?: "12 秒内未收到首字节，请检查代理或链路"}）")
+            throw IOException("并发 $n 个连接未拉到数据（${firstError.get() ?: "源站响应超时未下发视频数据，点「重新解析媒体流」换新地址试试"}）")
         }
         val delta: Long
         val elapsedMs: Long

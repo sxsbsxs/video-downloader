@@ -1173,6 +1173,7 @@ fun FormatSelectionScreen(
 
                 // 3. 格式与容器卡
                 item(key = "format_container_card") {
+                    val dialogBiliQualitiesInline = biliMedia?.qualities
                     val canOpenPicker = if (biliVideoUrl != null) {
                         biliMedia != null
                     } else {
@@ -1206,79 +1207,99 @@ fun FormatSelectionScreen(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    if (isAudioMode) "音频格式" else "画质与格式",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (canOpenPicker) {
-                                    TextButton(
-                                        onClick = { showFormatPicker = true },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    ) { Text("更换", style = MaterialTheme.typography.labelLarge) }
-                                }
-                            }
-                            val innerContent: @Composable () -> Unit = {
-                                Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Column(
-                                        Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Text(
-                                            summaryTitle,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        if (summaryMeta.isNotBlank()) {
-                                            Text(
-                                                summaryMeta,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    if (canOpenPicker) {
-                                        Icon(
-                                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                            contentDescription = "选择格式",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
+                            // YTDLnis 风格：音频质量 / 视频质量列表直接在页面内平铺，不再弹窗
+                            Text(
+                                if (isAudioMode) "音频质量" else "视频质量",
+                                style = MaterialTheme.typography.titleSmall
+                            )
                             if (canOpenPicker) {
                                 Surface(
-                                    onClick = { showFormatPicker = true },
+                                    onClick = { selectedSelector = null; selectedBiliQn = -1 },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = MaterialTheme.shapes.medium,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    content = innerContent
-                                )
-                            } else {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    content = innerContent
-                                )
-                            }
-
-                            if (!canOpenPicker && !isBatch && biliVideoUrl == null &&
-                                (playlist != null || biliCollection != null)
-                            ) {
+                                    color = if (selectedSelector == null && selectedBiliQn == -1)
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(if (isAudioMode) "自动匹配最佳音轨" else "自动选择最佳画质", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("自动匹配最佳视频与音轨", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        MediaMetaTag("自动")
+                                    }
+                                }
+                                if (dialogBiliQualitiesInline != null) {
+                                    dialogBiliQualitiesInline.forEach { quality ->
+                                        val selected = selectedBiliQn == quality.qn
+                                        Surface(
+                                            onClick = { selectedBiliQn = quality.qn },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = MaterialTheme.shapes.medium,
+                                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                            else MaterialTheme.colorScheme.surfaceContainerLow
+                                        ) {
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = MaterialTheme.shapes.medium,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                                                    modifier = Modifier.size(64.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Text("QN", style = MaterialTheme.typography.titleMedium, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer)
+                                                    }
+                                                }
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(quality.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                        MediaMetaTag("id ${quality.qn}")
+                                                        if (quality.needLogin) MediaMetaTag("需登录")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    if (resolutionOptions.size > 1 && isVideoMode) {
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            item(key = "inline-res-all") { ChoiceChip("全部", selected = selectedHeight == null, onClick = { selectedHeight = null }) }
+                                            items(resolutionOptions, key = { "inline-res-$it" }) { h ->
+                                                ChoiceChip("${h}P", selected = selectedHeight == h, onClick = { selectedHeight = h; selectedSelector = null })
+                                            }
+                                        }
+                                    }
+                                    if (codecOptions.size > 1) {
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            item(key = "inline-codec-all") { ChoiceChip("全部编码", selected = selectedCodec == "all", onClick = { selectedCodec = "all" }) }
+                                            items(codecOptions, key = { "inline-codec-$it" }) { c ->
+                                                ChoiceChip(c, selected = selectedCodec == c, onClick = { selectedCodec = c })
+                                            }
+                                        }
+                                    }
+                                    val limitState = remember { mutableIntStateOf(6) }
+                                    filteredChoices.take(limitState.intValue).forEach { choice ->
+                                        YtDlpTonalFormatRow(
+                                            choice = choice,
+                                            selected = selectedSelector == choice.selector,
+                                            onClick = { selectedSelector = choice.selector }
+                                        )
+                                    }
+                                    if (filteredChoices.size > limitState.intValue) {
+                                        TextButton(
+                                            onClick = { limitState.intValue += 20 },
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                        ) { Text("展开其余 ${filteredChoices.size - limitState.intValue} 个格式") }
+                                    }
+                                }
+                            } else if (!isBatch && biliVideoUrl == null && (playlist != null || biliCollection != null)) {
                                 val qualityLabels = remember(selectedQuality) {
                                     listOf(selectedQuality, "2160P", "1080P", "720P", "480P", "360P").distinct()
                                 }
@@ -2099,14 +2120,10 @@ private fun ToggleChipGrid(chips: List<ToggleChipItem>) {
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
                         ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (item.checked) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant
-                        ),
+                        border = null,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     )
                 }

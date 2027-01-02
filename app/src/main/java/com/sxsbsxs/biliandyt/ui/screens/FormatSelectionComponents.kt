@@ -620,27 +620,123 @@ internal fun YoutubeDownloadModeTabs(
     selectedMode: String,
     onModeChange: (String) -> Unit
 ) {
+    // YTDLnis 同款下划线文字 Tab：音频 / 视频
     val modes = listOf(
-        YoutubeDownloadSettings.VIDEO to "视频",
-        YoutubeDownloadSettings.AUDIO_ONLY to "音频"
+        YoutubeDownloadSettings.AUDIO_ONLY to "音频",
+        YoutubeDownloadSettings.VIDEO to "视频"
     )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        modes.forEachIndexed { index, (mode, label) ->
-            SegmentedButton(
-                selected = selectedMode == mode,
-                onClick = { onModeChange(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
-                modifier = Modifier.heightIn(min = 48.dp),
-                label = {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        modes.forEach { (mode, label) ->
+            val selected = selectedMode == mode
+            Column(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable { onModeChange(mode) }
+                    .padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.heightIn(min = 6.dp))
+                Box(
+                    modifier = Modifier
+                        .width(if (selected) 28.dp else 0.dp)
+                        .heightIn(min = if (selected) 3.dp else 0.dp)
+                ) {
+                    if (selected) Surface(color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize()) {}
+                }
+            }
+        }
+    }
+}
+
+/**
+ * YTDLnis 同款画质/音频行：左侧容器色块（MP4/WEBM/M4A），右侧清晰度分辨率 + id + 彩色参数胶囊，扁平无描边。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun YtDlpTonalFormatRow(
+    choice: YtDlpFormatChoice,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val format = choice.primaryFormat
+    val isAudio = choice.kind == MediaKind.AUDIO_ONLY
+    val container = format.extension.uppercase().take(5)
+    val codecTag = (format.videoCodec ?: format.audioCodec)?.takeIf(String::isNotBlank)?.let(::shortCodec)
+    val mainLabel = if (isAudio) {
+        choice.detail.ifBlank { format.qualityLabel }
+    } else {
+        val res = format.height?.let { h -> "${h}P" + (format.fps?.takeIf { it >= 30 }?.let { it.toInt().toString() } ?: "") }
+        val dims = if (format.width != null && format.height != null) " (${format.width}X${format.height})" else ""
+        (res ?: format.qualityLabel) + dims
+    }
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        else MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(64.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        container,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1
                     )
                 }
-            )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        mainLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "id: ${format.id}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    codecTag?.let { YtDlpMiniTag(it, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) }
+                    format.fileSize?.takeIf { it > 0L }?.let {
+                        YtDlpMiniTag((if (format.fileSizeApprox) "约" else "") + formatFormatSize(it), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
+                    format.bitrate?.takeIf { it > 0L }?.let {
+                        YtDlpMiniTag(String.format(java.util.Locale.US, "%.0fk", it / 1000.0), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    if (format.audioCodec != null && !isAudio) {
+                        YtDlpMiniTag("含音轨", MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun YtDlpMiniTag(text: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
+    Surface(shape = MaterialTheme.shapes.small, color = bg) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = fg, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), maxLines = 1)
     }
 }
 
