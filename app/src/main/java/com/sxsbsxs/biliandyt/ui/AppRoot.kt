@@ -5,6 +5,7 @@ import com.sxsbsxs.biliandyt.ui.theme.AppShapes
 import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import com.sxsbsxs.biliandyt.ui.components.AppNavigationItem
 import com.sxsbsxs.biliandyt.ui.components.BottomNavBar
+import com.sxsbsxs.biliandyt.ui.theme.AuroraIcons
 import android.webkit.CookieManager
 import android.widget.Toast
 import org.json.JSONObject
@@ -93,7 +94,7 @@ fun AppRoot(
         mutableStateOf(youtubeCookieProfileStore.listProfiles())
     }
 
-    val storedTheme by store.theme.collectAsState(initial = ThemePreference.SYSTEM)
+    val storedTheme by store.theme.collectAsState(initial = ThemePreference.DARK)
     val dynamicColor by store.dynamicColor.collectAsState(initial = false)
     val accentPreference by store.accent.collectAsState(initial = null)
     val defaultQuality by store.defaultQuality.collectAsState(initial = "1080P")
@@ -349,10 +350,10 @@ internal fun StudioBottomDock(
 ) {
     BottomNavBar(
         items = listOf(
-            AppNavigationItem("home", "首页", Icons.Outlined.Home),
-            AppNavigationItem("downloads", "下载", Icons.Outlined.Download),
-            AppNavigationItem("more", "更多", Icons.Outlined.MoreHoriz),
-            AppNavigationItem("settings", "设置", Icons.Outlined.Settings)
+            AppNavigationItem("home", "首页", AuroraIcons.Home, AuroraIcons.HomeFilled),
+            AppNavigationItem("downloads", "下载", AuroraIcons.Downloads, AuroraIcons.DownloadsFilled),
+            AppNavigationItem("more", "更多", AuroraIcons.More, AuroraIcons.MoreFilled),
+            AppNavigationItem("settings", "设置", AuroraIcons.Settings, AuroraIcons.SettingsFilled)
         ),
         selectedKey = if (settingsSelected) {
             "settings"

@@ -8,13 +8,39 @@
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="14"
-                android:startY="12"
-                android:endX="96"
-                android:endY="100"
-                android:startColor="#FF3B82F6"
-                android:centerColor="#FF2563EB"
-                android:endColor="#FF1E40AF" />
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:startColor="#FF0B0F16"
+                android:centerColor="#FF111A24"
+                android:endColor="#FF090B10" />
+        </aapt:attr>
+    </path>
+    <!-- top-left aurora haze -->
+    <path android:pathData="M0,0h108v62c-26,10 -50,-8 -74,4c-14,7 -24,6 -34,-2z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="20"
+                android:centerY="18"
+                android:gradientRadius="72"
+                android:startColor="#554DD0E1"
+                android:centerColor="#224DD0E1"
+                android:endColor="#004DD0E1" />
+        </aapt:attr>
+    </path>
+    <!-- right violet drift -->
+    <path android:pathData="M108,20v72c-20,-2 -34,-20 -38,-42c-4,-20 12,-34 38,-30z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="96"
+                android:centerY="76"
+                android:gradientRadius="58"
+                android:startColor="#448B7CF6"
+                android:centerColor="#1A8B7CF6"
+                android:endColor="#008B7CF6" />
         </aapt:attr>
     </path>
 </vector>

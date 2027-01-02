@@ -610,8 +610,8 @@ object YoutubeSettingsValidation {
 
 class AppSettingsStore(private val context: Context) {
     val theme: Flow<ThemePreference> = context.appSettingsDataStore.data.map { preferences ->
-        runCatching { ThemePreference.valueOf(preferences[Keys.THEME] ?: ThemePreference.SYSTEM.name) }
-            .getOrDefault(ThemePreference.SYSTEM)
+        runCatching { ThemePreference.valueOf(preferences[Keys.THEME] ?: ThemePreference.DARK.name) }
+            .getOrDefault(ThemePreference.DARK)
     }
     val dynamicColor: Flow<Boolean> = context.appSettingsDataStore.data.map { it[Keys.DYNAMIC_COLOR] ?: false }
     val accent: Flow<String?> = context.appSettingsDataStore.data.map { it[Keys.ACCENT]?.takeIf { key -> key in ACCENT_KEYS } }
@@ -1124,7 +1124,7 @@ class AppSettingsStore(private val context: Context) {
         )
 
         root.optJSONObject("app")?.let { app ->
-            runCatching { ThemePreference.valueOf(app.optString("theme", ThemePreference.SYSTEM.name)) }
+            runCatching { ThemePreference.valueOf(app.optString("theme", ThemePreference.DARK.name)) }
                 .getOrNull()?.let { setTheme(it); recognizedKeys += "app.theme" }
             if (app.has("dynamicColor")) { setDynamicColor(app.optBoolean("dynamicColor", false)); recognizedKeys += "app.dynamicColor" }
             if (app.has("accent")) { setAccent(app.optString("accent").takeIf { it.isNotBlank() }); recognizedKeys += "app.accent" }

@@ -2,6 +2,7 @@ package com.sxsbsxs.biliandyt.ui
 
 import androidx.compose.runtime.produceState
 import com.sxsbsxs.biliandyt.ui.components.AppTopBar
+import com.sxsbsxs.biliandyt.ui.components.AuroraBackdrop
 import android.webkit.CookieManager
 import android.widget.Toast
 import org.json.JSONObject
@@ -474,60 +475,18 @@ internal fun AppContent(
     // Read the live navigation-bar inset at the root (before any Scaffold consumes
     // insets) so the dock always clears gesture pills and three-button bars.
     val rootNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxSize()) {
+    AuroraBackdrop()
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (subPage == SubPage.NONE) {
+            if (subPage == SubPage.NONE && selectedTab == MainTab.MORE) {
                 AppTopBar(
-                    title = {
-                        Text(
-                            when (selectedTab) {
-                                MainTab.HOME -> "首页"
-                                MainTab.DOWNLOADS -> "下载"
-                                MainTab.MORE -> "更多"
-                            },
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    },
-                    actions = {
-                        if (selectedTab == MainTab.HOME) {
-                            Box {
-                                IconButton(onClick = { topBarActionsExpanded = true }) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = "首页选项")
-                                }
-                                DropdownMenu(
-                                    expanded = topBarActionsExpanded,
-                                    onDismissRequest = { topBarActionsExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(if (quickDownload) "关闭快速下载" else "快速下载（跳过格式确认）")
-                                        },
-                                        onClick = {
-                                            topBarActionsExpanded = false
-                                            quickDownload = !quickDownload
-                                            context.getSharedPreferences(
-                                                "home_prefs",
-                                                android.content.Context.MODE_PRIVATE
-                                            ).edit().putBoolean("quick_download", quickDownload).apply()
-                                        }
-                                    )
-                                    if (url.isNotBlank()) {
-                                        DropdownMenuItem(
-                                            text = { Text("清空输入") },
-                                            onClick = {
-                                                topBarActionsExpanded = false
-                                                url = ""
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
+                    title = { Text("更多", style = MaterialTheme.typography.titleLarge) },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent
                     )
                 )
             }
@@ -982,6 +941,7 @@ internal fun AppContent(
                 }
             }
         }
+    }
     }
 
     fun runCustomCommand(targetUrl: String, extraArgs: String, delayMillis: Long?) {
