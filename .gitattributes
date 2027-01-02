@@ -1,6 +1,15 @@
+web/**/* linguist-vendored=false
+core/js-runtime/**/* linguist-vendored=false
+core/engine/src/main/cpp/**/* linguist-vendored=false
+core/engine/src/main/python/**/* linguist-vendored=false
+
 web/**/* linguist-language=Vue
 web/src/**/*.ts linguist-language=TypeScript
 web/src/**/*.css linguist-language=CSS
 web/*.html linguist-language=HTML
 core/js-runtime/**/*.js linguist-language=JavaScript
+core/engine/src/main/cpp/*.cpp linguist-language=C++
+core/engine/src/main/python/*.py linguist-language=Python
+core/engine/src/main/java/**/*.java linguist-language=Java
+
 
