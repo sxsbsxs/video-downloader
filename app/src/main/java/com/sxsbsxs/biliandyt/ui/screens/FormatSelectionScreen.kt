@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -660,167 +661,91 @@ fun FormatSelectionScreen(
     ) { contentPadding ->
 
         if (expandAllQualities) {
-            val dlgBiliQualities = if (isBiliSource) (biliMedia?.qualities ?: emptyList()) else emptyList()
-            androidx.compose.material3.AlertDialog(
+            androidx.compose.ui.window.Dialog(
                 onDismissRequest = { expandAllQualities = false },
-                confirmButton = { TextButton(onClick = { expandAllQualities = false }) { Text("关闭") } },
-                title = { Text(if (isAudioMode) "选择音频格式" else "选择画质格式") },
-                text = {
-                    androidx.compose.foundation.lazy.LazyColumn(
-                        modifier = Modifier.heightIn(max = 430.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (dlgBiliQualities.isNotEmpty()) {
-                            items(dlgBiliQualities, key = { "dlg_bq_" + it.qn }) { q ->
-                                Surface(
-                                    onClick = { selectedBiliQn = q.qn; expandAllQualities = false },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = if (selectedBiliQn == q.qn) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLow
-                                ) {
-                                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(q.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                        Text("id ${q.qn}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+            ) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("格式", style = MaterialTheme.typography.headlineSmall)
+                                Text("选择格式", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Surface(
+                                onClick = { showInlineFilterDialog = true },
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("筛", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleSmall)
                                 }
                             }
-                        } else {
-                            items(inlineDisplayChoices, key = { "dlg_yq_" + it.selector }) { choice ->
-                                YtDlpTonalFormatRow(
-                                    choice = choice,
-                                    selected = selectedSelector == choice.selector,
-                                    onClick = { selectedSelector = choice.selector; expandAllQualities = false }
-                                )
+                            Spacer(Modifier.width(10.dp))
+                            Surface(
+                                onClick = { expandAllQualities = false },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("✓ 确定", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                                }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 20.dp, vertical = 9.dp)) {
+                            Text(if (isAudioMode) "音频" else "视频", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        }
+                        val fullBili = if (isBiliSource) (biliMedia?.qualities ?: emptyList()) else emptyList()
+                        androidx.compose.foundation.lazy.LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp)
+                        ) {
+                            if (fullBili.isNotEmpty()) {
+                                items(fullBili, key = { "fq_" + it.qn }) { q ->
+                                    Surface(
+                                        onClick = { selectedBiliQn = q.qn; expandAllQualities = false },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = if (selectedBiliQn == q.qn) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else androidx.compose.ui.graphics.Color.Transparent
+                                    ) {
+                                        Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(46.dp)) {
+                                                Box(contentAlignment = Alignment.Center) { Text("B站", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer) }
+                                            }
+                                            Text(q.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text("id: ${q.qn}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            } else {
+                                items(inlineDisplayChoices, key = { "fy_" + it.selector }) { choice ->
+                                    YtDlpTonalFormatRow(
+                                        choice = choice,
+                                        selected = selectedSelector == choice.selector,
+                                        onClick = { selectedSelector = choice.selector; expandAllQualities = false }
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            )
+            }
         }
         if (showMainAdjustDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showMainAdjustDialog = false },
                 confirmButton = { TextButton(onClick = { showMainAdjustDialog = false }) { Text("完成") } },
-                title = { Text("调整与下载器") },
+                title = { Text("更多下载选项") },
                 text = {
                     Column(
-                        modifier = Modifier.heightIn(max = 450.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        modifier = Modifier.heightIn(max = 440.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-            val chips: List<ToggleChipItem> = when {
-                isBiliSource -> if (isAudioMode) {
-                    listOf(
-                        ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
-                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
-                        },
-                        ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
-                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
-                        }
-                    )
-                } else {
-                    listOf(
-                        ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
-                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
-                        },
-                        ToggleChipItem("下载弹幕", downloadSettings.biliDownloadDanmaku) {
-                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadDanmaku = it))
-                        },
-                        ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
-                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
-                        }
-                    )
-                }
-                isAudioMode -> listOf(
-                    ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
-                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
-                    },
-                    ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
-                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
-                    },
-                    ToggleChipItem("元数据", downloadSettings.embedMetadata) {
-                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
-                    }
-                )
-                else -> listOf(
-                    ToggleChipItem("内嵌字幕", downloadSettings.embedSubtitles) {
-                        onDownloadSettingsChange(downloadSettings.copy(embedSubtitles = it))
-                    },
-                    ToggleChipItem("保存字幕", downloadSettings.writeSubtitles) {
-                        onDownloadSettingsChange(downloadSettings.copy(writeSubtitles = it))
-                    },
-                    ToggleChipItem("自动字幕", downloadSettings.writeAutoSubtitles) {
-                        onDownloadSettingsChange(downloadSettings.copy(writeAutoSubtitles = it))
-                    },
-                    ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
-                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
-                    },
-                    ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
-                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
-                    },
-                    ToggleChipItem("SponsorBlock", downloadSettings.sponsorBlock) {
-                        onDownloadSettingsChange(downloadSettings.copy(sponsorBlock = it))
-                    },
-                    ToggleChipItem("章节拆分", downloadSettings.splitByChapters) {
-                        onDownloadSettingsChange(downloadSettings.copy(splitByChapters = it))
-                    },
-                    ToggleChipItem("元数据", downloadSettings.embedMetadata) {
-                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
-                    }
-                )
-            }
-            SectionCard(
-                title = if (isAudioMode) "调整音频" else "调整视频",
-                borderColor = MaterialTheme.colorScheme.outlineVariant
-            ) {
-                ToggleChipGrid(chips = chips)
-            }
-
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow
-            ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("下载器与分段并发", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { showSpeedTestFromFormat = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Text(if (speedNoteInFormat == null) "测速对比" else "重新测速")
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ChoiceChip(
-                                label = "内置下载",
-                                selected = !downloadSettings.useAria2c && !downloadSettings.useGoDownloader,
-                                onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = false)) }
-                            )
-                            ChoiceChip(
-                                label = "Aria2c",
-                                selected = downloadSettings.useAria2c,
-                                onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = true, useGoDownloader = false)) }
-                            )
-                            ChoiceChip(
-                                label = "Go 加速",
-                                selected = downloadSettings.useGoDownloader,
-                                onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = true)) }
-                            )
-                        }
-                        Text(
-                            "分段并发：${downloadSettings.maxConcurrentConnections} 个连接",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        speedNoteInFormat?.let { note ->
-                            Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                            Text("上面选好的画质格式没有动，直接点底部「加入下载队列」即可，不会重新解析格式", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-
-
-            val clipActive = downloadSettings.videoClipStart.isNotBlank() ||
+val clipActive = downloadSettings.videoClipStart.isNotBlank() ||
                 downloadSettings.videoClipEnd.isNotBlank()
             val moreHints = buildList {
                 if (clipActive && !isBiliSource && !isAudioMode) add("已设片段裁剪")
@@ -1094,7 +1019,6 @@ fun FormatSelectionScreen(
                     }
                 }
             }
-
                     }
                 }
             )
@@ -1719,21 +1643,127 @@ fun FormatSelectionScreen(
                     SaveLocationRow()
                 }
 
-                item(key = "open_adjust_strip") {
-                    val dlName = when {
-                        downloadSettings.useGoDownloader -> "Go 加速"
-                        downloadSettings.useAria2c -> "Aria2c"
-                        else -> "内置下载"
+                item(key = "downloader_buttons_inline") {
+                    Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf(
+                            Triple("内置", !downloadSettings.useAria2c && !downloadSettings.useGoDownloader) { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = false)) },
+                            Triple("Aria2c", downloadSettings.useAria2c) { onDownloadSettingsChange(downloadSettings.copy(useAria2c = true, useGoDownloader = false)) },
+                            Triple("Go", downloadSettings.useGoDownloader) { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = true)) }
+                        ).forEach { (label, sel, action) ->
+                            Surface(
+                                onClick = action,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                color = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Box(Modifier.height(34.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1)
+                                }
+                            }
+                        }
+                        Surface(
+                            onClick = { showSpeedTestFromFormat = true },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Box(Modifier.height(34.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                                Text("测速", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            }
+                        }
                     }
-                    Surface(
-                        onClick = { showMainAdjustDialog = true },
+                }
+
+                item(key = "adjust_buttons_inline") {
+val chips: List<ToggleChipItem> = when {
+                isBiliSource -> if (isAudioMode) {
+                    listOf(
+                        ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
+                        },
+                        ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
+                        }
+                    )
+                } else {
+                    listOf(
+                        ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
+                        },
+                        ToggleChipItem("下载弹幕", downloadSettings.biliDownloadDanmaku) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadDanmaku = it))
+                        },
+                        ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
+                        }
+                    )
+                }
+                isAudioMode -> listOf(
+                    ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
+                    },
+                    ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
+                    },
+                    ToggleChipItem("元数据", downloadSettings.embedMetadata) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
+                    }
+                )
+                else -> listOf(
+                    ToggleChipItem("内嵌字幕", downloadSettings.embedSubtitles) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedSubtitles = it))
+                    },
+                    ToggleChipItem("保存字幕", downloadSettings.writeSubtitles) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeSubtitles = it))
+                    },
+                    ToggleChipItem("自动字幕", downloadSettings.writeAutoSubtitles) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeAutoSubtitles = it))
+                    },
+                    ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
+                    },
+                    ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
+                    },
+                    ToggleChipItem("SponsorBlock", downloadSettings.sponsorBlock) {
+                        onDownloadSettingsChange(downloadSettings.copy(sponsorBlock = it))
+                    },
+                    ToggleChipItem("章节拆分", downloadSettings.splitByChapters) {
+                        onDownloadSettingsChange(downloadSettings.copy(splitByChapters = it))
+                    },
+                    ToggleChipItem("元数据", downloadSettings.embedMetadata) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
+                    }
+                )
+            }
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("调整与下载器：$dlName · 并发 ${downloadSettings.maxConcurrentConnections}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("修改 ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        chips.forEach { chip ->
+                            val shortLabel = when (chip.label) {
+                                "内嵌封面" -> "封面"
+                                "内嵌字幕" -> "字幕"
+                                "内嵌弹幕" -> "弹幕"
+                                else -> chip.label
+                            }
+                            Surface(
+                                onClick = { chip.onChange(!chip.checked) },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                color = if (chip.checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Box(Modifier.height(34.dp).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+                                    Text(shortLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, softWrap = false)
+                                }
+                            }
+                        }
+                        Surface(
+                            onClick = { showMainAdjustDialog = true },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Box(Modifier.height(34.dp).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+                                Text("并发 ${downloadSettings.maxConcurrentConnections} · 更多", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                 }

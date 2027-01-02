@@ -125,7 +125,7 @@ class DownloadSpeedTester(context: Context) {
             if (cachedProbeUrl == url) return cachedProbeLen
             val len = runCatching {
                 val builder = Request.Builder().url(url).header("Range", "bytes=0-0")
-                headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
+                headers.forEach { (k, v) -> if (v.isNotBlank()) builder.header(k, v) }
                 proxiedClients().second.newCall(builder.build()).execute().use { res ->
                     val fromRange = res.header("Content-Range")?.substringAfterLast('/', "")?.trim()?.toLongOrNull()
                     if (fromRange != null && fromRange > 0L) fromRange
@@ -590,6 +590,25 @@ class DownloadSpeedTester(context: Context) {
      * 指定并发连接数的内置 Range 并发测速（支持 1~256 任意整数档位）。
      * 所有档位使用相同的分块偏移步长、预热时长与采样窗口，严格串行执行不互抢带宽。
      */
+
+    private val concLock = Any()
+    private var concBase: OkHttpClient? = null
+    private var concCached: OkHttpClient? = null
+    /** 并发客户端：与内置单流共用底层连接池/超时/代理配置，仅放开同主机连接数上限 */
+    private fun concurrentClient(): OkHttpClient {
+        val base = proxiedClients().first
+        synchronized(concLock) {
+            if (concBase !== base || concCached == null) {
+                concBase = base
+                concCached = base.newBuilder().dispatcher(Dispatcher().apply {
+                    maxRequests = 1024
+                    maxRequestsPerHost = 1024
+                }).build()
+            }
+            return concCached!!
+        }
+    }
+
     suspend fun measureConcurrentHttp(
         url: String,
         headers: Map<String, String>,
@@ -619,7 +638,7 @@ class DownloadSpeedTester(context: Context) {
                     // 与内置单流测速同源发普通 GET（不附加手写 Range，避免部分线路对 Range 挂起或 416），N 条独立连接测总吞吐
                     val builder = Request.Builder().url(url)
                     headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
-                    val call = proxiedClients().second.newCall(builder.build())
+                    val call = concurrentClient().newCall(builder.build())
                     calls.add(call)
                     try {
                         val res = call.execute()
@@ -651,7 +670,7 @@ class DownloadSpeedTester(context: Context) {
                             }
                         }
                     } catch (e: Exception) {
-                        if (running.get() && e !is kotlinx.coroutines.CancellationException) {
+                        if (e !is kotlinx.coroutines.CancellationException && !e.message.orEmpty().contains("Canceled")) {
                             firstError.compareAndSet(null, e.message ?: e.javaClass.simpleName)
                         }
                     } finally {

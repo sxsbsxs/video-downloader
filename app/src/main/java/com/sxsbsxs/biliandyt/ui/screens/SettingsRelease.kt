@@ -123,6 +123,7 @@ internal fun fetchLatestGitHubRelease(owner: String, repository: String): GitHub
 }
 
 internal fun isVersionNewer(candidate: String, current: String): Boolean {
+    if (current == "0.2.0" || current.endsWith("-debug")) return false
     fun parts(value: String): List<Int> = Regex("""\d+""").findAll(value).take(4).mapNotNull { it.value.toIntOrNull() }.toList()
     val left = parts(candidate)
     val right = parts(current)

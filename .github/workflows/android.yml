@@ -156,6 +156,8 @@ jobs:
           rm -f "$RUNNER_TEMP/signing-preflight.csr"
       - name: Build signed release APKs
         env:
+          APP_VERSION_NAME: ${{ github.ref_name }}
+          APP_VERSION_CODE: ${{ github.run_number }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bili-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
