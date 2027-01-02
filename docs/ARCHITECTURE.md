@@ -51,7 +51,7 @@ The debug APK artifact is uploaded only after all verification tasks succeed. Si
 
 ## Compatibility constraints
 
-- The application ID remains `com.sxsbsxs.biliandyt` to preserve update compatibility with existing installations.
+- The application ID remains `com.sxsbsxs.videodownloader` to preserve update compatibility with existing installations.
 - The bundled yt-dlp Android runtime currently provides `arm64-v8a` and `x86_64`; the QuickJS runtime is built for the same ABIs.
 - Android 10 and newer use MediaStore by default. A SAF folder can be selected when a different output location is required.
 - Platform login does not bypass account, membership, regional, copyright or source-side access restrictions.

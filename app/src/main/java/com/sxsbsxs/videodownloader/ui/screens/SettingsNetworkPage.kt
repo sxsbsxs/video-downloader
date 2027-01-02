@@ -1,0 +1,219 @@
+package com.sxsbsxs.videodownloader.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import com.sxsbsxs.videodownloader.data.settings.AppSettingsStore
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import com.sxsbsxs.videodownloader.storage.FileNameContext
+import com.sxsbsxs.videodownloader.storage.FileNameTemplate
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.sxsbsxs.videodownloader.data.settings.YoutubeCommandTemplate
+import com.sxsbsxs.videodownloader.data.settings.YoutubePlayerClientProfile
+import com.sxsbsxs.videodownloader.data.settings.YoutubePoTokenEntry
+import com.sxsbsxs.videodownloader.data.settings.YoutubeDownloadSettings
+import com.sxsbsxs.videodownloader.data.settings.YoutubeSettingsValidation
+import com.sxsbsxs.videodownloader.engine.ytdlp.YtDlpRunnerPatcher
+import com.sxsbsxs.videodownloader.engine.ytdlp.YtDlpRuntimeUpdater
+import com.sxsbsxs.videodownloader.ui.AppUpdateAsset
+import com.sxsbsxs.videodownloader.ui.AppUpdateInstaller
+import com.sxsbsxs.videodownloader.security.YoutubeCookieProfileStore
+import java.util.UUID
+import com.sxsbsxs.videodownloader.ui.theme.*
+
+@Composable
+internal fun SettingsNetworkPage(youtubeSettings: YoutubeDownloadSettings, saveSettings: (YoutubeDownloadSettings) -> Unit, onConfirmDisableCertificateCheck: () -> Unit) {
+        var proxyDraft by remember(youtubeSettings.proxy) { mutableStateOf(youtubeSettings.proxy) }
+        var proxyError by remember { mutableStateOf<String?>(null) }
+        SettingsGroup("请求身份与请求头", sectionId = "network.headers") {
+            var customUserAgent by remember(youtubeSettings.customUserAgent) {
+                mutableStateOf(youtubeSettings.customUserAgent)
+            }
+            OutlinedTextField(
+                value = customUserAgent,
+                onValueChange = {
+                    customUserAgent = it
+                    runCatching { YoutubeSettingsValidation.normalizeUserAgent(it) }
+                        .onSuccess { normalized -> saveSettings(youtubeSettings.copy(customUserAgent = normalized)) }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("自定义 User-Agent") },
+                placeholder = { Text("留空使用 yt-dlp 默认值") },
+                singleLine = true
+            )
+            var refererDraft by remember(youtubeSettings.customReferer) {
+                mutableStateOf(youtubeSettings.customReferer)
+            }
+            OutlinedTextField(
+                value = refererDraft,
+                onValueChange = { refererDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Referer") },
+                placeholder = { Text("https://example.com/") },
+                supportingText = { Text("仅允许 HTTP(S) 地址；留空时不额外发送 Referer。") },
+                singleLine = true
+            )
+            var headersDraft by remember(youtubeSettings.customRequestHeaders) {
+                mutableStateOf(youtubeSettings.customRequestHeaders)
+            }
+            OutlinedTextField(
+                value = headersDraft,
+                onValueChange = { headersDraft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("附加请求头") },
+                placeholder = { Text("X-Requested-With: XMLHttpRequest\nAccept-Language: zh-CN") },
+                supportingText = {
+                    Text("每行一个 Header: Value。Cookie、Authorization 等凭证字段请使用 Cookie 管理。")
+                },
+                minLines = 2,
+                maxLines = 5
+            )
+            Button(
+                onClick = {
+                    val normalizedReferer = YoutubeSettingsValidation.normalizeReferer(refererDraft)
+                    val normalizedHeaders = YoutubeSettingsValidation.normalizeRequestHeaders(headersDraft)
+                    saveSettings(
+                        youtubeSettings.copy(
+                            customReferer = normalizedReferer,
+                            customRequestHeaders = normalizedHeaders
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("保存请求头") }
+            SettingsSwitchRow(
+                "启用 Geo-bypass",
+                "向 yt-dlp 请求绕过网站基于 IP 的地区限制；不保证目标网站接受。",
+                youtubeSettings.geoBypass
+            ) {
+                saveSettings(youtubeSettings.copy(geoBypass = it))
+            }
+        }
+                                SettingsGroup("网络连接", sectionId = "network.proxy") {
+            OutlinedTextField(
+                value = proxyDraft,
+                onValueChange = {
+                    proxyDraft = it
+                    proxyError = null
+                    runCatching { YoutubeSettingsValidation.normalizeProxy(it) }
+                        .onSuccess { normalized ->
+                            saveSettings(youtubeSettings.copy(proxy = normalized))
+                        }
+                        .onFailure { proxyError = it.message ?: "代理地址格式无效" }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("代理地址") },
+                placeholder = { Text("http://主机:端口 或 socks5://主机:端口") },
+                supportingText = { Text("支持 HTTP(S) 和 SOCKS5，留空为直连。") },
+                singleLine = true
+            )
+            if (proxyError != null) Text(proxyError.orEmpty(), color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall)
+            Text(if (youtubeSettings.proxy.isBlank()) "当前为直连模式" else "应用内代理已配置（凭证不会在此处显示）",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+                                SettingsGroup("传输与重试", sectionId = "network.retries") {
+                                    Text(
+                                        "控制网络解析与下载连接的重试行为。",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+            Text("下载间隔：${youtubeSettings.downloadDelaySeconds} 秒", style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = youtubeSettings.downloadDelaySeconds.toFloat(),
+                onValueChange = { saveSettings(youtubeSettings.copy(downloadDelaySeconds = it.toInt())) },
+                valueRange = 0f..60f,
+                steps = 0
+            )
+            Text(
+                "限制新任务的启动频率；对单个视频任务无效。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("请求重试：${youtubeSettings.retries} 次", style = MaterialTheme.typography.bodyMedium)
+            Slider(value = youtubeSettings.retries.toFloat(),
+                onValueChange = { saveSettings(youtubeSettings.copy(retries = it.toInt())) },
+                valueRange = 0f..100f, steps = 0)
+            Text("HLS/DASH 分片重试：${youtubeSettings.fragmentRetries} 次", style = MaterialTheme.typography.bodyMedium)
+            Slider(value = youtubeSettings.fragmentRetries.toFloat(),
+                onValueChange = { saveSettings(youtubeSettings.copy(fragmentRetries = it.toInt())) },
+                valueRange = 0f..100f, steps = 0)
+            Text("连接超时：${youtubeSettings.socketTimeoutSeconds} 秒", style = MaterialTheme.typography.bodyMedium)
+            Slider(value = youtubeSettings.socketTimeoutSeconds.toFloat(),
+                onValueChange = { saveSettings(youtubeSettings.copy(socketTimeoutSeconds = it.toInt())) },
+                valueRange = 5f..300f, steps = 0)
+            SettingsSwitchRow("优先使用 IPv4", "解析和下载时不尝试 IPv6；部分网络环境下可能更稳定。", youtubeSettings.forceIpv4) {
+                saveSettings(youtubeSettings.copy(forceIpv4 = it))
+            }
+            SettingsSwitchRow("跳过证书校验", "会降低 HTTPS 连接安全性；开启前需要再次确认。", youtubeSettings.noCheckCertificates) {
+                if (it) onConfirmDisableCertificateCheck()
+                else saveSettings(youtubeSettings.copy(noCheckCertificates = false))
+            }
+            var rate by remember(youtubeSettings.rateLimit) { mutableStateOf(youtubeSettings.rateLimit) }
+            var buffer by remember(youtubeSettings.bufferSize) { mutableStateOf(youtubeSettings.bufferSize) }
+            OutlinedTextField(rate, {
+                rate = it
+                runCatching {
+                    YoutubeSettingsValidation.normalizeRate(it)
+                    YoutubeSettingsValidation.normalizeBuffer(buffer)
+                }.onSuccess {
+                    saveSettings(youtubeSettings.copy(rateLimit = rate.trim(), bufferSize = buffer.trim()))
+                }
+            }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("全局下载速度上限") }, placeholder = { Text("例如 2M；留空表示不限速") }, singleLine = true)
+            OutlinedTextField(buffer, {
+                buffer = it
+                runCatching {
+                    YoutubeSettingsValidation.normalizeRate(rate)
+                    YoutubeSettingsValidation.normalizeBuffer(it)
+                }.onSuccess {
+                    saveSettings(youtubeSettings.copy(rateLimit = rate.trim(), bufferSize = buffer.trim()))
+                }
+            }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("接收缓冲区大小") }, placeholder = { Text("例如 16M，留空使用默认值") }, singleLine = true)
+        }
+}

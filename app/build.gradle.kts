@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
 }
 android {
-    namespace = "com.sxsbsxs.biliandyt"
+    namespace = "com.sxsbsxs.videodownloader"
     compileSdk = 36
     defaultConfig {
         applicationId = "com.sxsbsxs.videodownloader"
