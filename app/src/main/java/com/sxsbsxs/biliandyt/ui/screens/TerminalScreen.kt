@@ -1,6 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.aurora
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -151,7 +152,8 @@ fun TerminalScreen(onBack: () -> Unit) {
 
     var showInputDialog by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    val aurora = MaterialTheme.aurora
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回") }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -167,9 +169,9 @@ fun TerminalScreen(onBack: () -> Unit) {
         // Full-bleed console first (06.png Terminal layout).
         Surface(
             modifier = Modifier.fillMaxWidth().weight(1f),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+            color = aurora.surfaceLow.copy(alpha = 0.86f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, aurora.glassBorderSoft)
         ) {
             LazyColumn(
                 state = listState,
@@ -192,22 +194,22 @@ fun TerminalScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(onClick = { showInputDialog = true }, enabled = !isRunning, shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(48.dp)) {
+            Surface(onClick = { showInputDialog = true }, enabled = !isRunning, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                color = aurora.glassFill, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Code, contentDescription = "编辑命令", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Outlined.Code, contentDescription = "编辑命令", tint = aurora.textSecondary)
                 }
             }
-            Surface(onClick = { clipboard.setText(AnnotatedString(lines.joinToString("\n"))) }, shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(48.dp)) {
+            Surface(onClick = { clipboard.setText(AnnotatedString(lines.joinToString("\n"))) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                color = aurora.glassFill, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = "复制输出", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = "复制输出", tint = aurora.textSecondary)
                 }
             }
-            Surface(onClick = { lines.clear() }, enabled = !isRunning, shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(48.dp)) {
+            Surface(onClick = { lines.clear() }, enabled = !isRunning, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                color = aurora.glassFill, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "清空输出", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Outlined.Delete, contentDescription = "清空输出", tint = aurora.textSecondary)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -238,6 +240,8 @@ fun TerminalScreen(onBack: () -> Unit) {
         var draft by remember { mutableStateOf(input) }
         AlertDialog(
             onDismissRequest = { showInputDialog = false },
+            containerColor = aurora.backgroundAlt,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
             title = { Text("运行 yt-dlp 命令") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

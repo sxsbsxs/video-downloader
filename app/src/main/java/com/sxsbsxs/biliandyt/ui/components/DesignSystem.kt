@@ -40,10 +40,9 @@ fun SectionCard(
     borderColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(AppRadii.large)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(Dimens.cardPadding),

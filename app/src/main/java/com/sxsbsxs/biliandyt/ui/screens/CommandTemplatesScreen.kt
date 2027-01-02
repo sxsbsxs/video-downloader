@@ -1,6 +1,7 @@
 package com.sxsbsxs.biliandyt.ui.screens
 
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.aurora
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -53,8 +54,13 @@ fun CommandTemplatesScreen(
     var notice by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    scrolledContainerColor = MaterialTheme.aurora.background.copy(alpha = 0.9f)
+                ),
                 title = { Text("命令模板") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回") }
@@ -71,7 +77,7 @@ fun CommandTemplatesScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {

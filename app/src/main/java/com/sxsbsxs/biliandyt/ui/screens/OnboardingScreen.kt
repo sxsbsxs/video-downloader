@@ -43,7 +43,7 @@ fun OnboardingScreen(
     val scope = rememberCoroutineScope()
     val pageLabels = listOf("功能介绍", "默认偏好", "账号与授权")
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = Spacing.comfortable, vertical = Spacing.compact),
             verticalArrangement = Arrangement.spacedBy(Spacing.regular)
@@ -55,7 +55,7 @@ fun OnboardingScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Outlined.Download, contentDescription = null,
+                        com.sxsbsxs.biliandyt.ui.theme.AuroraIcons.SparkFilled, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(22.dp)
                     )

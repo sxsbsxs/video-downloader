@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
+import com.sxsbsxs.biliandyt.ui.theme.aurora
 import android.os.StatFs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -257,7 +258,7 @@ fun DownloadQuickSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.aurora.backgroundAlt,
         dragHandle = {
             Box(
                 Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 32.dp, height = 4.dp)
