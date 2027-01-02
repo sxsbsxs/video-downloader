@@ -1,0 +1,6 @@
+# 强制识别特定文件类型
+*.gradle.kts linguist-language=Gradle
+*.md linguist-documentation
+docs/* linguist-documentation
+app/src/main/assets/* linguist-documentation
+app/src/main/res/**/* linguist-language=XML
