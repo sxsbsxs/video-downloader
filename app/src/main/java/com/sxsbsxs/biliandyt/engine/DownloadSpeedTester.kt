@@ -40,7 +40,8 @@ data class SpeedTestTarget(
     val streamUrls: List<String>,
     val headers: Map<String, String>,
     val label: String,
-    val proxy: String = ""
+    val proxy: String = "",
+    val audioUrl: String? = null
 )
 
 data class SpeedTestRow(
@@ -143,7 +144,8 @@ class DownloadSpeedTester(context: Context) {
         isBili: Boolean,
         forceRefresh: Boolean = false
     ): SpeedTestTarget {
-        val key = "$sourceUrl|${quality.orEmpty()}|$isBili"
+        // 提取流与 quality 参数无关：key 只用链接和平台类型，保证下载页、首页解析弹窗、设置页测速共享同一份已解析媒体流地址
+        val key = "$sourceUrl|$isBili"
         if (!forceRefresh) {
             getCachedTarget(key)?.let { return it }
         }
@@ -192,7 +194,7 @@ class DownloadSpeedTester(context: Context) {
                 quickJsPath = quickJsPath
             )
             // 测速优先挑 1080P 以内较热门缓存的视频流，避免抽到十几 GB 冷 4K 流导致首字节超时失真
-            options["format"] = if (previewWithAudio) "b[height<=720]/b/best" else "bv[height<=1080]/b/best"
+            options["format"] = if (previewWithAudio) "bv[height<=1080]+ba/b[height<=1080]/b/best" else "bv[height<=1080]/b/best"
 
             val cookieVault = CookieVault(appContext)
             val cookieProfiles = YoutubeCookieProfileStore(appContext)
@@ -254,7 +256,8 @@ class DownloadSpeedTester(context: Context) {
                     }
                 }
                 val proxyStr = (options["proxy"] as? String)?.trim().orEmpty().ifBlank { settings.proxy?.trim().orEmpty() }
-                return@withContext SpeedTestTarget(streamUrls = listOf(streamUrl), headers = headers, label = "当前视频媒体流", proxy = proxyStr)
+                val audioUrl = if (previewWithAudio) obj.optString("audio_url").trim().ifBlank { null } else null
+                return@withContext SpeedTestTarget(streamUrls = listOf(streamUrl), headers = headers, label = "当前视频媒体流", proxy = proxyStr, audioUrl = audioUrl)
             } finally {
                 runCatching { poTokenLease?.close() }
                 cookieFile?.delete()
@@ -757,10 +760,17 @@ def extract(url, options):
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False) or {}
         stream_url = info.get('url') or ''
-        if not stream_url and info.get('requested_formats'):
-            stream_url = info['requested_formats'][0].get('url') or ''
+        audio_url = ''
+        rf = info.get('requested_formats') or []
+        if rf:
+            vids = [f for f in rf if (f.get('vcodec') or 'none') != 'none']
+            auds = [f for f in rf if (f.get('acodec') or 'none') != 'none' and (f.get('vcodec') or 'none') == 'none']
+            if vids:
+                stream_url = vids[0].get('url') or stream_url
+            if auds:
+                audio_url = auds[0].get('url') or ''
         headers = dict(info.get('http_headers') or {})
-        return json.dumps({'url': stream_url, 'headers': headers})
+        return json.dumps({'url': stream_url, 'audio_url': audio_url, 'headers': headers})
 """.trimIndent()
     }
 }

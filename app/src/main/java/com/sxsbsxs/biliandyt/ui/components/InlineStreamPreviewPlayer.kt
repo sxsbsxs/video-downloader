@@ -10,13 +10,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Forward5
@@ -51,8 +50,7 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 /**
- * 点封面原位展开的内嵌视频播放器：支持 YouTube、B站及其他能解析出媒体流的站点。
- * 视觉对齐参考：深色画面 + 5 秒快退 / 大圆播放暂停 / 15 秒快进 + 进度条与时间。
+ * 点封面原位展开的内嵌高清播放器：1080P 视频流 + 独立音轨双流同步合流播放，支持 YouTube/B站等站点。
  */
 @Composable
 fun InlineStreamPreviewPlayer(
@@ -84,7 +82,7 @@ fun InlineStreamPreviewPlayer(
         loading = false
     }
 
-    Column(modifier = modifier.fillMaxWidth().background(Color.Black), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
             AndroidView(
                 factory = { ctx ->
@@ -99,10 +97,10 @@ fun InlineStreamPreviewPlayer(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // 播放器生命周期绑定媒体流与画面 Surface
             val currentTarget = target
             val currentSurface = surface
-            var playerRef by remember(currentTarget, currentSurface) { mutableStateOf<MediaPlayer?>(null) }
+            var videoPlayer by remember(currentTarget, currentSurface) { mutableStateOf<MediaPlayer?>(null) }
+            var audioPlayer by remember(currentTarget, currentSurface) { mutableStateOf<MediaPlayer?>(null) }
             var prepared by remember(currentTarget, currentSurface) { mutableStateOf(false) }
             var playing by remember(currentTarget, currentSurface) { mutableStateOf(false) }
             var posMs by remember(currentTarget, currentSurface) { mutableLongStateOf(0L) }
@@ -110,44 +108,74 @@ fun InlineStreamPreviewPlayer(
             var playError by remember(currentTarget, currentSurface) { mutableStateOf<String?>(null) }
 
             DisposableEffect(currentTarget, currentSurface) {
-                var player: MediaPlayer? = null
-                if (currentTarget != null && currentSurface != null && currentSurface.isValid) {
-                    runCatching {
-                        val mp = MediaPlayer()
-                        player = mp
-                        mp.setDataSource(context, Uri.parse(currentTarget.streamUrls.first()), currentTarget.headers)
-                        mp.setSurface(currentSurface)
-                        mp.setOnPreparedListener { m ->
-                            runCatching {
-                                m.start()
-                                prepared = true
-                                playing = m.isPlaying
-                                durMs = m.duration.coerceAtLeast(0).toLong()
-                            }
+                var vMp: MediaPlayer? = null
+                var aMp: MediaPlayer? = null
+                var vReady = false
+                var aReady = currentTarget?.audioUrl.isNullOrBlank()
+                val tryStartBoth = {
+                    val v = vMp
+                    val a = aMp
+                    if (v != null && vReady && aReady && currentSurface != null) {
+                        runCatching {
+                            if (a != null) runCatching { a.start() }
+                            v.start()
+                            prepared = true
+                            playing = v.isPlaying
+                            durMs = v.duration.coerceAtLeast(0).toLong()
                         }
-                        mp.setOnErrorListener { _, what, _ ->
-                            playError = "播放器解码失败（代码 $what），不影响正常下载"
-                            true
-                        }
-                        mp.prepareAsync()
-                    }.onFailure { e ->
-                        playError = e.message ?: "无法启动预览播放器"
                     }
                 }
-                playerRef = player
-                onDispose { runCatching { player?.release() } }
+                if (currentTarget != null && currentSurface != null && currentSurface.isValid) {
+                    runCatching {
+                        val v = MediaPlayer()
+                        vMp = v
+                        v.setDataSource(context, Uri.parse(currentTarget.streamUrls.first()), currentTarget.headers)
+                        v.setSurface(currentSurface)
+                        v.setOnPreparedListener { vReady = true; tryStartBoth() }
+                        v.setOnErrorListener { _, what, _ ->
+                            playError = "视频解码失败（$what），不影响下载"
+                            true
+                        }
+                        v.prepareAsync()
+                        val au = currentTarget.audioUrl
+                        if (!au.isNullOrBlank()) {
+                            val a = MediaPlayer()
+                            aMp = a
+                            a.setDataSource(context, Uri.parse(au), currentTarget.headers)
+                            a.setOnPreparedListener { aReady = true; tryStartBoth() }
+                            a.setOnErrorListener { _, _, _ -> aReady = true; tryStartBoth(); true }
+                            a.prepareAsync()
+                        }
+                    }.onFailure { e -> playError = e.message ?: "无法启动预览播放器" }
+                }
+                videoPlayer = vMp
+                audioPlayer = aMp
+                onDispose {
+                    runCatching { vMp?.release() }
+                    runCatching { aMp?.release() }
+                }
             }
 
             LaunchedEffect(playing, prepared) {
                 while (playing && prepared) {
-                    val mp = playerRef
-                    if (mp != null) {
+                    val v = videoPlayer
+                    if (v != null) {
                         runCatching {
-                            posMs = mp.currentPosition.toLong()
-                            durMs = mp.duration.coerceAtLeast(0).toLong()
+                            posMs = v.currentPosition.toLong()
+                            durMs = v.duration.coerceAtLeast(0).toLong()
                         }
                     }
                     delay(400L)
+                }
+            }
+
+            fun seekBoth(deltaMs: Int? = null, toMs: Int? = null) {
+                val v = videoPlayer ?: return
+                if (!prepared) return
+                runCatching {
+                    val targetMs = (toMs ?: (v.currentPosition + (deltaMs ?: 0))).coerceIn(0, durMs.toInt().coerceAtLeast(1))
+                    v.seekTo(targetMs)
+                    audioPlayer?.let { runCatching { it.seekTo(targetMs) } }
                 }
             }
 
@@ -158,7 +186,7 @@ fun InlineStreamPreviewPlayer(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     GoogleLoadingIndicator(size = 44.dp)
-                    Text("正在读取预览视频流…", color = Color.White)
+                    Text("正在读取高清预览流…", color = Color.White)
                 }
                 loadError != null -> Column(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -184,39 +212,32 @@ fun InlineStreamPreviewPlayer(
                         Text(
                             msg,
                             color = Color(0xFFFFDAD6),
-                            modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 76.dp, start = 16.dp, end = 48.dp)
+                            modifier = Modifier.align(Alignment.TopStart).padding(top = 12.dp, start = 16.dp, end = 48.dp)
                         )
                     }
-                    // 右上角关闭预览回到封面
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
                         IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Outlined.Close, contentDescription = "关闭预览", tint = Color.White)
                         }
                     }
-                    // 底部 YTDLnis 同款控制区：5s快退 · 大圆播放暂停 · 15s快进
                     Column(
                         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                            IconButton(
-                                onClick = {
-                                    val mp = playerRef
-                                    if (mp != null && prepared) runCatching { mp.seekTo((mp.currentPosition - 5000).coerceAtLeast(0)) }
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) { Icon(Icons.Outlined.Replay5, contentDescription = "后退5秒", tint = Color.White) }
+                            IconButton(onClick = { seekBoth(deltaMs = -5000) }, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Outlined.Replay5, contentDescription = "后退5秒", tint = Color.White)
+                            }
                             Box(
                                 modifier = Modifier.size(52.dp).background(Color.White, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 IconButton(
                                     onClick = {
-                                        val mp = playerRef
-                                        if (mp != null && prepared) {
-                                            runCatching {
-                                                if (mp.isPlaying) { mp.pause(); playing = false }
-                                                else { mp.start(); playing = true }
-                                            }
+                                        val v = videoPlayer ?: return@IconButton
+                                        if (!prepared) return@IconButton
+                                        runCatching {
+                                            if (v.isPlaying) { v.pause(); audioPlayer?.let { runCatching { it.pause() } }; playing = false }
+                                            else { audioPlayer?.let { runCatching { it.start() } }; v.start(); playing = true }
                                         }
                                     },
                                     modifier = Modifier.size(52.dp)
@@ -228,13 +249,9 @@ fun InlineStreamPreviewPlayer(
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = {
-                                    val mp = playerRef
-                                    if (mp != null && prepared) runCatching { mp.seekTo((mp.currentPosition + 15000).coerceAtMost(durMs.toInt()).coerceAtLeast(0)) }
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) { Icon(Icons.Outlined.Forward5, contentDescription = "快进15秒", tint = Color.White) }
+                            IconButton(onClick = { seekBoth(deltaMs = 15000) }, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Outlined.Forward5, contentDescription = "快进15秒", tint = Color.White)
+                            }
                         }
                         LinearProgressIndicator(
                             progress = { if (durMs > 0L) (posMs.toFloat() / durMs.toFloat()).coerceIn(0f, 1f) else 0f },
@@ -258,7 +275,7 @@ fun InlineStreamPreviewPlayer(
             color = Color.White,
             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
             maxLines = 1,
-            modifier = Modifier.background(Color(0xFF1A1A1A), RoundedCornerShape(0.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
+            modifier = Modifier.fillMaxWidth().background(Color(0xFF1A1A1A)).padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
 }

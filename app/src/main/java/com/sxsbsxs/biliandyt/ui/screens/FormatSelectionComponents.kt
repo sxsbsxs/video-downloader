@@ -628,6 +628,8 @@ internal fun YoutubeDownloadModeTabs(
     val selectedIndex = tabs.indexOfFirst { it.first == selectedMode }.coerceAtLeast(0)
     androidx.compose.material3.PrimaryTabRow(
         selectedTabIndex = selectedIndex,
+        modifier = Modifier.width(200.dp),
+        divider = {},
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = MaterialTheme.colorScheme.primary
     ) {
@@ -677,12 +679,12 @@ internal fun YtDlpTonalFormatRow(
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(52.dp)
+                modifier = Modifier.size(56.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         container,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.labelMedium,
                         color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
                         maxLines = 1
                     )

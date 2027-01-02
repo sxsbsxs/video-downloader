@@ -47,11 +47,8 @@ internal fun DownloadSpeedTestScreen(
     var testing by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("准备开始测速") }
     var targetLabel by remember { mutableStateOf("") }
-    val clipboardManager = LocalClipboardManager.current
-    var manualUrl by remember {
-        val clipText = runCatching { clipboardManager.getText()?.text?.trim() }.getOrNull()
-        mutableStateOf(clipText?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.take(500).orEmpty())
-    }
+    // 不自动读取剪贴板覆盖目标：带 sourceUrl 进入时永远只测当前视频，防止误测剪贴板里其他链接
+    var manualUrl by remember(sourceUrl) { mutableStateOf("") }
     var testJob by remember { mutableStateOf<Job?>(null) }
     var sweepMode by remember { mutableStateOf(0) }
     var runId by remember { mutableIntStateOf(0) }
@@ -274,7 +271,7 @@ internal fun DownloadSpeedTestScreen(
         }
     }
 
-    LaunchedEffect(Unit) { if (sourceUrl.isNotBlank() || manualUrl.isNotBlank()) startTests() }
+    LaunchedEffect(sourceUrl) { if (sourceUrl.isNotBlank()) startTests() }
     BackHandler { onClose() }
     DisposableEffect(Unit) {
         onDispose { testJob?.cancel() }
@@ -360,7 +357,7 @@ internal fun DownloadSpeedTestScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedTextField(
-                                value = manualUrl,
+                                value = if (manualUrl.isBlank()) sourceUrl else manualUrl,
                                 onValueChange = { manualUrl = it },
                                 modifier = Modifier.weight(1f),
                                 placeholder = { Text(if (sourceUrl.isNotBlank()) "留空自动测当前视频流，也可粘贴其他链接" else "粘贴 B站/YouTube 视频链接或 mp4 直链", maxLines = 1, overflow = TextOverflow.Ellipsis) },
