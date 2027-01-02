@@ -67,6 +67,7 @@ import com.sxsbsxs.biliandyt.ui.components.InlineStreamPreviewPlayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import java.net.URI
 
 @Composable
@@ -520,8 +521,7 @@ private fun HeroSummaryCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 185.dp)
-                        .aspectRatio(16f / 9f)
+                        .height(116.dp)
                         .clip(MaterialTheme.shapes.large),
                     contentAlignment = Alignment.Center
                 ) {

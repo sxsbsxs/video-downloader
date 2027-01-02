@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.StatFs
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -344,6 +345,7 @@ fun FormatSelectionScreen(
     var showInlineFilterDialog by remember { mutableStateOf(false) }
     var inlineHeightFilter by remember { mutableStateOf("all") }
     var expandAllQualities by remember { mutableStateOf(false) }
+    var showMainAdjustDialog by remember { mutableStateOf(false) }
     val inlineDisplayChoices = remember(filteredChoices, inlineHeightFilter) {
         when (inlineHeightFilter) {
             "high" -> filteredChoices.filter { (it.primaryFormat.height ?: 0) >= 1080 }
@@ -656,10 +658,453 @@ fun FormatSelectionScreen(
             }
         }
     ) { contentPadding ->
+
+        if (expandAllQualities) {
+            val dlgBiliQualities = if (isBiliSource) (biliMedia?.qualities ?: emptyList()) else emptyList()
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { expandAllQualities = false },
+                confirmButton = { TextButton(onClick = { expandAllQualities = false }) { Text("关闭") } },
+                title = { Text(if (isAudioMode) "选择音频格式" else "选择画质格式") },
+                text = {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier.heightIn(max = 430.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (dlgBiliQualities.isNotEmpty()) {
+                            items(dlgBiliQualities, key = { "dlg_bq_" + it.qn }) { q ->
+                                Surface(
+                                    onClick = { selectedBiliQn = q.qn; expandAllQualities = false },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = MaterialTheme.shapes.medium,
+                                    color = if (selectedBiliQn == q.qn) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLow
+                                ) {
+                                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(q.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                        Text("id ${q.qn}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        } else {
+                            items(inlineDisplayChoices, key = { "dlg_yq_" + it.selector }) { choice ->
+                                YtDlpTonalFormatRow(
+                                    choice = choice,
+                                    selected = selectedSelector == choice.selector,
+                                    onClick = { selectedSelector = choice.selector; expandAllQualities = false }
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+        }
+        if (showMainAdjustDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showMainAdjustDialog = false },
+                confirmButton = { TextButton(onClick = { showMainAdjustDialog = false }) { Text("完成") } },
+                title = { Text("调整与下载器") },
+                text = {
+                    Column(
+                        modifier = Modifier.heightIn(max = 450.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+            val chips: List<ToggleChipItem> = when {
+                isBiliSource -> if (isAudioMode) {
+                    listOf(
+                        ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
+                        },
+                        ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
+                        }
+                    )
+                } else {
+                    listOf(
+                        ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
+                        },
+                        ToggleChipItem("下载弹幕", downloadSettings.biliDownloadDanmaku) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadDanmaku = it))
+                        },
+                        ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
+                            onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
+                        }
+                    )
+                }
+                isAudioMode -> listOf(
+                    ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
+                    },
+                    ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
+                    },
+                    ToggleChipItem("元数据", downloadSettings.embedMetadata) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
+                    }
+                )
+                else -> listOf(
+                    ToggleChipItem("内嵌字幕", downloadSettings.embedSubtitles) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedSubtitles = it))
+                    },
+                    ToggleChipItem("保存字幕", downloadSettings.writeSubtitles) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeSubtitles = it))
+                    },
+                    ToggleChipItem("自动字幕", downloadSettings.writeAutoSubtitles) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeAutoSubtitles = it))
+                    },
+                    ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
+                    },
+                    ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
+                        onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
+                    },
+                    ToggleChipItem("SponsorBlock", downloadSettings.sponsorBlock) {
+                        onDownloadSettingsChange(downloadSettings.copy(sponsorBlock = it))
+                    },
+                    ToggleChipItem("章节拆分", downloadSettings.splitByChapters) {
+                        onDownloadSettingsChange(downloadSettings.copy(splitByChapters = it))
+                    },
+                    ToggleChipItem("元数据", downloadSettings.embedMetadata) {
+                        onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
+                    }
+                )
+            }
+            SectionCard(
+                title = if (isAudioMode) "调整音频" else "调整视频",
+                borderColor = MaterialTheme.colorScheme.outlineVariant
+            ) {
+                ToggleChipGrid(chips = chips)
+            }
+
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("下载器与分段并发", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { showSpeedTestFromFormat = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(if (speedNoteInFormat == null) "测速对比" else "重新测速")
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChoiceChip(
+                                label = "内置下载",
+                                selected = !downloadSettings.useAria2c && !downloadSettings.useGoDownloader,
+                                onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = false)) }
+                            )
+                            ChoiceChip(
+                                label = "Aria2c",
+                                selected = downloadSettings.useAria2c,
+                                onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = true, useGoDownloader = false)) }
+                            )
+                            ChoiceChip(
+                                label = "Go 加速",
+                                selected = downloadSettings.useGoDownloader,
+                                onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = true)) }
+                            )
+                        }
+                        Text(
+                            "分段并发：${downloadSettings.maxConcurrentConnections} 个连接",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        speedNoteInFormat?.let { note ->
+                            Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("上面选好的画质格式没有动，直接点底部「加入下载队列」即可，不会重新解析格式", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
+
+            val clipActive = downloadSettings.videoClipStart.isNotBlank() ||
+                downloadSettings.videoClipEnd.isNotBlank()
+            val moreHints = buildList {
+                if (clipActive && !isBiliSource && !isAudioMode) add("已设片段裁剪")
+                if (downloadSettings.preferredVideoCodec != "avc") add("编码 $biliCodecLabel")
+                if (downloadSettings.biliVideoNameTemplate != "{title}" ||
+                    downloadSettings.youtubeOutputTemplate != "{title}"
+                ) {
+                    add("自定义模板")
+                }
+            }
+            CollapsibleCard(
+                title = "更多选项",
+                subtitle = if (moreHints.isEmpty()) "编码偏好 · 音频转码 · 文件名模板"
+                else moreHints.joinToString(" · "),
+                expanded = moreOptionsExpanded,
+                onExpandedChange = { moreOptionsExpanded = it }
+            ) {
+                if (!isAudioMode) {
+                    Text("视频编码偏好", style = MaterialTheme.typography.titleSmall)
+                    val codecOptionsList = if (isBiliSource) {
+                        listOf("avc" to "H.264", "hevc" to "H.265", "av1" to "AV1", "any" to "自动")
+                    } else {
+                        listOf("any" to "自动", "avc" to "H.264", "hevc" to "H.265", "vp9" to "VP9", "av1" to "AV1")
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        codecOptionsList.forEach { (key, label) ->
+                            ChoiceChip(
+                                label = label,
+                                selected = downloadSettings.preferredVideoCodec == key,
+                                onClick = {
+                                    onDownloadSettingsChange(
+                                        downloadSettings.copy(preferredVideoCodec = key)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+
+                SettingsOptionRow(
+                    "转换音频格式",
+                    "关闭时保留源音频容器",
+                    downloadSettings.convertAudioFormat
+                ) {
+                    onDownloadSettingsChange(downloadSettings.copy(convertAudioFormat = it))
+                }
+                if (downloadSettings.convertAudioFormat) {
+                    Text("音频格式", style = MaterialTheme.typography.titleSmall)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        YoutubeDownloadSettings.audioFormats.forEach { value ->
+                            ChoiceChip(
+                                label = value.uppercase(),
+                                selected = downloadSettings.audioFormat == value,
+                                onClick = {
+                                    onDownloadSettingsChange(downloadSettings.copy(audioFormat = value))
+                                }
+                            )
+                        }
+                    }
+                    Text("音频码率", style = MaterialTheme.typography.titleSmall)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        YoutubeDownloadSettings.audioQualities.forEach { value ->
+                            ChoiceChip(
+                                label = "${value}k",
+                                selected = downloadSettings.audioQuality == value,
+                                onClick = {
+                                    onDownloadSettingsChange(downloadSettings.copy(audioQuality = value))
+                                }
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+
+                if (isBiliSource) {
+                    if (downloadSettings.biliDownloadDanmaku) {
+                        Text("弹幕文件格式", style = MaterialTheme.typography.titleSmall)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("xml" to "原始 XML", "ass" to "ASS 字幕").forEach { (value, label) ->
+                                ChoiceChip(
+                                    label = label,
+                                    selected = downloadSettings.biliDanmakuFormat == value,
+                                    onClick = {
+                                        onDownloadSettingsChange(
+                                            downloadSettings.copy(biliDanmakuFormat = value)
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        if (downloadSettings.biliDanmakuFormat == "ass" && !isAudioMode) {
+                            SettingsOptionRow(
+                                "弹幕烧录进视频",
+                                "将 ASS 弹幕压制进画面（需转码）",
+                                downloadSettings.biliBurnDanmaku
+                            ) {
+                                onDownloadSettingsChange(downloadSettings.copy(biliBurnDanmaku = it))
+                            }
+                        }
+                    }
+                    if (downloadSettings.biliDownloadSubtitles) {
+                        Text("字幕文件格式", style = MaterialTheme.typography.titleSmall)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("json" to "原始 JSON", "srt" to "SRT", "ass" to "ASS").forEach { (value, label) ->
+                                ChoiceChip(
+                                    label = label,
+                                    selected = downloadSettings.biliSubtitleFormat == value,
+                                    onClick = {
+                                        onDownloadSettingsChange(
+                                            downloadSettings.copy(biliSubtitleFormat = value)
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+
+                if (!isAudioMode && !isBiliSource) {
+                    Text("片段裁剪", style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AdjustActionChip(
+                            label = if (clipActive) {
+                                "裁剪 ${downloadSettings.videoClipStart.ifBlank { "0" }}–${downloadSettings.videoClipEnd.ifBlank { "末" }}"
+                            } else {
+                                "设置裁剪区间"
+                            },
+                            highlighted = clipActive,
+                            icon = Icons.Outlined.ContentCut,
+                            onClick = { showCutDialog = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (clipActive) {
+                            TextButton(
+                                onClick = {
+                                    onDownloadSettingsChange(
+                                        downloadSettings.copy(videoClipStart = "", videoClipEnd = "")
+                                    )
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("清除") }
+                        }
+                    }
+                    if (downloadSettings.sponsorBlock) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        var sponsorDraft by remember(downloadSettings.sponsorBlockCategories) {
+                            mutableStateOf(downloadSettings.sponsorBlockCategories)
+                        }
+                        Text("SponsorBlock 分类", style = MaterialTheme.typography.titleSmall)
+                        OutlinedTextField(
+                            value = sponsorDraft,
+                            onValueChange = { sponsorDraft = it },
+                            label = { Text("分类（逗号分隔）") },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    val cleaned = sponsorDraft.trim()
+                                    if (cleaned.isNotBlank()) {
+                                        onDownloadSettingsChange(
+                                            downloadSettings.copy(sponsorBlockCategories = cleaned)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("保存分类") }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+
+                val currentTemplate = when {
+                    isBiliSource && isAudioMode -> downloadSettings.biliAudioNameTemplate
+                    isBiliSource -> downloadSettings.biliVideoNameTemplate
+                    else -> downloadSettings.youtubeOutputTemplate
+                }
+                var templateDraft by remember(currentTemplate) { mutableStateOf(currentTemplate) }
+                var templateError by remember(currentTemplate) { mutableStateOf<String?>(null) }
+                Text("文件名模板", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = templateDraft,
+                    onValueChange = {
+                        templateDraft = it
+                        templateError = null
+                    },
+                    label = { Text(if (isBiliSource) "B站文件名模板" else "文件名模板") },
+                    supportingText = {
+                        val err = templateError
+                        if (err != null) {
+                            Text(
+                                err,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        } else {
+                            Text(
+                                "默认 {title}，可包含标题/作者等变量",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    },
+                    isError = templateError != null,
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                if (isBiliSource) {
+                                    val normalized = YoutubeSettingsValidation.normalizeTemplate(
+                                        templateDraft,
+                                        "{title}"
+                                    )
+                                    downloadSettings.copy(
+                                        biliVideoNameTemplate = normalized,
+                                        biliAudioNameTemplate = normalized,
+                                        biliMixedNameTemplate = normalized
+                                    )
+                                } else {
+                                    val normalized =
+                                        YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(
+                                            templateDraft
+                                        )
+                                    downloadSettings.copy(
+                                        youtubeOutputTemplate = normalized,
+                                        youtubeAudioOutputTemplate = normalized
+                                    )
+                                }
+                            }.onSuccess { updated ->
+                                templateError = null
+                                onDownloadSettingsChange(updated)
+                            }.onFailure { failure ->
+                                templateError = failure.message ?: "文件名模板无效"
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("保存模板")
+                    }
+                }
+            }
+
+                    }
+                }
+            )
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(contentPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            userScrollEnabled = false,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (youtubeUrl != null && hasPlaylistId(youtubeUrl) && hasVideoId(youtubeUrl)) {
                 item(key = "scope_selector") {
@@ -1032,96 +1477,7 @@ fun FormatSelectionScreen(
                     }
                     biliMedia?.let { data ->
                         if (data.pages.size > 1) {
-                            item(key = "bili_pages_card") {
-                                var pagesExpanded by remember(biliVideoUrl) {
-                                    mutableStateOf(data.pages.size <= 5)
-                                }
-                                CollapsibleCard(
-                                    title = "视频分P（共 ${data.pages.size} 段 · 已选 ${selectedBiliPages.size} 段）",
-                                    expanded = pagesExpanded,
-                                    onExpandedChange = { pagesExpanded = it },
-                                    alwaysVisible = {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                "已选 ${selectedBiliPages.size} / ${data.pages.size}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.weight(1f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            TextButton(
-                                                onClick = {
-                                                    selectedBiliPages = data.pages.map { it.page }.toSet()
-                                                },
-                                                modifier = Modifier.heightIn(min = 48.dp)
-                                            ) { Text("全选") }
-                                            TextButton(
-                                                onClick = { selectedBiliPages = emptySet() },
-                                                enabled = selectedBiliPages.isNotEmpty(),
-                                                modifier = Modifier.heightIn(min = 48.dp)
-                                            ) { Text("清空") }
-                                        }
-                                    }
-                                ) {
-                                    LazyColumn(
-                                        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        items(data.pages, key = { "bili-page-${it.page}" }) { page ->
-                                            val checked = page.page in selectedBiliPages
-                                            Surface(
-                                                onClick = {
-                                                    selectedBiliPages = if (checked) {
-                                                        selectedBiliPages - page.page
-                                                    } else {
-                                                        selectedBiliPages + page.page
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                shape = MaterialTheme.shapes.medium,
-                                                color = if (checked) MaterialTheme.colorScheme.primaryContainer
-                                                else MaterialTheme.colorScheme.surfaceContainerLow,
-                                                border = BorderStroke(
-                                                    if (checked) 1.5.dp else 1.dp,
-                                                    if (checked) MaterialTheme.colorScheme.primary
-                                                    else MaterialTheme.colorScheme.outlineVariant
-                                                )
-                                            ) {
-                                                Row(
-                                                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Checkbox(checked = checked, onCheckedChange = null)
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Column(
-                                                        Modifier.weight(1f),
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                    ) {
-                                                        Text(
-                                                            "P${page.page} · ${page.part}",
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                        Text(
-                                                            durationLabel(page.durationSeconds),
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+
                         }
                     }
                 }
@@ -1195,7 +1551,7 @@ fun FormatSelectionScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                 Column {
-                                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                         Text("标题", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Text(infoTitle, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
@@ -1205,7 +1561,7 @@ fun FormatSelectionScreen(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Surface(modifier = Modifier.weight(1.2f), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                     Column {
-                                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                             Text("作者", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             Text(infoAuthor.ifBlank { "未知作者" }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
@@ -1215,7 +1571,7 @@ fun FormatSelectionScreen(
                                 Box(modifier = Modifier.weight(1f)) {
                                     Surface(onClick = { formatMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                         Column {
-                                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                                 Text("格式", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                     Text(containerLabel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1)
@@ -1254,118 +1610,68 @@ fun FormatSelectionScreen(
 
 
                 // 3. 格式与容器卡
-                val dialogBiliQualitiesInline = biliMedia?.qualities
-                val biliQualitiesForList = if (biliVideoUrl != null) dialogBiliQualitiesInline.orEmpty() else emptyList()
-                val canOpenPicker = if (biliVideoUrl != null) biliQualitiesForList.isNotEmpty() else visibleChoices.isNotEmpty()
                 item(key = "quality_header") {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (isAudioMode) "音频质量" else "视频质量", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        if (canOpenPicker) {
-                            TextButton(onClick = { expandAllQualities = !expandAllQualities }, modifier = Modifier.heightIn(min = 40.dp)) {
-                                Text(if (expandAllQualities) "收起" else "全部 ${if (biliQualitiesForList.isNotEmpty()) biliQualitiesForList.size else inlineDisplayChoices.size} 种")
-                            }
+                        Text(if (isAudioMode) "音频质量" else "视频质量", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { expandAllQualities = true }, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                            Text("换格式", style = MaterialTheme.typography.labelMedium)
                         }
                         Spacer(Modifier.width(4.dp))
                         Surface(
                             onClick = { showInlineFilterDialog = true },
                             shape = androidx.compose.foundation.shape.CircleShape,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(30.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("筛选", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
+                                Text("筛", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
                 }
 
-
-                if (!canOpenPicker && !expandAllQualities) {
-                    item(key = "quality_auto_only") {
-                        Text(if (isAudioMode) "自动匹配最佳音轨（与画质设置同步）" else "当前链接未返回可单独选择的流，将自动匹配最佳流", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else if (!expandAllQualities) {
-                    if (biliQualitiesForList.isNotEmpty()) {
-                        val currentBili = biliQualitiesForList.firstOrNull { it.qn == selectedBiliQn } ?: biliQualitiesForList.first()
-                        item(key = "bili_current_quality") {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Surface(
-                                    onClick = { expandAllQualities = true },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                                ) {
-                                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(56.dp)) {
-                                            Box(contentAlignment = Alignment.Center) { Text("B站", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer) }
-                                        }
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(currentBili.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            MediaMetaTag("id ${currentBili.qn}")
-                                        }
-                                    }
+                val curBiliList = if (biliVideoUrl != null) (biliMedia?.qualities ?: emptyList()) else emptyList()
+                if (curBiliList.isNotEmpty()) {
+                    item(key = "bili_cur_compact") {
+                        val currentBili = curBiliList.firstOrNull { it.qn == selectedBiliQn } ?: curBiliList.first()
+                        Surface(
+                            onClick = { expandAllQualities = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(36.dp)) {
+                                    Box(contentAlignment = Alignment.Center) { Text("B站", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer) }
                                 }
-                                Text(if (selectedBiliQn == -1) "自动匹配最佳画质 · 点卡片手动指定清晰度" else "已指定清晰度 · 点卡片更换", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    } else {
-                        val currentChoice = inlineDisplayChoices.firstOrNull { it.selector == selectedSelector } ?: inlineDisplayChoices.firstOrNull()
-                        if (currentChoice != null) {
-                            item(key = "yt_current_quality") {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    YtDlpTonalFormatRow(
-                                        choice = currentChoice,
-                                        selected = selectedSelector == currentChoice.selector,
-                                        onClick = { expandAllQualities = true }
-                                    )
-                                    Text(if (selectedSelector == null) "自动匹配最佳流 · 点上方格式卡手动指定" else "已手动指定格式 · 点上方卡片更换", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                                Text(currentBili.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("点换", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
                 } else {
-                    if (biliQualitiesForList.isNotEmpty()) {
-                        items(biliQualitiesForList, key = { "biliq_" + it.qn }) { quality ->
+                    item(key = "yt_cur_compact") {
+                        val currentChoice = inlineDisplayChoices.firstOrNull { it.selector == selectedSelector } ?: inlineDisplayChoices.firstOrNull()
+                        if (currentChoice != null) {
                             Surface(
-                                onClick = { selectedBiliQn = quality.qn; expandAllQualities = false },
+                                onClick = { expandAllQualities = true },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.medium,
-                                color = if (selectedBiliQn == quality.qn) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLow
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow
                             ) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(56.dp)) {
-                                        Box(contentAlignment = Alignment.Center) { Text("B站", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer) }
+                                Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(36.dp)) {
+                                        Box(contentAlignment = Alignment.Center) { Text(currentChoice.primaryFormat.extension.uppercase().take(4), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer) }
                                     }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(quality.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        MediaMetaTag("id ${quality.qn}")
-                                    }
+                                    Text(currentChoice.primaryFormat.height?.let { "${it}P" } ?: currentChoice.primaryFormat.qualityLabel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(if (selectedSelector == null) "自动" else "已选", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
-                        }
-                    } else {
-                        item(key = "auto_reset_option") {
-                            Surface(
-                                onClick = { selectedSelector = null; selectedBiliQn = -1; expandAllQualities = false },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.medium,
-                                color = if (selectedSelector == null) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerHigh
-                            ) {
-                                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (isAudioMode) "恢复自动匹配最佳音轨" else "恢复自动选择最佳画质", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                    MediaMetaTag("自动")
-                                }
-                            }
-                        }
-                        items(inlineDisplayChoices, key = { "ytdlpq_" + it.selector }) { choice ->
-                            YtDlpTonalFormatRow(
-                                choice = choice,
-                                selected = selectedSelector == choice.selector,
-                                onClick = { selectedSelector = choice.selector; expandAllQualities = false }
-                            )
+                        } else {
+                            Text("自动匹配最佳流", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -1413,394 +1719,21 @@ fun FormatSelectionScreen(
                     SaveLocationRow()
                 }
 
-                item(key = "adjust_download_card") {
-                    val chips: List<ToggleChipItem> = when {
-                        isBiliSource -> if (isAudioMode) {
-                            listOf(
-                                ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
-                                    onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
-                                },
-                                ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
-                                    onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
-                                }
-                            )
-                        } else {
-                            listOf(
-                                ToggleChipItem("保存封面", downloadSettings.biliDownloadCover) {
-                                    onDownloadSettingsChange(downloadSettings.copy(biliDownloadCover = it))
-                                },
-                                ToggleChipItem("下载弹幕", downloadSettings.biliDownloadDanmaku) {
-                                    onDownloadSettingsChange(downloadSettings.copy(biliDownloadDanmaku = it))
-                                },
-                                ToggleChipItem("保存字幕", downloadSettings.biliDownloadSubtitles) {
-                                    onDownloadSettingsChange(downloadSettings.copy(biliDownloadSubtitles = it))
-                                }
-                            )
-                        }
-                        isAudioMode -> listOf(
-                            ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
-                                onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
-                            },
-                            ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
-                                onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
-                            },
-                            ToggleChipItem("元数据", downloadSettings.embedMetadata) {
-                                onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
-                            }
-                        )
-                        else -> listOf(
-                            ToggleChipItem("内嵌字幕", downloadSettings.embedSubtitles) {
-                                onDownloadSettingsChange(downloadSettings.copy(embedSubtitles = it))
-                            },
-                            ToggleChipItem("保存字幕", downloadSettings.writeSubtitles) {
-                                onDownloadSettingsChange(downloadSettings.copy(writeSubtitles = it))
-                            },
-                            ToggleChipItem("自动字幕", downloadSettings.writeAutoSubtitles) {
-                                onDownloadSettingsChange(downloadSettings.copy(writeAutoSubtitles = it))
-                            },
-                            ToggleChipItem("内嵌封面", downloadSettings.embedThumbnail) {
-                                onDownloadSettingsChange(downloadSettings.copy(embedThumbnail = it))
-                            },
-                            ToggleChipItem("保存封面", downloadSettings.writeThumbnail) {
-                                onDownloadSettingsChange(downloadSettings.copy(writeThumbnail = it))
-                            },
-                            ToggleChipItem("SponsorBlock", downloadSettings.sponsorBlock) {
-                                onDownloadSettingsChange(downloadSettings.copy(sponsorBlock = it))
-                            },
-                            ToggleChipItem("章节拆分", downloadSettings.splitByChapters) {
-                                onDownloadSettingsChange(downloadSettings.copy(splitByChapters = it))
-                            },
-                            ToggleChipItem("元数据", downloadSettings.embedMetadata) {
-                                onDownloadSettingsChange(downloadSettings.copy(embedMetadata = it))
-                            }
-                        )
+                item(key = "open_adjust_strip") {
+                    val dlName = when {
+                        downloadSettings.useGoDownloader -> "Go 加速"
+                        downloadSettings.useAria2c -> "Aria2c"
+                        else -> "内置下载"
                     }
-                    SectionCard(
-                        title = if (isAudioMode) "调整音频" else "调整视频",
-                        borderColor = MaterialTheme.colorScheme.outlineVariant
-                    ) {
-                        ToggleChipGrid(chips = chips)
-                    }
-                }
-
-                item(key = "downloader_compact_card") {
                     Surface(
+                        onClick = { showMainAdjustDialog = true },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("下载器与分段并发", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { showSpeedTestFromFormat = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        Text(if (speedNoteInFormat == null) "测速对比" else "重新测速")
-                                    }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    ChoiceChip(
-                                        label = "内置下载",
-                                        selected = !downloadSettings.useAria2c && !downloadSettings.useGoDownloader,
-                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = false)) }
-                                    )
-                                    ChoiceChip(
-                                        label = "Aria2c",
-                                        selected = downloadSettings.useAria2c,
-                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = true, useGoDownloader = false)) }
-                                    )
-                                    ChoiceChip(
-                                        label = "Go 加速",
-                                        selected = downloadSettings.useGoDownloader,
-                                        onClick = { onDownloadSettingsChange(downloadSettings.copy(useAria2c = false, useGoDownloader = true)) }
-                                    )
-                                }
-                                Text(
-                                    "分段并发：${downloadSettings.maxConcurrentConnections} 个连接",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                speedNoteInFormat?.let { note ->
-                                    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                                    Text("上面选好的画质格式没有动，直接点底部「加入下载队列」即可，不会重新解析格式", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item(key = "more_options_card") {
-                    val clipActive = downloadSettings.videoClipStart.isNotBlank() ||
-                        downloadSettings.videoClipEnd.isNotBlank()
-                    val moreHints = buildList {
-                        if (clipActive && !isBiliSource && !isAudioMode) add("已设片段裁剪")
-                        if (downloadSettings.preferredVideoCodec != "avc") add("编码 $biliCodecLabel")
-                        if (downloadSettings.biliVideoNameTemplate != "{title}" ||
-                            downloadSettings.youtubeOutputTemplate != "{title}"
-                        ) {
-                            add("自定义模板")
-                        }
-                    }
-                    CollapsibleCard(
-                        title = "更多选项",
-                        subtitle = if (moreHints.isEmpty()) "编码偏好 · 音频转码 · 文件名模板"
-                        else moreHints.joinToString(" · "),
-                        expanded = moreOptionsExpanded,
-                        onExpandedChange = { moreOptionsExpanded = it }
-                    ) {
-                        if (!isAudioMode) {
-                            Text("视频编码偏好", style = MaterialTheme.typography.titleSmall)
-                            val codecOptionsList = if (isBiliSource) {
-                                listOf("avc" to "H.264", "hevc" to "H.265", "av1" to "AV1", "any" to "自动")
-                            } else {
-                                listOf("any" to "自动", "avc" to "H.264", "hevc" to "H.265", "vp9" to "VP9", "av1" to "AV1")
-                            }
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                codecOptionsList.forEach { (key, label) ->
-                                    ChoiceChip(
-                                        label = label,
-                                        selected = downloadSettings.preferredVideoCodec == key,
-                                        onClick = {
-                                            onDownloadSettingsChange(
-                                                downloadSettings.copy(preferredVideoCodec = key)
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
-
-                        SettingsOptionRow(
-                            "转换音频格式",
-                            "关闭时保留源音频容器",
-                            downloadSettings.convertAudioFormat
-                        ) {
-                            onDownloadSettingsChange(downloadSettings.copy(convertAudioFormat = it))
-                        }
-                        if (downloadSettings.convertAudioFormat) {
-                            Text("音频格式", style = MaterialTheme.typography.titleSmall)
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                YoutubeDownloadSettings.audioFormats.forEach { value ->
-                                    ChoiceChip(
-                                        label = value.uppercase(),
-                                        selected = downloadSettings.audioFormat == value,
-                                        onClick = {
-                                            onDownloadSettingsChange(downloadSettings.copy(audioFormat = value))
-                                        }
-                                    )
-                                }
-                            }
-                            Text("音频码率", style = MaterialTheme.typography.titleSmall)
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                YoutubeDownloadSettings.audioQualities.forEach { value ->
-                                    ChoiceChip(
-                                        label = "${value}k",
-                                        selected = downloadSettings.audioQuality == value,
-                                        onClick = {
-                                            onDownloadSettingsChange(downloadSettings.copy(audioQuality = value))
-                                        }
-                                    )
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
-
-                        if (isBiliSource) {
-                            if (downloadSettings.biliDownloadDanmaku) {
-                                Text("弹幕文件格式", style = MaterialTheme.typography.titleSmall)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf("xml" to "原始 XML", "ass" to "ASS 字幕").forEach { (value, label) ->
-                                        ChoiceChip(
-                                            label = label,
-                                            selected = downloadSettings.biliDanmakuFormat == value,
-                                            onClick = {
-                                                onDownloadSettingsChange(
-                                                    downloadSettings.copy(biliDanmakuFormat = value)
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
-                                if (downloadSettings.biliDanmakuFormat == "ass" && !isAudioMode) {
-                                    SettingsOptionRow(
-                                        "弹幕烧录进视频",
-                                        "将 ASS 弹幕压制进画面（需转码）",
-                                        downloadSettings.biliBurnDanmaku
-                                    ) {
-                                        onDownloadSettingsChange(downloadSettings.copy(biliBurnDanmaku = it))
-                                    }
-                                }
-                            }
-                            if (downloadSettings.biliDownloadSubtitles) {
-                                Text("字幕文件格式", style = MaterialTheme.typography.titleSmall)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf("json" to "原始 JSON", "srt" to "SRT", "ass" to "ASS").forEach { (value, label) ->
-                                        ChoiceChip(
-                                            label = label,
-                                            selected = downloadSettings.biliSubtitleFormat == value,
-                                            onClick = {
-                                                onDownloadSettingsChange(
-                                                    downloadSettings.copy(biliSubtitleFormat = value)
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
-
-                        if (!isAudioMode && !isBiliSource) {
-                            Text("片段裁剪", style = MaterialTheme.typography.titleSmall)
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AdjustActionChip(
-                                    label = if (clipActive) {
-                                        "裁剪 ${downloadSettings.videoClipStart.ifBlank { "0" }}–${downloadSettings.videoClipEnd.ifBlank { "末" }}"
-                                    } else {
-                                        "设置裁剪区间"
-                                    },
-                                    highlighted = clipActive,
-                                    icon = Icons.Outlined.ContentCut,
-                                    onClick = { showCutDialog = true },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (clipActive) {
-                                    TextButton(
-                                        onClick = {
-                                            onDownloadSettingsChange(
-                                                downloadSettings.copy(videoClipStart = "", videoClipEnd = "")
-                                            )
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    ) { Text("清除") }
-                                }
-                            }
-                            if (downloadSettings.sponsorBlock) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                var sponsorDraft by remember(downloadSettings.sponsorBlockCategories) {
-                                    mutableStateOf(downloadSettings.sponsorBlockCategories)
-                                }
-                                Text("SponsorBlock 分类", style = MaterialTheme.typography.titleSmall)
-                                OutlinedTextField(
-                                    value = sponsorDraft,
-                                    onValueChange = { sponsorDraft = it },
-                                    label = { Text("分类（逗号分隔）") },
-                                    singleLine = true,
-                                    shape = MaterialTheme.shapes.medium,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    TextButton(
-                                        onClick = {
-                                            val cleaned = sponsorDraft.trim()
-                                            if (cleaned.isNotBlank()) {
-                                                onDownloadSettingsChange(
-                                                    downloadSettings.copy(sponsorBlockCategories = cleaned)
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    ) { Text("保存分类") }
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
-
-                        val currentTemplate = when {
-                            isBiliSource && isAudioMode -> downloadSettings.biliAudioNameTemplate
-                            isBiliSource -> downloadSettings.biliVideoNameTemplate
-                            else -> downloadSettings.youtubeOutputTemplate
-                        }
-                        var templateDraft by remember(currentTemplate) { mutableStateOf(currentTemplate) }
-                        var templateError by remember(currentTemplate) { mutableStateOf<String?>(null) }
-                        Text("文件名模板", style = MaterialTheme.typography.titleSmall)
-                        OutlinedTextField(
-                            value = templateDraft,
-                            onValueChange = {
-                                templateDraft = it
-                                templateError = null
-                            },
-                            label = { Text(if (isBiliSource) "B站文件名模板" else "文件名模板") },
-                            supportingText = {
-                                val err = templateError
-                                if (err != null) {
-                                    Text(
-                                        err,
-                                        color = MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                } else {
-                                    Text(
-                                        "默认 {title}，可包含标题/作者等变量",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            },
-                            isError = templateError != null,
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    runCatching {
-                                        if (isBiliSource) {
-                                            val normalized = YoutubeSettingsValidation.normalizeTemplate(
-                                                templateDraft,
-                                                "{title}"
-                                            )
-                                            downloadSettings.copy(
-                                                biliVideoNameTemplate = normalized,
-                                                biliAudioNameTemplate = normalized,
-                                                biliMixedNameTemplate = normalized
-                                            )
-                                        } else {
-                                            val normalized =
-                                                YoutubeSettingsValidation.normalizeYoutubeOutputTemplate(
-                                                    templateDraft
-                                                )
-                                            downloadSettings.copy(
-                                                youtubeOutputTemplate = normalized,
-                                                youtubeAudioOutputTemplate = normalized
-                                            )
-                                        }
-                                    }.onSuccess { updated ->
-                                        templateError = null
-                                        onDownloadSettingsChange(updated)
-                                    }.onFailure { failure ->
-                                        templateError = failure.message ?: "文件名模板无效"
-                                    }
-                                },
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
-                                Text("保存模板")
-                            }
+                        Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("调整与下载器：$dlName · 并发 ${downloadSettings.maxConcurrentConnections}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("修改 ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -1947,29 +1880,20 @@ private fun SaveLocationRow() {
             scope.launch { settingsStore.setDownloadTreeUri(uri.toString()) }
         }
     }
-    val dirLabel = when {
-        !downloadTreeUri.isNullOrBlank() -> Uri.parse(downloadTreeUri).lastPathSegment?.substringAfterLast(':')?.let { "Download / $it" } ?: "已授权目录"
-        android.os.Build.VERSION.SDK_INT >= 29 -> "/storage/emulated/0/Download/BiliAndYtDownload"
-        else -> "应用专属下载目录"
+    val shortDir = when {
+        !downloadTreeUri.isNullOrBlank() -> Uri.parse(downloadTreeUri).lastPathSegment?.substringAfterLast(':') ?: "已授权目录"
+        else -> "BiliAndYtDownload"
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Surface(
-            onClick = { treeLauncher.launch(null) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("保存目录（点击更换）", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Text(dirLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        if (freeSpace != null) {
-            Text("可用空间：$freeSpace", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
+    Surface(
+        onClick = { treeLauncher.launch(null) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Text("保存目录：$shortDir（点换）", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (freeSpace != null) Text("可用 $freeSpace", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
