@@ -9,12 +9,12 @@ android {
     namespace = "com.sxsbsxs.biliandyt"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.sxsbsxs.biliandyt"
+        applicationId = "com.sxsbsxs.videodownloader"
         // Android 7.0 is the supported floor; FFmpegKit native runtime requires API 24.
         minSdk = 24
         targetSdk = 36
-        versionCode = (System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1)
-        versionName = (System.getenv("APP_VERSION_NAME")?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: "0.2.0")
+        versionCode = 100
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
