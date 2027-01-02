@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Folder
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Button
@@ -335,6 +336,16 @@ fun FormatSelectionScreen(
             }
             "id" -> filtered.sortedBy { it.primaryFormat.id }
             else -> filtered
+        }
+    }
+
+    var showInlineFilterDialog by remember { mutableStateOf(false) }
+    var inlineHeightFilter by remember { mutableStateOf("all") }
+    val inlineDisplayChoices = remember(filteredChoices, inlineHeightFilter) {
+        when (inlineHeightFilter) {
+            "high" -> filteredChoices.filter { (it.primaryFormat.height ?: 0) >= 1080 }
+            "small" -> filteredChoices.filter { (it.primaryFormat.height ?: 0) <= 720 }
+            else -> filteredChoices
         }
     }
     val formatSortLabel = when (formatSort) {
@@ -1171,154 +1182,132 @@ fun FormatSelectionScreen(
                 }
 
                 // 3. 格式与容器卡
-                item(key = "format_container_card") {
-                    val dialogBiliQualitiesInline = biliMedia?.qualities
-                    val canOpenPicker = if (biliVideoUrl != null) {
-                        biliMedia != null
-                    } else {
-                        media != null && (probeUrl != null || genericVideoUrl != null)
-                    }
-                    val summaryTitle = when {
-                        biliVideoUrl != null && biliMedia == null && probingBiliMedia -> "正在解析画质…"
-                        biliVideoUrl != null -> biliFormatTitle
-                        canOpenPicker -> ytFormatTitle
-                        playlist != null || biliCollection != null -> "默认画质 $selectedQuality"
-                        isBatch -> "自动最高画质"
-                        else -> ytFormatTitle
-                    }
-                    val summaryMeta = when {
-                        biliVideoUrl != null && biliMedia == null -> "解析完成后可挑选清晰度"
-                        biliVideoUrl != null -> biliFormatMeta
-                        canOpenPicker -> ytFormatMeta
-                        playlist != null || inPlaylistBranch -> "逐条格式可在上方列表中单独指定"
-                        biliCollection != null -> "编码 $biliCodecLabel · 容器 ${downloadSettings.biliOutputContainer.uppercase()}"
-                        isBatch -> "批量来源按当前下载偏好下载"
-                        else -> ytFormatMeta
-                    }
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        color = androidx.compose.ui.graphics.Color.Transparent
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                val dialogBiliQualitiesInline = biliMedia?.qualities
+                val canOpenPicker = if (biliVideoUrl != null) !dialogBiliQualitiesInline.isNullOrEmpty() else visibleChoices.isNotEmpty()
+                item(key = "quality_header") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // YTDLnis 风格：音频质量 / 视频质量列表直接在页面内平铺，不再弹窗
                             Text(
                                 if (isAudioMode) "音频质量" else "视频质量",
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
                             )
-                            if (canOpenPicker) {
-                                Surface(
-                                    onClick = { selectedSelector = null; selectedBiliQn = -1 },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = if (selectedSelector == null && selectedBiliQn == -1)
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                    else MaterialTheme.colorScheme.surfaceContainerHigh
-                                ) {
-                                    Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(if (isAudioMode) "自动匹配最佳音轨" else "自动选择最佳画质", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("自动匹配最佳视频与音轨", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        MediaMetaTag("自动")
-                                    }
+                            Surface(
+                                onClick = { showInlineFilterDialog = true },
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("筛选", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
                                 }
-                                if (dialogBiliQualitiesInline != null) {
-                                    val biliLimitState = remember { mutableIntStateOf(6) }
-                                    dialogBiliQualitiesInline.take(biliLimitState.intValue).forEach { quality ->
-                                        val selected = selectedBiliQn == quality.qn
-                                        Surface(
-                                            onClick = { selectedBiliQn = quality.qn },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = MaterialTheme.shapes.medium,
-                                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                            else MaterialTheme.colorScheme.surfaceContainerLow
-                                        ) {
-                                            Row(
-                                                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                            ) {
-                                                Surface(
-                                                    shape = MaterialTheme.shapes.medium,
-                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                                                    modifier = Modifier.size(64.dp)
-                                                ) {
-                                                    Box(contentAlignment = Alignment.Center) {
-                                                        Text("QN", style = MaterialTheme.typography.titleMedium, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer)
-                                                    }
-                                                }
-                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    Text(quality.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                        MediaMetaTag("id ${quality.qn}")
-                                                        if (quality.needLogin) MediaMetaTag("需登录")
-                                                    }
-                                                }
+                            }
+                        }
+                        Surface(
+                            onClick = { selectedSelector = null; selectedBiliQn = -1 },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (selectedSelector == null && selectedBiliQn == -1)
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(if (isAudioMode) "自动匹配最佳音轨" else "自动选择最佳画质", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("自动匹配最佳视频与音轨", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                MediaMetaTag("自动")
+                            }
+                        }
+                    }
+                }
+
+                val biliQualitiesForList = if (canOpenPicker && dialogBiliQualitiesInline != null) dialogBiliQualitiesInline.orEmpty() else emptyList()
+                if (biliQualitiesForList.isNotEmpty()) {
+                    items(biliQualitiesForList, key = { "biliq_" + it.qn }) { quality ->
+                        val sel = selectedBiliQn == quality.qn
+                        Surface(
+                            onClick = { selectedBiliQn = quality.qn },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (sel) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Surface(shape = MaterialTheme.shapes.medium, color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(56.dp)) {
+                                    Box(contentAlignment = Alignment.Center) { Text("QN", style = MaterialTheme.typography.labelMedium, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer) }
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(quality.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    MediaMetaTag("id ${quality.qn}")
+                                }
+                            }
+                        }
+                    }
+                } else if (canOpenPicker) {
+                    items(inlineDisplayChoices, key = { "ytdlpq_" + it.selector }) { choice ->
+                        YtDlpTonalFormatRow(
+                            choice = choice,
+                            selected = selectedSelector == choice.selector,
+                            onClick = { selectedSelector = choice.selector }
+                        )
+                    }
+                }
+
+                item(key = "quality_filter_menu_dialog") {
+                    if (showInlineFilterDialog) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { showInlineFilterDialog = false },
+                            confirmButton = {
+                                TextButton(onClick = { showInlineFilterDialog = false }) { Text("确定") }
+                            },
+                            title = { Text("格式筛选器") },
+                            text = {
+                                Column {
+                                    Text("清晰度", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+                                    val heightOpts = listOf("all" to "全部", "high" to "高画质（1080P 及以上）", "small" to "小体积（720P 及以下）")
+                                    heightOpts.forEach { (v, lbl) ->
+                                        Surface(onClick = { inlineHeightFilter = v }, color = androidx.compose.ui.graphics.Color.Transparent) {
+                                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                if (inlineHeightFilter == v) Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(20.dp)) else Spacer(Modifier.width(20.dp))
+                                                Spacer(Modifier.width(18.dp))
+                                                Text(lbl, color = if (inlineHeightFilter == v) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                                             }
                                         }
                                     }
-                                    if (dialogBiliQualitiesInline.size > biliLimitState.intValue) {
-                                        TextButton(
-                                            onClick = { biliLimitState.intValue += 20 },
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        ) { Text("展开其余 ${dialogBiliQualitiesInline.size - biliLimitState.intValue} 个画质") }
-                                    }
-                                } else {
-                                    if (resolutionOptions.size > 1 && isVideoMode) {
-                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            item(key = "inline-res-all") { ChoiceChip("全部", selected = selectedHeight == null, onClick = { selectedHeight = null }) }
-                                            items(resolutionOptions, key = { "inline-res-$it" }) { h ->
-                                                ChoiceChip("${h}P", selected = selectedHeight == h, onClick = { selectedHeight = h; selectedSelector = null })
+                                    Text("编码", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                                    listOf("all" to "全部编码") + codecOptions.map { it to it }.distinctBy { it.first }.let { cList ->
+                                        (listOf("all" to "全部编码") + codecOptions.distinct().map { it to it })
+                                    }.forEach { (v, lbl) ->
+                                        Surface(onClick = { selectedCodec = v }, color = androidx.compose.ui.graphics.Color.Transparent) {
+                                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                if (selectedCodec == v) Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(20.dp)) else Spacer(Modifier.width(20.dp))
+                                                Spacer(Modifier.width(18.dp))
+                                                Text(lbl, color = if (selectedCodec == v) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                                             }
                                         }
-                                    }
-                                    if (codecOptions.size > 1) {
-                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            item(key = "inline-codec-all") { ChoiceChip("全部编码", selected = selectedCodec == "all", onClick = { selectedCodec = "all" }) }
-                                            items(codecOptions, key = { "inline-codec-$it" }) { c ->
-                                                ChoiceChip(c, selected = selectedCodec == c, onClick = { selectedCodec = c })
-                                            }
-                                        }
-                                    }
-                                    val limitState = remember { mutableIntStateOf(6) }
-                                    filteredChoices.take(limitState.intValue).forEach { choice ->
-                                        YtDlpTonalFormatRow(
-                                            choice = choice,
-                                            selected = selectedSelector == choice.selector,
-                                            onClick = { selectedSelector = choice.selector }
-                                        )
-                                    }
-                                    if (filteredChoices.size > limitState.intValue) {
-                                        TextButton(
-                                            onClick = { limitState.intValue += 20 },
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        ) { Text("展开其余 ${filteredChoices.size - limitState.intValue} 个格式") }
-                                    }
-                                }
-                            } else if (!isBatch && biliVideoUrl == null && (playlist != null || biliCollection != null)) {
-                                val qualityLabels = remember(selectedQuality) {
-                                    listOf(selectedQuality, "2160P", "1080P", "720P", "480P", "360P").distinct()
-                                }
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(qualityLabels, key = { "list-quality-$it" }) { quality ->
-                                        ChoiceChip(
-                                            label = quality,
-                                            selected = selectedQuality == quality,
-                                            onClick = { selectedQuality = quality }
-                                        )
                                     }
                                 }
                             }
+                        )
+                    }
+                }
 
+                item(key = "downloader_container_card") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("下载器与分段并发", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -1899,6 +1888,7 @@ private fun ChoiceChip(
 @Composable
 private fun SaveLocationRow() {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val settingsStore = remember(context) { AppSettingsStore(context) }
     val downloadTreeUri by settingsStore.downloadTreeUri.collectAsState(initial = null)
     val freeSpace = remember(context) {
@@ -1907,48 +1897,42 @@ private fun SaveLocationRow() {
             humanSize(StatFs(baseDir.absolutePath).availableBytes)
         }.getOrNull()
     }
-    val treeUri = downloadTreeUri
-    val dirLabel = when {
-        !treeUri.isNullOrBlank() -> {
-            val folderName = Uri.parse(treeUri).lastPathSegment
-                ?.substringAfterLast(':')
-                ?.takeIf(String::isNotBlank)
-                ?: "已授权目录"
-            "已授权目录：$folderName"
+    val treeLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            scope.launch { settingsStore.setDownloadTreeUri(uri.toString()) }
         }
-        Build.VERSION.SDK_INT >= 29 -> "Download/BiliAndYtDownload"
+    }
+    val dirLabel = when {
+        !downloadTreeUri.isNullOrBlank() -> Uri.parse(downloadTreeUri).lastPathSegment?.substringAfterLast(':')?.let { "Download / $it" } ?: "已授权目录"
+        android.os.Build.VERSION.SDK_INT >= 29 -> "/storage/emulated/0/Download/BiliAndYtDownload"
         else -> "应用专属下载目录"
     }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Icon(
-            Icons.Outlined.Folder,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
-        )
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(
+            onClick = { treeLauncher.launch(null) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
-            Text(
-                "保存位置",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                dirLabel + (freeSpace?.let { " · 剩余 $it" } ?: ""),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("保存目录（点击更换）", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Text(dirLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (freeSpace != null) {
+            Text("可用空间：$freeSpace", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
         }
     }
 }
