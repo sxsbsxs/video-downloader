@@ -44,8 +44,12 @@ object TerminalCommandParser {
         if (tokens.size == 1 && (tokens[0] == "--version" || tokens[0] == "version")) {
             return ParsedCommand(url = null, options = listOf("--version"), versionOnly = true)
         }
-        val url = tokens.firstOrNull { it.startsWith("https://") || it.startsWith("http://") }
-            ?: throw IllegalArgumentException("请提供以 http:// 或 https:// 开头的视频链接。")
+        val url = tokens.filter { it.startsWith("http") }.firstOrNull { token ->
+            val prevIndex = tokens.indexOf(token) - 1
+            if (prevIndex < 0) return@firstOrNull true
+            val prev = tokens[prevIndex].substringBefore('=')
+            prev != "--referer" && prev != "-R"
+        } ?: throw IllegalArgumentException("请提供以 http:// 或 https:// 开头的视频链接。")
         val options = tokens.filterNot { it == url }
         require(options.none {
             val name = it.substringBefore('=')
