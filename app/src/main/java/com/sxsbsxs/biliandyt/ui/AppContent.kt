@@ -873,6 +873,15 @@ internal fun AppContent(
                         recentQueries = recentQueries,
                         onDeleteRecentQuery = { deleteRecentQuery(it) },
                         clipboardDetectionEnabled = generalPreferences.clipboardLinkDetection,
+                        quickDownload = quickDownload,
+                        onToggleQuickDownload = {
+                            quickDownload = !quickDownload
+                            context.getSharedPreferences(
+                                "home_prefs",
+                                android.content.Context.MODE_PRIVATE
+                            ).edit().putBoolean("quick_download", quickDownload).apply()
+                        },
+                        onClearInput = { url = "" }
                     )
 
                     MainTab.DOWNLOADS -> DownloadsScreen(
