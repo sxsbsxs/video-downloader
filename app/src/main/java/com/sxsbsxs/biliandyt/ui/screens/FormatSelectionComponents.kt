@@ -513,13 +513,14 @@ private fun HeroSummaryCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = androidx.compose.ui.graphics.Color.Transparent
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (!coverUrl.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(max = 185.dp)
                         .aspectRatio(16f / 9f)
                         .clip(MaterialTheme.shapes.large),
                     contentAlignment = Alignment.Center
@@ -580,23 +581,7 @@ private fun HeroSummaryCard(
                     }
                 }
             }
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    content = { tags() }
-                )
-            }
+
         }
     }
 }
