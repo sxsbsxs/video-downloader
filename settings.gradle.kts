@@ -27,3 +27,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MediaDownloader"
 include(":app")
+include(":core:engine")

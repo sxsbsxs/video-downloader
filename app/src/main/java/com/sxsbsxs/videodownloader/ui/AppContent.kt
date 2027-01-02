@@ -292,19 +292,14 @@ internal fun AppContent(
         )
     }
 
-    LaunchedEffect(message) {
-        message?.let {
-            snackbar.showSnackbar(it)
-            message = null
-        }
-    }
+    // 移除 LaunchedEffect(message)
 
     fun runAction(action: suspend () -> Unit) {
         scope.launch {
             try {
                 action()
             } catch (error: Exception) {
-                message = error.message ?: "操作失败，请稍后重试"
+                snackbar.showSnackbar(error.message ?: "操作失败，请稍后重试")
             }
         }
     }

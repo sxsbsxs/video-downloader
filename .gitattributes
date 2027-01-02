@@ -1,6 +1,6 @@
-# 强制识别特定文件类型
-*.gradle.kts linguist-language=Gradle
-*.md linguist-documentation
-docs/* linguist-documentation
-app/src/main/assets/* linguist-documentation
-app/src/main/res/**/* linguist-language=XML
+web/**/* linguist-language=Vue
+web/src/**/*.ts linguist-language=TypeScript
+web/src/**/*.css linguist-language=CSS
+web/*.html linguist-language=HTML
+core/js-runtime/**/*.js linguist-language=JavaScript
+
