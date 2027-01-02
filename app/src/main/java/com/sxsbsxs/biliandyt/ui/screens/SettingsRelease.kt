@@ -122,16 +122,5 @@ internal fun fetchLatestGitHubRelease(owner: String, repository: String): GitHub
     } finally { connection.disconnect() }
 }
 
-internal fun isVersionNewer(candidate: String, current: String): Boolean {
-    if (current == "0.2.0" || current.endsWith("-debug")) return false
-    fun parts(value: String): List<Int> = Regex("""\d+""").findAll(value).take(4).mapNotNull { it.value.toIntOrNull() }.toList()
-    val left = parts(candidate)
-    val right = parts(current)
-    if (left.isEmpty() || right.isEmpty()) return false
-    for (index in 0 until maxOf(left.size, right.size)) {
-        val a = left.getOrElse(index) { 0 }
-        val b = right.getOrElse(index) { 0 }
-        if (a != b) return a > b
-    }
-    return false
-}
+internal fun isVersionNewer(candidate: String, current: String): Boolean =
+    com.sxsbsxs.biliandyt.ui.isNewerAppVersion(candidate, current)

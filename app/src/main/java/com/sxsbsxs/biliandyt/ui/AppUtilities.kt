@@ -244,6 +244,9 @@ internal fun fetchHttpsText(value: String): String {
 }
 
 internal fun isNewerAppVersion(candidate: String, current: String): Boolean {
+    // Local/default builds use a placeholder version ("0.2.0", with "-debug" in debug builds)
+    // that is not comparable with CalVer release tags such as v2027.1.2.4.
+    if (current == "0.2.0" || current.endsWith("-debug")) return false
     fun parts(value: String) = Regex("""\d+""").findAll(value).take(4).mapNotNull { it.value.toIntOrNull() }.toList()
     val left = parts(candidate)
     val right = parts(current)
