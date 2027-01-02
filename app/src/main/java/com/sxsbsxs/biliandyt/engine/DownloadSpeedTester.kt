@@ -115,27 +115,49 @@ class DownloadSpeedTester(context: Context) {
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    private val probeLock = Any()
-    private var cachedProbeUrl: String? = null
-    private var cachedProbeLen: Long = -1L
+    private data class RangeProbeInfo(
+        val totalLength: Long,
+        val supportsRange: Boolean
+    )
 
-    /** 单字节 Range 探测媒体总字节数（同一 URL 缓存，整轮扫描只请求一次）。 */
-    private fun probeTotalLength(url: String, headers: Map<String, String>): Long {
+    private val probeLock = Any()
+    private var cachedProbeKey: String? = null
+    private var cachedProbeInfo = RangeProbeInfo(-1L, false)
+
+    private fun requestSignature(url: String, headers: Map<String, String>): String =
+        url + "\n" + headers.entries
+            .filter { it.value.isNotBlank() }
+            .sortedBy { it.key.lowercase() }
+            .joinToString("\n") { it.key.lowercase() + ":" + it.value }
+
+    /**
+     * 用 Range: bytes=0-0 探测媒体总大小与是否支持分片并发。
+     * 只有明确返回 206 且 Content-Range 带有效总大小时才认为支持 Range；
+     * 200（忽略 Range）、416、异常等一律视为不支持，交给完整 GET Fallback。
+     */
+    private fun probeRangeSupport(url: String, headers: Map<String, String>): RangeProbeInfo {
+        val key = requestSignature(url, headers)
         synchronized(probeLock) {
-            if (cachedProbeUrl == url) return cachedProbeLen
-            val len = runCatching {
-                val builder = Request.Builder().url(url).header("Range", "bytes=0-0")
-                headers.forEach { (k, v) -> if (v.isNotBlank()) builder.header(k, v) }
-                proxiedClients().second.newCall(builder.build()).execute().use { res ->
-                    val fromRange = res.header("Content-Range")?.substringAfterLast('/', "")?.trim()?.toLongOrNull()
-                    if (fromRange != null && fromRange > 0L) fromRange
-                    else res.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L } ?: -1L
-                }
-            }.getOrDefault(-1L)
-            cachedProbeUrl = url
-            cachedProbeLen = len
-            return len
+            if (cachedProbeKey == key) return cachedProbeInfo
         }
+        val info = runCatching {
+            val builder = Request.Builder().url(url).header("Range", "bytes=0-0")
+            headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
+            proxiedClients().second.newCall(builder.build()).execute().use { res ->
+                val contentRange = res.header("Content-Range")
+                val total = contentRange?.substringAfterLast('/', "")?.trim()?.toLongOrNull()
+                if (res.code == 206 && contentRange != null && total != null && total > 1L) {
+                    RangeProbeInfo(total, true)
+                } else {
+                    RangeProbeInfo(-1L, false)
+                }
+            }
+        }.getOrDefault(RangeProbeInfo(-1L, false))
+        synchronized(probeLock) {
+            cachedProbeKey = key
+            cachedProbeInfo = info
+        }
+        return info
     }
 
     suspend fun resolveTargetCached(
@@ -609,6 +631,238 @@ class DownloadSpeedTester(context: Context) {
         }
     }
 
+    private data class ConcurrentWindowResult(
+        val totalBytes: Long,
+        val firstByteNs: Long,
+        val sampleStartNs: Long,
+        val sampleBaseBytes: Long,
+        val endNs: Long,
+        val firstError: String?,
+        val rangeUnsupported: Boolean
+    )
+
+    private val aliveProbeLock = Any()
+    private var aliveProbeKey: String? = null
+    private var aliveProbeAtMs: Long = 0L
+
+    /** 并发档位开始前的轻量单连接探测；同一 URL/请求头 15 秒内复用成功结果，避免每个档位重复消耗流量。 */
+    private suspend fun ensureSingleConnectionAlive(
+        url: String,
+        headers: Map<String, String>,
+        maxBytes: Long
+    ) {
+        val key = requestSignature(url, headers)
+        val nowMs = System.currentTimeMillis()
+        synchronized(aliveProbeLock) {
+            if (aliveProbeKey == key && nowMs - aliveProbeAtMs < 15_000L) return
+        }
+        try {
+            val probeBudget = minOf(maxBytes, 256L * 1024L).coerceAtLeast(1L)
+            val rate = measureHttp(
+                url = url,
+                headers = headers,
+                durationMs = 900L,
+                maxBytes = probeBudget,
+                warmupMs = 0L
+            )
+            if (rate <= 0L) throw IOException("未读取到测速数据")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("媒体直链已失效或网络异常，请先点「重新解析媒体流」", e)
+        }
+        synchronized(aliveProbeLock) {
+            aliveProbeKey = key
+            aliveProbeAtMs = System.currentTimeMillis()
+        }
+    }
+
+    /** 把 [0, totalLength) 切成与连接数对应的连续分片，文件过小时自动减少有效分片数。 */
+    private fun splitRanges(totalLength: Long, connections: Int): List<LongRange> {
+        val ranges = ArrayList<LongRange>(connections)
+        for (index in 0 until connections) {
+            val start = totalLength * index / connections
+            val endExclusive = totalLength * (index + 1) / connections
+            if (endExclusive > start) ranges += start until endExclusive
+        }
+        return ranges
+    }
+
+    private suspend fun runConcurrentWindow(
+        url: String,
+        headers: Map<String, String>,
+        connectionCount: Int,
+        durationMs: Long,
+        warmupMs: Long,
+        minSampleMs: Long,
+        bestBpsSoFar: Long,
+        maxBytes: Long,
+        ranges: List<LongRange>?
+    ): ConcurrentWindowResult {
+        val total = java.util.concurrent.atomic.AtomicLong(0L)
+        val running = java.util.concurrent.atomic.AtomicBoolean(true)
+        val firstByteNs = java.util.concurrent.atomic.AtomicLong(0L)
+        val sampleStartNs = java.util.concurrent.atomic.AtomicLong(0L)
+        val sampleBaseBytes = java.util.concurrent.atomic.AtomicLong(0L)
+        val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val rangeUnsupported = java.util.concurrent.atomic.AtomicBoolean(false)
+        val calls = java.util.Collections.synchronizedList(mutableListOf<okhttp3.Call>())
+        val launchNs = System.nanoTime()
+        var endNs = launchNs
+        val rangeMode = ranges != null
+        val workerRanges: List<LongRange?> = ranges ?: List(connectionCount) { null }
+        val activeWorkers = java.util.concurrent.atomic.AtomicInteger(workerRanges.size)
+
+        try {
+            kotlinx.coroutines.coroutineScope {
+                val jobs = workerRanges.mapIndexed { idx, range ->
+                    launch(Dispatchers.IO, start = CoroutineStart.DEFAULT) {
+                        try {
+                            val builder = Request.Builder().url(url)
+                            headers.forEach { (k, v) ->
+                                if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v)
+                            }
+                            if (range != null) {
+                                builder.header("Range", "bytes=${range.first}-${range.last}")
+                            }
+                            val call = concurrentClient().newCall(builder.build())
+                            calls.add(call)
+                            try {
+                                val res = call.execute()
+                                if (rangeMode) {
+                                    if (res.code == 416 || res.code == 200) {
+                                        // 416 或 200（源站忽略 Range 返回完整流）都视为不支持分片并发
+                                        rangeUnsupported.set(true)
+                                        running.set(false)
+                                        res.close()
+                                        return@launch
+                                    }
+                                    if (res.code != 206) {
+                                        if (!res.isSuccessful && running.get()) {
+                                            firstError.compareAndSet(null, "HTTP ${res.code}")
+                                        }
+                                        res.close()
+                                        return@launch
+                                    }
+                                    val contentRange = res.header("Content-Range")
+                                    if (contentRange.isNullOrBlank() || !contentRange.contains("/")) {
+                                        rangeUnsupported.set(true)
+                                        running.set(false)
+                                        res.close()
+                                        return@launch
+                                    }
+                                } else if (!res.isSuccessful) {
+                                    if (running.get()) firstError.compareAndSet(null, "HTTP ${res.code}")
+                                    res.close()
+                                    return@launch
+                                }
+                                val body = res.body ?: run { res.close(); return@launch }
+                                body.byteStream().use { input ->
+                                    val buf = ByteArray(64 * 1024)
+                                    while (running.get()) {
+                                        val read = input.read(buf)
+                                        if (read <= 0) break
+                                        val now = System.nanoTime()
+                                        if (firstByteNs.get() == 0L) firstByteNs.compareAndSet(0L, now)
+                                        val t = total.addAndGet(read.toLong())
+                                        val fb = firstByteNs.get()
+                                        if (sampleStartNs.get() == 0L && fb > 0L &&
+                                            now - fb >= warmupMs * 1_000_000L) {
+                                            if (sampleStartNs.compareAndSet(0L, now)) {
+                                                sampleBaseBytes.set(t)
+                                            }
+                                        }
+                                        if (t >= maxBytes) {
+                                            running.set(false)
+                                            break
+                                        }
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                if (e !is kotlinx.coroutines.CancellationException &&
+                                    !e.message.orEmpty().contains("Canceled")) {
+                                    firstError.compareAndSet(null, e.message ?: e.javaClass.simpleName)
+                                }
+                            } finally {
+                                runCatching { call.cancel() }
+                            }
+                        } finally {
+                            activeWorkers.decrementAndGet()
+                        }
+                    }
+                }
+                // 外层只负责控场：握手与等首字节不占用预热/采样时间，最多给 15 秒等首字节
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val now = System.nanoTime()
+                    if (total.get() >= maxBytes || rangeUnsupported.get() || activeWorkers.get() == 0) break
+                    val sampleStart = sampleStartNs.get()
+                    if (sampleStart > 0L) {
+                        val elapsedSampleMs = (now - sampleStart) / 1_000_000L
+                        if (elapsedSampleMs >= durationMs) break
+                        if (elapsedSampleMs >= minSampleMs && bestBpsSoFar > 0L) {
+                            val curBps = computeRate(
+                                (total.get() - sampleBaseBytes.get()).coerceAtLeast(0L),
+                                elapsedSampleMs.coerceAtLeast(1L)
+                            )
+                            if (curBps < (bestBpsSoFar * 0.65).toLong()) break
+                        }
+                    } else if (firstByteNs.get() > 0L) {
+                        val sinceFirstByteMs = (now - firstByteNs.get()) / 1_000_000L
+                        if (sinceFirstByteMs >= warmupMs + 5_000L) break
+                    } else if (now - launchNs >= 15_000L) {
+                        break
+                    }
+                    if (now - launchNs >= 30_000L) break
+                    delay(50L)
+                }
+                endNs = System.nanoTime()
+                running.set(false)
+                calls.toList().forEach { runCatching { it.cancel() } }
+                jobs.forEach { it.join() }
+            }
+        } finally {
+            running.set(false)
+            calls.toList().forEach { runCatching { it.cancel() } }
+        }
+        return ConcurrentWindowResult(
+            totalBytes = total.get(),
+            firstByteNs = firstByteNs.get(),
+            sampleStartNs = sampleStartNs.get(),
+            sampleBaseBytes = sampleBaseBytes.get(),
+            endNs = endNs,
+            firstError = firstError.get(),
+            rangeUnsupported = rangeUnsupported.get()
+        )
+    }
+
+    private fun finishConcurrentRate(
+        result: ConcurrentWindowResult,
+        connections: Int,
+        durationMs: Long
+    ): Long {
+        lastConcurrentBytes = result.totalBytes
+        if (result.totalBytes <= 0L) {
+            throw IOException("并发 $connections 个连接未拉到数据（${result.firstError ?: "源站响应超时未下发视频数据，点「重新解析媒体流」换新地址试试"}）")
+        }
+        val delta: Long
+        val elapsedMs: Long
+        if (result.sampleStartNs > 0L) {
+            delta = (result.totalBytes - result.sampleBaseBytes).coerceAtLeast(0L)
+            elapsedMs = ((result.endNs - result.sampleStartNs) / 1_000_000L).coerceAtLeast(1L)
+        } else {
+            // 首字节已收到但未及预热完就被预算/上限截停：按首字节后的实际传输时长算
+            val fbMs = if (result.firstByteNs > 0L) {
+                (result.endNs - result.firstByteNs) / 1_000_000L
+            } else {
+                durationMs
+            }
+            delta = result.totalBytes
+            elapsedMs = fbMs.coerceIn(100L, durationMs)
+        }
+        return computeRate(delta, elapsedMs)
+    }
+
     suspend fun measureConcurrentHttp(
         url: String,
         headers: Map<String, String>,
@@ -620,111 +874,47 @@ class DownloadSpeedTester(context: Context) {
         maxBytes: Long = budgetBytes()
     ): Long {
         val n = connections.coerceIn(1, 256)
-        val total = java.util.concurrent.atomic.AtomicLong(0L)
-        val running = java.util.concurrent.atomic.AtomicBoolean(true)
-        val firstByteNs = java.util.concurrent.atomic.AtomicLong(0L)
-        val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
-        val lock = Any()
-        var sampleStartNs = 0L
-        var sampleBaseBytes = 0L
-        val calls = java.util.Collections.synchronizedList(mutableListOf<okhttp3.Call>())
-        val launchNs = System.nanoTime()
-        var endNs = launchNs
 
-        try {
-            kotlinx.coroutines.coroutineScope {
-            val jobs = (0 until n).map { idx ->
-                launch(Dispatchers.IO, start = CoroutineStart.DEFAULT) {
-                    // 与内置单流测速同源发普通 GET（不附加手写 Range，避免部分线路对 Range 挂起或 416），N 条独立连接测总吞吐
-                    val builder = Request.Builder().url(url)
-                    headers.forEach { (k, v) -> if (v.isNotBlank() && !k.equals("Range", true)) builder.header(k, v) }
-                    val call = concurrentClient().newCall(builder.build())
-                    calls.add(call)
-                    try {
-                        val res = call.execute()
-                        if (!res.isSuccessful) {
-                            if (running.get()) firstError.compareAndSet(null, "HTTP ${res.code}")
-                            res.close()
-                            return@launch
-                        }
-                        val body = res.body ?: run { res.close(); return@launch }
-                        body.byteStream().use { input ->
-                            val buf = ByteArray(64 * 1024)
-                            while (running.get()) {
-                                val read = input.read(buf)
-                                if (read <= 0) break
-                                val now = System.nanoTime()
-                                if (firstByteNs.get() == 0L) firstByteNs.compareAndSet(0L, now)
-                                val t = total.addAndGet(read.toLong())
-                                synchronized(lock) {
-                                    val fb = firstByteNs.get()
-                                    if (sampleStartNs == 0L && fb > 0L && now - fb >= warmupMs * 1_000_000L) {
-                                        sampleStartNs = now
-                                        sampleBaseBytes = t
-                                    }
-                                }
-                                if (t >= maxBytes) {
-                                    running.set(false)
-                                    break
-                                }
-                            }
-                        }
-                    } catch (e: Exception) {
-                        if (e !is kotlinx.coroutines.CancellationException && !e.message.orEmpty().contains("Canceled")) {
-                            firstError.compareAndSet(null, e.message ?: e.javaClass.simpleName)
-                        }
-                    } finally {
-                        runCatching { call.cancel() }
+        // 1) 前置单连接探测：直链失效/网络异常时立刻给出明确错误，不再空跑后续并发档位
+        if (n > 1) ensureSingleConnectionAlive(url, headers, maxBytes)
+
+        // 2) 主路径：Range 分片并发，每个连接拉取不同的字节区间
+        if (n > 1) {
+            val probe = probeRangeSupport(url, headers)
+            if (probe.supportsRange && probe.totalLength > 1L) {
+                val ranges = splitRanges(probe.totalLength, n)
+                if (ranges.isNotEmpty()) {
+                    val rangeResult = runConcurrentWindow(
+                        url = url,
+                        headers = headers,
+                        connectionCount = ranges.size,
+                        durationMs = durationMs,
+                        warmupMs = warmupMs,
+                        minSampleMs = minSampleMs,
+                        bestBpsSoFar = bestBpsSoFar,
+                        maxBytes = maxBytes,
+                        ranges = ranges
+                    )
+                    if (!rangeResult.rangeUnsupported && rangeResult.totalBytes > 0L) {
+                        return finishConcurrentRate(rangeResult, n, durationMs)
                     }
                 }
             }
-            // 外层只负责控场：握手与等首字节不占用预热/采样时间，最多给 12 秒等首字节
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val now = System.nanoTime()
-                if (total.get() >= maxBytes) break
-                if (sampleStartNs > 0L) {
-                    val elapsedSampleMs = (now - sampleStartNs) / 1_000_000L
-                    if (elapsedSampleMs >= durationMs) break
-                    if (elapsedSampleMs >= minSampleMs && bestBpsSoFar > 0L) {
-                        val curBps = computeRate((total.get() - sampleBaseBytes).coerceAtLeast(0L), elapsedSampleMs.coerceAtLeast(1L))
-                        if (curBps < (bestBpsSoFar * 0.65).toLong()) break
-                    }
-                } else if (firstByteNs.get() > 0L) {
-                    // 已有首字节但还没凑够预热时长，若一直慢等超过预热+5秒宽限也正常收尾
-                    val sinceFirstByteMs = (now - firstByteNs.get()) / 1_000_000L
-                    if (sinceFirstByteMs >= warmupMs + 5_000L) break
-                } else if (now - launchNs >= 15_000L) {
-                    break
-                }
-                if (now - launchNs >= 30_000L) break
-                delay(50L)
-            }
-            endNs = System.nanoTime()
-            running.set(false)
-            calls.toList().forEach { runCatching { it.cancel() } }
-            jobs.forEach { it.join() }
-            }
-        } finally {
-            running.set(false)
-            calls.toList().forEach { runCatching { it.cancel() } }
         }
-        lastConcurrentBytes = total.get()
-        if (total.get() <= 0L) {
-            throw IOException("并发 $n 个连接未拉到数据（${firstError.get() ?: "源站响应超时未下发视频数据，点「重新解析媒体流」换新地址试试"}）")
-        }
-        val delta: Long
-        val elapsedMs: Long
-        if (sampleStartNs > 0L) {
-            delta = (total.get() - sampleBaseBytes).coerceAtLeast(0L)
-            elapsedMs = ((endNs - sampleStartNs) / 1_000_000L).coerceAtLeast(1L)
-        } else {
-            // 首字节已收到但未及预热完就被预算/上限截停：按首字节后的实际传输时长算
-            val fbMs = if (firstByteNs.get() > 0L) (endNs - firstByteNs.get()) / 1_000_000L else durationMs
-            delta = total.get()
-            elapsedMs = fbMs.coerceIn(100L, durationMs)
-        }
-        return computeRate(delta, elapsedMs)
+
+        // 3) Fallback：源站不支持 Range 时回退到多条完整 GET，请求头与单连接保持完全一致
+        val fallback = runConcurrentWindow(
+            url = url,
+            headers = headers,
+            connectionCount = n,
+            durationMs = durationMs,
+            warmupMs = warmupMs,
+            minSampleMs = minSampleMs,
+            bestBpsSoFar = bestBpsSoFar,
+            maxBytes = maxBytes,
+            ranges = null
+        )
+        return finishConcurrentRate(fallback, n, durationMs)
     }
 
     private fun computeRate(bytes: Long, elapsedMs: Long): Long =
