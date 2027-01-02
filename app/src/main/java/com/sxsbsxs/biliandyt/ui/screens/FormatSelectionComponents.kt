@@ -628,6 +628,21 @@ internal fun YoutubeDownloadModeTabs(
     }
 }
 
+/** Main label for a format choice, matching YTDLnis rows: "2160P60 (3840X2160)" or audio detail. */
+internal fun YtDlpFormatChoice.mainLabel(): String {
+    val format = primaryFormat
+    val isAudio = kind == MediaKind.AUDIO_ONLY
+    return if (isAudio) {
+        detail.ifBlank { format.qualityLabel }
+    } else {
+        val res = format.height?.let { h ->
+            "${h}P" + (format.fps?.takeIf { it >= 30 }?.let { it.toInt().toString() } ?: "")
+        }
+        val dims = if (format.width != null && format.height != null) " (${format.width}X${format.height})" else ""
+        (res ?: format.qualityLabel) + dims
+    }
+}
+
 /**
  * YTDLnis 同款画质/音频行：左侧容器色块（MP4/WEBM/M4A），右侧清晰度分辨率 + id + 彩色参数胶囊，扁平无描边。
  */
@@ -639,16 +654,9 @@ internal fun YtDlpTonalFormatRow(
     onClick: () -> Unit
 ) {
     val format = choice.primaryFormat
-    val isAudio = choice.kind == MediaKind.AUDIO_ONLY
     val container = format.extension.uppercase().take(5)
     val codecTag = (format.videoCodec ?: format.audioCodec)?.takeIf(String::isNotBlank)?.let(::shortCodec)
-    val mainLabel = if (isAudio) {
-        choice.detail.ifBlank { format.qualityLabel }
-    } else {
-        val res = format.height?.let { h -> "${h}P" + (format.fps?.takeIf { it >= 30 }?.let { it.toInt().toString() } ?: "") }
-        val dims = if (format.width != null && format.height != null) " (${format.width}X${format.height})" else ""
-        (res ?: format.qualityLabel) + dims
-    }
+    val mainLabel = choice.mainLabel()
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
