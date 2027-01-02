@@ -408,7 +408,8 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
                             )
 
                             val startedAt = System.nanoTime()
-                            FileOutputStream(target, append).use { output ->
+                            java.io.RandomAccessFile(target, "rw").use { raf ->
+                                if (append) raf.seek(initialPartBytes)
                                 var written = initialPartBytes
                                 var lastReported = -PROGRESS_CHUNK
                                 onProgress(
@@ -425,7 +426,7 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
                                         val count = input.read(buffer)
                                         if (count < 0) break
                                         rateLimiter?.throttle(count)
-                                        output.write(buffer, 0, count)
+                                        raf.write(buffer, 0, count)
                                         written += count
                                         if (written - lastReported >= PROGRESS_CHUNK) {
                                             val elapsed = ((System.nanoTime() - startedAt) / 1_000_000_000.0)
@@ -441,7 +442,7 @@ internal class ResumableFileDownloader(private val client: OkHttpClient) {
                                         }
                                     }
                                 }
-                                output.fd.sync()
+                                raf.fd.sync()
                             }
                             val finalLength = target.length()
                             if (finalLength <= 0L) throw EOFException("媒体流没有下载到有效数据")
