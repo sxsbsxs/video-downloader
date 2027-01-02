@@ -18,7 +18,6 @@ import com.sxsbsxs.biliandyt.data.settings.AppGeneralPreferences
 import com.sxsbsxs.biliandyt.data.settings.QueuePreferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
@@ -77,9 +76,6 @@ import com.sxsbsxs.biliandyt.ui.AppUpdateInstaller
 import com.sxsbsxs.biliandyt.security.YoutubeCookieProfileStore
 import java.util.UUID
 import com.sxsbsxs.biliandyt.ui.theme.*
-import com.sxsbsxs.biliandyt.ui.components.AuroraEyebrow
-import com.sxsbsxs.biliandyt.ui.components.AuroraIconBadge
-import com.sxsbsxs.biliandyt.ui.components.GlassCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -410,7 +406,7 @@ fun SettingsScreen(
     val appBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(
         Modifier.fillMaxSize()
-            .background(Color.Transparent)
+            .background(MaterialTheme.colorScheme.background)
             .nestedScroll(appBarScrollBehavior.nestedScrollConnection)
     ) {
         LargeTopAppBar(
@@ -433,108 +429,43 @@ fun SettingsScreen(
             },
             scrollBehavior = appBarScrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = MaterialTheme.aurora.background.copy(alpha = 0.88f)
+                containerColor = MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = MaterialTheme.colorScheme.surface
             )
         )
         Column(
             Modifier.weight(1f).fillMaxWidth().clipToBounds()
                 .verticalScroll(settingsScrollState)
-                .padding(horizontal = 20.dp)
-                .padding(bottom = bottomSystemInset + Dimens.d24),
-            verticalArrangement = Arrangement.spacedBy(Dimens.d16)
+                .padding(horizontal = Dimens.d16)
+                .padding(bottom = bottomSystemInset + Dimens.d16),
+            verticalArrangement = Arrangement.spacedBy(Dimens.d12)
         ) {
             if (page == null) {
                 CompositionLocalProvider(LocalSettingsSearchTarget provides focusTarget) {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(26.dp),
-                        glow = true
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(MaterialTheme.aurora.accent.copy(alpha = 0.14f))
-                                    .border(
-                                        1.dp,
-                                        MaterialTheme.aurora.accent.copy(alpha = 0.34f),
-                                        RoundedCornerShape(18.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    AuroraIcons.SparkFilled,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.aurora.accent,
-                                    modifier = Modifier.size(25.dp)
-                                )
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                AuroraEyebrow("AURORA SETTINGS", color = MaterialTheme.aurora.accent.copy(alpha = 0.82f))
-                                Text(
-                                    "视频下载工作台",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.aurora.textPrimary,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    "v${com.sxsbsxs.biliandyt.BuildConfig.VERSION_NAME} · 安静、专注的媒体收藏",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.aurora.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        TextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            placeholder = { Text("搜索设置", color = MaterialTheme.aurora.textMuted) },
-                            leadingIcon = {
-                                Icon(
-                                    AuroraIcons.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.aurora.textMuted,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            },
-                            trailingIcon = {
-                                if (searchQuery.isNotBlank()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(
-                                            AuroraIcons.Close,
-                                            contentDescription = "清除搜索",
-                                            tint = MaterialTheme.aurora.textSecondary,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                    }
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth().height(Dimens.d56),
+                        placeholder = { Text("搜索设置") },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotBlank()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
                                 }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(24.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                                cursorColor = MaterialTheme.aurora.accent
-                            )
+                            }
+                        },
+                        singleLine = true,
+                        shape = AppShapes.large,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            focusedIndicatorColor = TransparentColor,
+                            unfocusedIndicatorColor = TransparentColor,
+                            disabledIndicatorColor = TransparentColor
                         )
-                    }
+                    )
 
                     val filteredSettings = remember(searchQuery) {
                         val query = searchQuery.trim().lowercase()
@@ -567,7 +498,7 @@ fun SettingsScreen(
                                         Row(
                                             modifier = Modifier.fillMaxWidth()
                                                 .clip(AppShapes.small)
-                                                .background(MaterialTheme.aurora.accent.copy(alpha = 0.06f))
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                 .then(
                                                     if (!isDirectSwitch && !isDirectSlider) {
                                                         Modifier.clickable {

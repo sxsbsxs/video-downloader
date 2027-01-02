@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sxsbsxs.biliandyt.ui.theme.aurora
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sxsbsxs.biliandyt.engine.DownloadSpeedTester
@@ -285,16 +284,12 @@ internal fun DownloadSpeedTestScreen(
     val pageContent: @Composable () -> Unit = {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = androidx.compose.ui.graphics.Color.Transparent
+            color = MaterialTheme.colorScheme.surface
         ) {
             Scaffold(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                containerColor = MaterialTheme.colorScheme.surface,
                 topBar = {
                     TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            scrolledContainerColor = MaterialTheme.aurora.background.copy(alpha = 0.9f)
-                        ),
                         title = { Text("下载器与链路测速", style = MaterialTheme.typography.titleMedium, maxLines = 1) },
                         navigationIcon = {
                             IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {

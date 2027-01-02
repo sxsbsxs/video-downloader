@@ -17,7 +17,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,8 +61,6 @@ import com.sxsbsxs.biliandyt.data.model.EngineType
 import com.sxsbsxs.biliandyt.data.model.SourceType
 import com.sxsbsxs.biliandyt.ui.theme.LocalDownloadColors
 import com.sxsbsxs.biliandyt.ui.theme.PillShape
-import com.sxsbsxs.biliandyt.ui.theme.AuroraIcons
-import com.sxsbsxs.biliandyt.ui.theme.aurora
 import com.sxsbsxs.biliandyt.ui.theme.ProgressNumberStyle
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -305,7 +302,6 @@ fun DownloadQueueItem(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
-    val aurora = MaterialTheme.aurora
     val displayTitle = task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl
     val isIndeterminate = task.status == DownloadStatus.FETCHING_INFO ||
         (task.progress <= 0f && task.status in setOf(DownloadStatus.QUEUED, DownloadStatus.MERGING))
@@ -320,9 +316,8 @@ fun DownloadQueueItem(
     )
 
     val statusColor = when (task.status) {
-        DownloadStatus.FAILED -> aurora.error
-        DownloadStatus.DOWNLOADING, DownloadStatus.MERGING, DownloadStatus.FETCHING_INFO -> aurora.accent
-        else -> aurora.textSecondary
+        DownloadStatus.FAILED -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val statusLine = buildString {
         when (task.status) {
@@ -352,9 +347,9 @@ fun DownloadQueueItem(
 
     val primaryAction: Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>? = when (task.status) {
         DownloadStatus.DOWNLOADING, DownloadStatus.FETCHING_INFO, DownloadStatus.QUEUED ->
-            onPause?.let { Triple(AuroraIcons.Pause, "暂停", it) }
+            onPause?.let { Triple(Icons.Outlined.Pause, "暂停", it) }
         DownloadStatus.PAUSED ->
-            onResume?.let { Triple(AuroraIcons.Play, "继续", it) }
+            onResume?.let { Triple(Icons.Outlined.PlayArrow, "继续", it) }
         DownloadStatus.FAILED, DownloadStatus.CANCELLED ->
             onRetry?.let { Triple(Icons.Outlined.Refresh, "重试", it) }
         else -> null
@@ -367,103 +362,84 @@ fun DownloadQueueItem(
         if (onCancel != null) add("取消" to onCancel)
     }
     var menuExpanded by remember(task.id) { androidx.compose.runtime.mutableStateOf(false) }
-    val showMenu = onDetails != null || onViewLog != null || onDelete != null ||
-        menuExtraActions.isNotEmpty() || onCancel != null
 
     TaskCard(
         modifier = Modifier.fillMaxWidth(),
         selected = selected,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         onClick = onClick ?: onDetails,
         onLongClick = onLongClick
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MediaThumbnail(
                     coverUrl = task.coverUrl,
                     title = displayTitle,
-                    size = Modifier.size(width = 84.dp, height = 60.dp)
+                    size = Modifier.size(width = 96.dp, height = 54.dp)
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = displayTitle,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = aurora.textPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = statusLine,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = statusColor,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (showProgress) {
+                        if (isIndeterminate) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(12.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(12.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            )
+                        }
+                    }
                 }
                 if (selectionMode) {
                     Checkbox(
                         checked = selected,
                         onCheckedChange = { onClick?.invoke() },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(48.dp)
                     )
-                } else if (showProgress) {
-                    AuroraRingProgress(
-                        progress = if (isIndeterminate) null else animatedProgress,
-                        size = 52.dp,
-                        strokeWidth = 5.dp,
-                        label = if (isIndeterminate) null else "${task.progress.coerceIn(0f, 100f).toInt()}%",
-                        accent = if (task.status == DownloadStatus.PAUSED) aurora.textMuted else aurora.accent
-                    )
-                }
-            }
-            if (!selectionMode && (primaryAction != null || showMenu || onCancel != null)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Spacer(Modifier.weight(1f))
+                } else {
                     if (primaryAction != null) {
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(PillShape)
-                                .background(aurora.accent.copy(alpha = 0.12f))
-                                .border(1.dp, aurora.accent.copy(alpha = 0.32f), PillShape)
-                                .clickable(onClick = primaryAction.third)
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
+                        IconButton(onClick = primaryAction.third, modifier = Modifier.size(48.dp)) {
                             Icon(
-                                primaryAction.first,
+                                imageVector = primaryAction.first,
                                 contentDescription = primaryAction.second,
-                                tint = aurora.accent,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                primaryAction.second,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = aurora.accent
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    if (showMenu || onCancel != null) {
+                    if (onDetails != null || onViewLog != null || onDelete != null || menuExtraActions.isNotEmpty()) {
                         DownloadQueueOverflowMenu(
                             expanded = menuExpanded,
                             onExpandedChange = { menuExpanded = it },
                             onDetails = onDetails,
                             onViewLog = onViewLog,
                             onDelete = onDelete,
-                            extraActions = if (onCancel != null && menuExtraActions.none { it.first == "取消" }) {
-                                menuExtraActions + ("取消" to onCancel)
-                            } else menuExtraActions
+                            extraActions = menuExtraActions
                         )
                     }
                 }
@@ -482,23 +458,12 @@ private fun DownloadQueueOverflowMenu(
     onDelete: (() -> Unit)?,
     extraActions: List<Pair<String, () -> Unit>>
 ) {
-    val colors = MaterialTheme.aurora
     Box {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(colors.glassFill)
-                .border(1.dp, colors.glassBorderSoft, CircleShape)
-                .clickable { onExpandedChange(true) },
-            contentAlignment = Alignment.Center
+        IconButton(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier.size(48.dp)
         ) {
-            Icon(
-                AuroraIcons.MoreFilled,
-                contentDescription = "更多操作",
-                tint = colors.textSecondary,
-                modifier = Modifier.size(17.dp)
-            )
+            Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
         }
         DropdownMenu(
             expanded = expanded,

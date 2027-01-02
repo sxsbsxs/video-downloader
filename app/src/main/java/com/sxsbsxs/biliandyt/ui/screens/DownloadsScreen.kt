@@ -4,20 +4,9 @@ import androidx.activity.compose.BackHandler
 import com.sxsbsxs.biliandyt.ui.theme.TransparentColor
 import com.sxsbsxs.biliandyt.ui.theme.Dimens
 import com.sxsbsxs.biliandyt.ui.components.SecondaryButton
-import com.sxsbsxs.biliandyt.ui.components.AuroraEmptyState
-import com.sxsbsxs.biliandyt.ui.components.AuroraEyebrow
-import com.sxsbsxs.biliandyt.ui.components.AuroraGlowDot
-import com.sxsbsxs.biliandyt.ui.components.AuroraPrimaryButton
-import com.sxsbsxs.biliandyt.ui.components.AuroraRingProgress
-import com.sxsbsxs.biliandyt.ui.components.AuroraRoundIconButton
-import com.sxsbsxs.biliandyt.ui.components.GlassCard
-import com.sxsbsxs.biliandyt.ui.theme.AuroraIcons
-import com.sxsbsxs.biliandyt.ui.theme.aurora
 import com.sxsbsxs.biliandyt.ui.components.SectionCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,8 +27,6 @@ import com.sxsbsxs.biliandyt.ui.theme.PillShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -101,7 +88,6 @@ fun DownloadsScreen(
     var scheduleError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
-    val colors = MaterialTheme.aurora
 
     val activeStatuses = setOf(
         DownloadStatus.FETCHING_INFO, DownloadStatus.DOWNLOADING,
@@ -172,9 +158,9 @@ fun DownloadsScreen(
         scheduleTarget = task
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val bulkAction = when {
@@ -183,251 +169,163 @@ fun DownloadsScreen(
                 else -> null
             }
             val activeFilterCount = (if (sortBy != "time") 1 else 0) + (if (typeFilter != "all") 1 else 0)
-            val activeProgress = if (active.isEmpty()) 1f else {
-                (active.map { it.progress.coerceIn(0f, 100f) }.average() / 100.0).toFloat().coerceIn(0f, 1f)
-            }
-            if (selectionMode) {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    selected = true
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (selectionMode) {
+                    IconButton(
+                        onClick = { exitSelection() },
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        AuroraRoundIconButton(
-                            icon = AuroraIcons.Close,
-                            contentDescription = "退出多选",
-                            onClick = { exitSelection() },
-                            size = 42.dp
-                        )
-                        Text(
-                            "已选 ${selectedIds.size} 项",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        TextButton(
-                            onClick = { selectedIds = visible.map { it.id }.toSet() },
-                            modifier = Modifier.heightIn(min = 42.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp)
-                        ) { Text("全选", color = colors.accent) }
-                        TextButton(
-                            onClick = { exitSelection() },
-                            modifier = Modifier.heightIn(min = 42.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp)
-                        ) { Text("取消", color = colors.textSecondary) }
+                        Icon(Icons.Outlined.Close, contentDescription = "退出多选")
                     }
-                }
-            } else {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    glow = active.isNotEmpty()
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        AuroraRingProgress(
-                            progress = if (active.isEmpty()) 1f else activeProgress,
-                            size = 86.dp,
-                            strokeWidth = 7.dp,
-                            label = if (active.isEmpty()) "空闲" else "${(activeProgress * 100).toInt()}%",
-                            accent = if (active.isEmpty()) colors.success else colors.accent
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Text(
+                        "已选 ${selectedIds.size} 项",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    TextButton(
+                        onClick = { selectedIds = visible.map { it.id }.toSet() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) { Text("全选") }
+                    TextButton(
+                        onClick = { exitSelection() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) { Text("取消") }
+                } else {
+                    Text(
+                        "${active.size + queued.size} 个待处理 · ${completed.size} 个已完成",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (bulkAction != null && (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)) {
+                        FilledTonalButton(
+                            onClick = { if (canPause) onPauseAll() else onResumeAll() },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = PillShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
-                            AuroraEyebrow("DOWNLOAD WORKSPACE", color = colors.accent.copy(alpha = 0.80f))
-                            Text(
-                                "下载工作区",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = colors.textPrimary,
-                                maxLines = 1
+                            Icon(
+                                if (canPause) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                DownloadStat(label = "进行中", count = active.size, color = colors.accent)
-                                DownloadStat(label = "队列", count = queued.size, color = colors.textSecondary)
-                                DownloadStat(label = "已完成", count = completed.size, color = colors.success)
-                            }
+                            Spacer(Modifier.width(4.dp))
+                            Text(bulkAction, style = MaterialTheme.typography.labelLarge)
                         }
+                    }
+                    if (visible.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { selectionMode = true },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = PillShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp)
+                        ) { Text("选择", style = MaterialTheme.typography.labelLarge) }
                     }
                 }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GlassCard(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(24.dp),
-                    selected = query.isNotBlank()
-                ) {
-                    TextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        singleLine = true,
-                        placeholder = {
-                            Text(
-                                "搜索任务",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textMuted
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                AuroraIcons.Search,
-                                contentDescription = null,
-                                modifier = Modifier.size(19.dp),
-                                tint = colors.textMuted
-                            )
-                        },
-                        trailingIcon = {
-                            if (query.isNotBlank()) {
-                                Box(
-                                    modifier = Modifier.size(32.dp).clip(PillShape).clickable { query = "" },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        AuroraIcons.Close,
-                                        contentDescription = "清除搜索",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = colors.textSecondary
-                                    )
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(24.dp),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = TransparentColor,
-                            unfocusedContainerColor = TransparentColor,
-                            disabledContainerColor = TransparentColor,
-                            focusedIndicatorColor = TransparentColor,
-                            unfocusedIndicatorColor = TransparentColor,
-                            disabledIndicatorColor = TransparentColor,
-                            cursorColor = colors.accent
-                        )
-                    )
-                }
-                AuroraRoundIconButton(
-                    icon = AuroraIcons.Filter,
-                    contentDescription = "筛选",
-                    onClick = { showFilterSheet = true },
-                    badge = activeFilterCount,
-                    selected = activeFilterCount > 0
-                )
-                if (!selectionMode && visible.isNotEmpty()) {
-                    AuroraRoundIconButton(
-                        icon = AuroraIcons.Check,
-                        contentDescription = "多选",
-                        onClick = { selectionMode = true }
-                    )
-                }
-                if (bulkAction != null && (section == DownloadSection.ACTIVE || section == DownloadSection.QUEUED)) {
-                    AuroraRoundIconButton(
-                        icon = if (canPause) AuroraIcons.Pause else AuroraIcons.Play,
-                        contentDescription = bulkAction,
-                        onClick = { if (canPause) onPauseAll() else onResumeAll() },
-                        tint = colors.accent
-                    )
-                }
-            }
-            val sections = DownloadSection.entries
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                sections.forEach { tab ->
-                    val count = when (tab) {
-                        DownloadSection.ACTIVE -> active.size
-                        DownloadSection.QUEUED -> queued.size
-                        DownloadSection.COMPLETED -> completed.size
-                        DownloadSection.FAILED -> failed.size
-                        DownloadSection.CANCELLED -> cancelled.size
+                TextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("搜索任务", style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    trailingIcon = {
+                        if (query.isNotBlank()) IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "清除搜索")
+                        }
+                    },
+                    shape = PillShape,
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedIndicatorColor = TransparentColor,
+                        unfocusedIndicatorColor = TransparentColor,
+                        disabledIndicatorColor = TransparentColor,
+                        cursorColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+                FilledTonalButton(
+                    onClick = { showFilterSheet = true },
+                    modifier = Modifier.height(56.dp),
+                    shape = PillShape,
+                    contentPadding = PaddingValues(horizontal = 16.dp)
+                ) {
+                    Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("筛选", style = MaterialTheme.typography.labelLarge)
+                    if (activeFilterCount > 0) {
+                        Spacer(Modifier.width(6.dp))
+                        Badge(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) { Text(activeFilterCount.toString()) }
                     }
-                    LibraryTabPill(
-                        label = tab.label,
-                        count = count,
+                }
+            }
+            val sections = DownloadSection.entries
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                sections.forEachIndexed { index, tab ->
+                    SegmentedButton(
                         selected = section == tab,
-                        onClick = { section = tab }
+                        onClick = { section = tab },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = sections.size),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        icon = {},
+                        contentPadding = PaddingValues(horizontal = 0.dp),
+                        label = {
+                            Text(
+                                tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
             }
             when {
                 isLoading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        AuroraRingProgress(progress = null, size = 68.dp, strokeWidth = 6.dp)
-                        Text(
-                            "正在读取下载记录…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
+                    CircularProgressIndicator()
                 }
                 errorMessage != null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                "无法读取下载记录",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                errorMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.error
-                            )
-                            AuroraPrimaryButton(
-                                text = "重试",
-                                onClick = onRetryLoad,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+                    SectionCard(title = "无法读取下载记录") {
+                        Text(errorMessage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        SecondaryButton("重试", onRetryLoad)
                     }
                 }
                 visible.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        when {
-                            query.isNotBlank() -> AuroraEmptyState("没有匹配的任务", "换个关键词试试。", icon = AuroraIcons.Search)
-                            section == DownloadSection.ACTIVE -> AuroraEmptyState("暂无进行中的任务", "新的下载任务会出现在这里。", "新建下载", onGoHome, primaryAction = true)
-                            section == DownloadSection.QUEUED -> AuroraEmptyState("队列为空", "添加下载后任务会先在这里排队。", "新建下载", onGoHome, primaryAction = true)
-                            section == DownloadSection.COMPLETED -> AuroraEmptyState("暂无已完成任务", "完成的媒体会安静地归档在这里。", icon = AuroraIcons.Check)
-                            section == DownloadSection.FAILED -> AuroraEmptyState("没有失败任务", "一切顺利。", icon = AuroraIcons.Spark)
-                            else -> AuroraEmptyState("没有已取消任务", null, icon = AuroraIcons.Close)
-                        }
+                    when {
+                        query.isNotBlank() -> EmptyState("没有匹配的任务", "换个关键词试试。")
+                        section == DownloadSection.ACTIVE -> EmptyState("暂无进行中的任务", null, "新建下载", onGoHome, primaryAction = true)
+                        section == DownloadSection.QUEUED -> EmptyState("队列为空", null, "新建下载", onGoHome, primaryAction = true)
+                        section == DownloadSection.COMPLETED -> EmptyState("暂无已完成任务", null)
+                        section == DownloadSection.FAILED -> EmptyState("没有失败任务", null)
+                        else -> EmptyState("没有已取消任务", null)
                     }
                 }
                 else -> {
                     LazyColumn(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(start = Dimens.d0, end = Dimens.d0, top = Dimens.d4,
-                            bottom = if (selectionMode) 120.dp else 32.dp),
+                            bottom = if (selectionMode) Dimens.d104 else Dimens.d24),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                 items(visible, key = { it.id }) { task ->
@@ -505,11 +403,13 @@ fun DownloadsScreen(
         }
 
         if (selectionMode && !showFilterSheet) {
-            GlassCard(
+            Surface(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(24.dp),
-                glow = true
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.large,
+                shadowElevation = 8.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
@@ -577,11 +477,7 @@ fun DownloadsScreen(
 
 
     if (showFilterSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false },
-            containerColor = colors.backgroundAlt,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
+        ModalBottomSheet(onDismissRequest = { showFilterSheet = false }) {
             Column(
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding()
                     .padding(horizontal = Dimens.d18, vertical = Dimens.d12),
@@ -752,11 +648,7 @@ fun DownloadsScreen(
     }
 
     tasks.firstOrNull { it.id == selectedTaskId }?.let { task ->
-        ModalBottomSheet(
-            onDismissRequest = { selectedTaskId = null },
-            containerColor = colors.backgroundAlt,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
+        ModalBottomSheet(onDismissRequest = { selectedTaskId = null }) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = Dimens.d660).verticalScroll(rememberScrollState())
                     .padding(horizontal = Dimens.d20, vertical = Dimens.d12),
@@ -843,22 +735,3 @@ fun DownloadsScreen(
     }
 }
 
-
-
-@Composable
-private fun DownloadStat(label: String, count: Int, color: Color) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Box(
-            modifier = Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color)
-        )
-        Text(
-            "$label $count",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.aurora.textSecondary,
-            maxLines = 1
-        )
-    }
-}
