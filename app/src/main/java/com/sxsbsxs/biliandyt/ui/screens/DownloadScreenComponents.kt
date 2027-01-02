@@ -14,6 +14,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import com.sxsbsxs.biliandyt.ui.theme.aurora
+import com.sxsbsxs.biliandyt.ui.theme.AuroraIcons
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
@@ -27,17 +34,21 @@ import com.sxsbsxs.biliandyt.data.model.SourceType
 
 @Composable
 internal fun DockAction(label: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = Dimens.d48),
-        shape = PillShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    val colors = MaterialTheme.aurora
+    Box(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(PillShape)
+            .background(colors.glassFill)
+            .border(1.dp, colors.glassBorder, PillShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Dimens.d14, vertical = Dimens.d10),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             label,
-            modifier = Modifier.padding(horizontal = Dimens.d14, vertical = Dimens.d10),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = colors.textPrimary
         )
     }
 }
@@ -49,30 +60,33 @@ internal fun LibraryTabPill(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.aurora
     val container by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        if (selected) colors.accent.copy(alpha = 0.15f) else colors.glassFill,
         label = "library-tab-bg"
     )
-    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.height(Dimens.d48),
-        shape = PillShape,
-        color = container,
-        contentColor = content
+    val border by animateColorAsState(
+        if (selected) colors.accent.copy(alpha = 0.42f) else colors.glassBorderSoft,
+        label = "library-tab-border"
+    )
+    val content = if (selected) colors.accent else colors.textSecondary
+    Row(
+        modifier = Modifier
+            .height(42.dp)
+            .clip(PillShape)
+            .background(container)
+            .border(1.dp, border, PillShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Dimens.d15),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.d7)
     ) {
-        Row(
-            Modifier.padding(horizontal = Dimens.d15),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.d7)
-        ) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(
-                count.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = content.copy(alpha = 0.78f)
-            )
-        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = content)
+        Text(
+            count.toString(),
+            style = com.sxsbsxs.biliandyt.ui.theme.ProgressNumberStyle,
+            color = content.copy(alpha = 0.78f)
+        )
     }
 }
 
@@ -91,6 +105,7 @@ internal fun CompletedBannerCard(
     onManage: () -> Unit,
     onLog: () -> Unit
 ) {
+    val colors = MaterialTheme.aurora
     var menu by remember(task.id) { mutableStateOf(false) }
     val canOpen = !task.outputPath.isNullOrBlank()
     val sourceLabel = when (task.sourceType) {
@@ -108,90 +123,128 @@ internal fun CompletedBannerCard(
     TaskCard(
         modifier = Modifier.fillMaxWidth(),
         selected = selected,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         onClick = onClick,
         onLongClick = onLongClick
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text(
-                        "已完成",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1
-                    )
-                }
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                MediaThumbnail(
+                    coverUrl = task.coverUrl,
+                    title = task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
+                    size = Modifier.size(width = 76.dp, height = 58.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .background(colors.success.copy(alpha = 0.14f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                "已完成",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.success,
+                                maxLines = 1
+                            )
+                        }
+                        Text(
+                            sourceLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
+                    }
                     Text(
-                        sourceLabel,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        metaLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 if (selectionMode) {
                     Checkbox(
                         checked = selected,
                         onCheckedChange = { onClick() },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(44.dp)
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(PillShape)
+                            .background(
+                                if (canOpen) colors.accent.copy(alpha = 0.16f) else colors.glassFill
+                            )
+                            .border(
+                                1.dp,
+                                if (canOpen) colors.accent.copy(alpha = 0.42f) else colors.glassBorderSoft,
+                                PillShape
+                            )
+                            .clickable(enabled = canOpen, onClick = onPlay),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            AuroraIcons.Play,
+                            contentDescription = "播放",
+                            tint = if (canOpen) colors.accent else colors.textMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
-            Text(
-                task.title?.takeIf(String::isNotBlank) ?: task.sourceUrl,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                metaLine,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
-                    onClick = onPlay,
-                    enabled = canOpen,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = PillShape,
-                    contentPadding = PaddingValues(horizontal = 12.dp)
-                ) {
-                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("播放", style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = onDetails,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = PillShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp)
-                ) {
-                    Text("详情", style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "详情",
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .clickable(onClick = onDetails)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary
+                )
                 Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "更多操作")
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(colors.glassFill)
+                            .border(1.dp, colors.glassBorderSoft, CircleShape)
+                            .clickable { menu = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            AuroraIcons.MoreFilled,
+                            contentDescription = "更多操作",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("任务详情") }, onClick = { menu = false; onDetails() })

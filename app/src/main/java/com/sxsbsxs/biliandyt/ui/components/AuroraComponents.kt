@@ -559,3 +559,65 @@ fun AuroraEmptyState(
         }
     }
 }
+
+/** Circular frosted icon button used for compact workspace tools. */
+@Composable
+fun AuroraRoundIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 46.dp,
+    tint: Color? = null,
+    badge: Int = 0,
+    enabled: Boolean = true,
+    selected: Boolean = false
+) {
+    val colors = MaterialTheme.aurora
+    val resolvedTint = when {
+        !enabled -> colors.textMuted.copy(alpha = 0.5f)
+        selected -> colors.accent
+        else -> tint ?: colors.textSecondary
+    }
+    Box(modifier = modifier.size(size)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(PillShape)
+                .background(if (selected) colors.accent.copy(alpha = 0.14f) else colors.glassFill)
+                .border(
+                    1.dp,
+                    if (selected) colors.accent.copy(alpha = 0.40f) else colors.glassBorderSoft,
+                    PillShape
+                )
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = contentDescription,
+                tint = resolvedTint,
+                modifier = Modifier.size(size * 0.43f)
+            )
+        }
+        if (badge > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 2.dp)
+                    .heightIn(min = 16.dp)
+                    .clip(PillShape)
+                    .background(colors.accent)
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    badge.coerceAtMost(99).toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}

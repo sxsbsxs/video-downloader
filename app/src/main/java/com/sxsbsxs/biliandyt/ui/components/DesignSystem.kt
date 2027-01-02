@@ -96,19 +96,14 @@ fun TaskCard(
     onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val background by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else containerColor,
-        label = "shared-task-card"
-    )
-    Surface(
-        modifier = modifier.then(
-            if (onClick != null || onLongClick != null) {
-                Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
-            } else Modifier
-        ),
-        shape = MaterialTheme.shapes.medium,
-        color = background,
-        tonalElevation = Dimens.d0
+    val interactions = if (onClick != null || onLongClick != null) {
+        Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+    } else Modifier
+    GlassCard(
+        modifier = modifier.then(interactions),
+        shape = RoundedCornerShape(AppRadii.large),
+        selected = selected,
+        onClick = null
     ) {
         content()
     }
