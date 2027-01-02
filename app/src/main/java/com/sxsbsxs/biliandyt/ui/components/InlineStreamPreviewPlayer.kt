@@ -12,8 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -86,7 +85,7 @@ fun InlineStreamPreviewPlayer(
     }
 
     Column(modifier = modifier.fillMaxWidth().background(Color.Black), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        Box(modifier = Modifier.fillMaxWidth().height(224.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentAlignment = Alignment.Center) {
             AndroidView(
                 factory = { ctx ->
                     SurfaceView(ctx).apply {
@@ -97,7 +96,7 @@ fun InlineStreamPreviewPlayer(
                         })
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(224.dp)
+                modifier = Modifier.fillMaxSize()
             )
 
             // 播放器生命周期绑定媒体流与画面 Surface
@@ -167,8 +166,13 @@ fun InlineStreamPreviewPlayer(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(loadError.orEmpty(), color = Color(0xFFFFB4AB))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Button(onClick = { retryTick += 1 }) { Text("重试") }
+                        TextButton(onClick = {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(sourceUrl)))
+                            }
+                        }) { Text("浏览器观看", color = Color.White) }
                         TextButton(onClick = onClose) { Text("收起", color = Color.White) }
                     }
                 }

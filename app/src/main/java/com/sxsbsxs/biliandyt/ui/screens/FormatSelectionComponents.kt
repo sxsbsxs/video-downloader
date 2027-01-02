@@ -620,36 +620,23 @@ internal fun YoutubeDownloadModeTabs(
     selectedMode: String,
     onModeChange: (String) -> Unit
 ) {
-    // YTDLnis 同款下划线文字 Tab：音频 / 视频
-    val modes = listOf(
+    // Material 3 官方下划线 Tab（PrimaryTabRow）：自带 M3 指示器动画、ripple、语义与 48dp 触控高度
+    val tabs = listOf(
         YoutubeDownloadSettings.AUDIO_ONLY to "音频",
         YoutubeDownloadSettings.VIDEO to "视频"
     )
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        modes.forEach { (mode, label) ->
-            val selected = selectedMode == mode
-            Column(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clickable { onModeChange(mode) }
-                    .padding(horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.heightIn(min = 6.dp))
-                Box(
-                    modifier = Modifier
-                        .width(if (selected) 28.dp else 0.dp)
-                        .heightIn(min = if (selected) 3.dp else 0.dp)
-                ) {
-                    if (selected) Surface(color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize()) {}
-                }
-            }
+    val selectedIndex = tabs.indexOfFirst { it.first == selectedMode }.coerceAtLeast(0)
+    androidx.compose.material3.PrimaryTabRow(
+        selectedTabIndex = selectedIndex,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.primary
+    ) {
+        tabs.forEachIndexed { index, (mode, label) ->
+            androidx.compose.material3.Tab(
+                selected = selectedIndex == index,
+                onClick = { onModeChange(mode) },
+                text = { Text(label, style = MaterialTheme.typography.titleSmall) }
+            )
         }
     }
 }
@@ -690,7 +677,7 @@ internal fun YtDlpTonalFormatRow(
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(52.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -724,9 +711,7 @@ internal fun YtDlpTonalFormatRow(
                     format.bitrate?.takeIf { it > 0L }?.let {
                         YtDlpMiniTag(String.format(java.util.Locale.US, "%.0fk", it / 1000.0), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                    if (format.audioCodec != null && !isAudio) {
-                        YtDlpMiniTag("含音轨", MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+
                 }
             }
         }

@@ -358,7 +358,6 @@ fun FormatSelectionScreen(
     }
     val selectedBiliQuality = biliMedia?.qualities?.firstOrNull { it.qn == selectedBiliQn }
 
-    var showFormatPicker by remember(probeUrl, genericYtDlpUrl, biliVideoUrl) { mutableStateOf(false) }
     var showSpeedTestFromFormat by remember(probeUrl, genericYtDlpUrl, biliVideoUrl) { mutableStateOf(false) }
     var speedNoteInFormat by remember(probeUrl, genericYtDlpUrl, biliVideoUrl) { mutableStateOf<String?>(null) }
     var showCutDialog by remember { mutableStateOf(false) }
@@ -1234,7 +1233,8 @@ fun FormatSelectionScreen(
                                     }
                                 }
                                 if (dialogBiliQualitiesInline != null) {
-                                    dialogBiliQualitiesInline.forEach { quality ->
+                                    val biliLimitState = remember { mutableIntStateOf(6) }
+                                    dialogBiliQualitiesInline.take(biliLimitState.intValue).forEach { quality ->
                                         val selected = selectedBiliQn == quality.qn
                                         Surface(
                                             onClick = { selectedBiliQn = quality.qn },
@@ -1266,6 +1266,12 @@ fun FormatSelectionScreen(
                                                 }
                                             }
                                         }
+                                    }
+                                    if (dialogBiliQualitiesInline.size > biliLimitState.intValue) {
+                                        TextButton(
+                                            onClick = { biliLimitState.intValue += 20 },
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                        ) { Text("展开其余 ${dialogBiliQualitiesInline.size - biliLimitState.intValue} 个画质") }
                                     }
                                 } else {
                                     if (resolutionOptions.size > 1 && isVideoMode) {
@@ -1789,281 +1795,7 @@ fun FormatSelectionScreen(
         )
     }
 
-    if (showFormatPicker) {
-        val dialogBiliQualities = biliMedia?.qualities
-        Dialog(
-            onDismissRequest = { showFormatPicker = false },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-        ) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 28.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            if (isAudioMode) "选择音频格式" else "选择画质与格式",
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        IconButton(
-                            onClick = { showFormatPicker = false },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
-                        }
-                    }
 
-                    if (dialogBiliQualities != null) {
-                        if (isAudioMode) {
-                            Text(
-                                "当前为音频模式，下载时仅提取音轨",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(dialogBiliQualities, key = { "picker-bili-qn-${it.qn}" }) { quality ->
-                                val selected = selectedBiliQn == quality.qn
-                                Surface(
-                                    onClick = {
-                                        selectedBiliQn = quality.qn
-                                        showFormatPicker = false
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainerLow,
-                                    border = BorderStroke(
-                                        if (selected) 1.5.dp else 1.dp,
-                                        if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outlineVariant
-                                    )
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(14.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        RadioButton(selected = selected, onClick = null)
-                                        Column(
-                                            Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Text(
-                                                    quality.label,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    modifier = Modifier.weight(1f, fill = false),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                MediaMetaTag("QN ${quality.qn}")
-                                                if (quality.needLogin) {
-                                                    MediaMetaTag("需登录")
-                                                }
-                                            }
-                                            Text(
-                                                "轨道编码偏好：${biliCodecPreferenceLabel(downloadSettings.preferredVideoCodec)}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            if (dialogBiliQualities.isEmpty()) {
-                                item(key = "picker-bili-empty") {
-                                    Text(
-                                        "未获取到可用画质列表",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Surface(
-                            onClick = {
-                                selectedSelector = null
-                                showFormatPicker = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium,
-                            color = if (selectedSelector == null) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(
-                                if (selectedSelector == null) 1.5.dp else 1.dp,
-                                if (selectedSelector == null) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
-                            )
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                RadioButton(selected = selectedSelector == null, onClick = null)
-                                Column(
-                                    Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        if (isAudioMode) "自动最佳音频" else "自动选择最佳画质",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        if (isAudioMode) "自动匹配最佳音轨" else "自动匹配最佳视频与音轨",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                MediaMetaTag(if (isAudioMode) "音频" else "自动")
-                            }
-                        }
-
-                        if (resolutionOptions.size > 1 && isVideoMode) {
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(vertical = 2.dp)
-                            ) {
-                                item(key = "picker-res-all") {
-                                    ChoiceChip(
-                                        label = "全部",
-                                        selected = selectedHeight == null,
-                                        onClick = { selectedHeight = null }
-                                    )
-                                }
-                                items(resolutionOptions, key = { "picker-res-$it" }) { height ->
-                                    ChoiceChip(
-                                        label = "${height}P",
-                                        selected = selectedHeight == height,
-                                        onClick = {
-                                            selectedHeight = height
-                                            selectedSelector = null
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (codecOptions.size > 1) {
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                contentPadding = PaddingValues(vertical = 2.dp)
-                            ) {
-                                item(key = "picker-codec-all") {
-                                    ChoiceChip(
-                                        label = "全部",
-                                        selected = selectedCodec == "all",
-                                        onClick = { selectedCodec = "all" }
-                                    )
-                                }
-                                items(codecOptions, key = { "picker-codec-$it" }) { codec ->
-                                    ChoiceChip(
-                                        label = codec,
-                                        selected = selectedCodec == codec,
-                                        onClick = { selectedCodec = codec }
-                                    )
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                if (selectedSelector == null) "自动最佳" else "手动选择",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Box {
-                                TextButton(
-                                    onClick = { formatSortExpanded = true },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) {
-                                    Text("排序：$formatSortLabel", style = MaterialTheme.typography.labelLarge)
-                                }
-                                DropdownMenu(
-                                    expanded = formatSortExpanded,
-                                    onDismissRequest = { formatSortExpanded = false }
-                                ) {
-                                    listOf(
-                                        "quality" to "画质优先",
-                                        "size" to "文件大小",
-                                        "container" to "容器",
-                                        "codec" to "编码",
-                                        "id" to "格式 ID"
-                                    ).forEach { (value, label) ->
-                                        DropdownMenuItem(
-                                            text = { Text(label) },
-                                            onClick = {
-                                                formatSort = value
-                                                formatSortExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(filteredChoices, key = { "picker-choice-${it.selector}" }) { choice ->
-                                YoutubeFormatRow(
-                                    choice = choice,
-                                    selected = selectedSelector == choice.selector,
-                                    onClick = {
-                                        selectedSelector = choice.selector
-                                        showFormatPicker = false
-                                    }
-                                )
-                            }
-                            if (filteredChoices.isEmpty()) {
-                                item(key = "picker-empty-choices") {
-                                    Text(
-                                        "没有可选格式，可直接使用自动模式。",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 private data class FormatBottomBarModel(
